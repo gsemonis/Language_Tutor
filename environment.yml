@@ -6,4 +6,12 @@ dependencies:
   - python=3.12
   - pip
   - ffmpeg
-  # ML/speech packages (PyTorch CUDA wheels, Whisper, TTS) go under pip: once chosen
+  - pip:
+      # Speech-to-text (Whisper via CTranslate2)
+      - faster-whisper==1.2.*
+      # PyAV 17+ removed an argument faster-whisper 1.2 still passes to av.open()
+      - av>=16,<17
+      # CUDA 12 runtime libs for CTranslate2 on GPU (no system CUDA toolkit needed).
+      # Put on LD_LIBRARY_PATH by env/install_hooks.sh.
+      - nvidia-cublas-cu12
+      - nvidia-cudnn-cu12==9.*
