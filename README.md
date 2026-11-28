@@ -72,10 +72,4 @@ Known caveats:
 ## Status
 
 Early setup. The environment and speech-to-text engine are in place.
-Still to decide:
-
-- What the pipeline produces (listening lessons, processing real media,
-  speaking practice, flashcards)
-- Text-to-speech engine and voices (Venezuelan / Latin American)
-- LLM for lesson writing and tutoring
-- Interface (CLI, web app, or both)
+Pending decisions are tracked in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
