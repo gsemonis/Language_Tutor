@@ -1,0 +1,9 @@
+name: langtutor
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.12
+  - pip
+  - ffmpeg
+  # ML/speech packages (PyTorch CUDA wheels, Whisper, TTS) go under pip: once chosen
