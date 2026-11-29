@@ -32,6 +32,8 @@ hide the errors we want feedback on.
 
 ### Which model writes lessons and runs tutoring?
 - Claude API, a local model, or both
+- **Budget constraint (2026-11-29):** no more than a few dollars for now; may change later.
+  For scale: Claude Haiku 5.5 costs $0.10 / $0.50 per million input/output tokens, and Opus 5.5 costs $4 / $20.
 - Where API keys live (a `.env` file is already set up and ignored by git)
 
 ## Product scope
