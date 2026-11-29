@@ -50,6 +50,10 @@ python -m langtutor.transcribe --record 5 --lang both  # record 5 s from the mic
 python -m langtutor.transcribe --list-devices          # find your mic's device index
 ```
 
+To try the Latin American model, convert it once with `./env/convert_latam_model.sh`
+(it uses a temporary env and writes about 1.6 GB to `models/`), then pass
+`--model models/whisper-large-v3-turbo-latam`.
+
 The first run downloads Whisper `large-v3` (about 3 GB) into `~/.cache/huggingface/`.
 The tool prints each word with Whisper's confidence. With `--lang both` it shows
 a Spanish and an English transcript side by side. Mic recordings are saved to

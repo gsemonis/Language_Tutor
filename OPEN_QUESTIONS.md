@@ -9,6 +9,15 @@ with the date and the reason (or record it in the README if it's a major tech ch
 - **A.** `large-v3`: OpenAI's standard model, well tested
 - **B.** `whisper-large-v3-turbo-latam`: fine-tuned on Latin American speech, Spain-accented clips removed; the author's own results look better
 - **Decide by:** running both on real Venezuelan and Mexican audio, plus a recording of the learner. Needs test clips.
+- Both are now available. B is converted to `models/whisper-large-v3-turbo-latam` (float16) by `env/convert_latam_model.sh`.
+- **First comparison (2026-11-29, synthetic Piper clips):**
+  - *Clean Spanish:* both perfect. B is about 2–3× faster (about 0.25 s against 0.5–0.7 s).
+  - *Language detection:* B nearly always says Spanish (accented and mixed clips: es 1.00; English: es 0.79). It lost most of its ability to tell languages apart, so use A, or the lesson's expected language, for detection.
+  - *English audio forced to `es`:* A **translated** it into Spanish. B wrote the **English that was actually said**, which is better for learner feedback.
+  - *Spanish read by an English voice:* A tidied it up into perfect Spanish. B wrote roughly what it heard ("Buenas Díaz, Milamo Carlos y Cuero en Café Conlech"). B exposes pronunciation errors that A hides.
+  - *Mixed en/es:* A was correct. B was correct but then **made up** "¡Gracias por ver el video!", a typical Whisper error learned from YouTube-style training data.
+  - *Short "Hola":* both failed ("dólar" / "Tolag").
+- **Tentative:** they may be good at different jobs. A could handle language detection and native-speaker media; B could listen to the learner (closer to literal) if its made-up endings can be suppressed. Native Venezuelan audio still untested.
 
 ## Speaking practice
 
