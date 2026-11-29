@@ -6,6 +6,7 @@ dependencies:
   - python=3.12
   - pip
   - ffmpeg
+  - python-sounddevice   # mic recording for CLI testing
   - pip:
       # Speech-to-text (Whisper via CTranslate2)
       - faster-whisper==1.2.*

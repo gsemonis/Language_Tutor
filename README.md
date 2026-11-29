@@ -41,6 +41,20 @@ Environment conventions:
   pip and listed in the `pip:` section of `environment.yml`.
 - Secrets such as API keys go in a `.env` file, which git ignores.
 
+## Trying speech-to-text
+
+```bash
+conda activate langtutor
+python -m langtutor.transcribe clip.wav --lang es      # es, en, auto, or both
+python -m langtutor.transcribe --record 5 --lang both  # record 5 s from the mic
+python -m langtutor.transcribe --list-devices          # find your mic's device index
+```
+
+The first run downloads Whisper `large-v3` (about 3 GB) into `~/.cache/huggingface/`.
+The tool prints each word with Whisper's confidence. With `--lang both` it shows
+a Spanish and an English transcript side by side. Mic recordings are saved to
+`output/recordings/`, which git ignores.
+
 ## Tech decisions
 
 ### Speech-to-text: Whisper via faster-whisper

@@ -21,6 +21,16 @@ hide the errors we want feedback on.
 - These can be combined, e.g. A for content and B for pronunciation.
 - **Decide when:** designing speaking practice.
 
+### How to tell which language the learner spoke, and how confident to be
+First tests (2026-11-29, synthetic Piper TTS clips, large-v3) with `--lang both`, which runs es and en on the same audio:
+- **Forcing the wrong language translates instead of failing.** An English clip forced to `es` came out as fluent (and wrong) Spanish with a mean word probability of 0.94, against 0.98 for `en`. Comparing confidence alone barely tells them apart.
+- **Auto-detect reflects accent, not words.** Spanish spoken by the English voice was transcribed correctly in either mode, yet detected as `en` 0.90.
+- **Mixed sentences work.** "I think I would like un café con leche but I am not sure" came out right whether forced to es or en. Auto-detect split it about 58% en / 40% es, and that split itself may be a useful "mixed" signal.
+- **Low word probabilities may flag shaky pronunciation.** In the accented clip, *Buenos*, *me* and *y* scored 0.4 to 0.6.
+- **Very short single words are unreliable.** A 0.5 s "Hola" came out as "dólar" or "Tola" (padding didn't help). "Gracias" was fine.
+- **Likely approach:** the lesson knows the expected answer, so compare the transcript with the target answer rather than trusting Whisper alone. Open: whether to give Whisper the expected words as a hint (`initial_prompt` / hotwords). That would help with short words but could make wrong answers look right.
+- Needs re-testing with real mic recordings of the learner.
+
 ## Text-to-speech
 
 ### Which engine and voices?
