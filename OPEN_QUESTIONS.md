@@ -36,18 +36,20 @@ hide the errors we want feedback on.
 
 ## Product scope
 
-### What does the pipeline produce?
-- Listening lessons (made-up dialogues or stories with audio)
-- Processing real media (podcasts and YouTube → transcript, translation, vocabulary)
-- Speaking practice (mic → feedback / conversation)
-- Flashcards / Anki export
-- Which comes first?
+Direction (2026-11-29): an **interactive course structured like a Spanish class**.
+The tutor follows a lesson plan, introduces a small set of words and phrases per
+lesson with their meaning and audio, and the learner practices aloud.
+Real-media processing, flashcards etc. may come later as add-ons.
 
-### Interface
-- CLI that produces files, a local web app, or CLI first and web later
+### Lesson format
+- What happens in a session. Proposed flow: review → new words (5–8, normal and slow audio, repeat aloud) → drill (EN→ES spoken, ES audio→meaning) → mini-dialogue → wrap-up
+- How much English to use as the language of instruction, and how it tapers off
+- How progress and review (spaced repetition of past words) carry between sessions
 
-### Learner level
-- Starting point (beginner / reads but can't follow speech / intermediate), which decides lesson difficulty
+### Curriculum
+- Order of topics (greetings, numbers, ...) with Venezuelan vocabulary from the start
+- File format for the plan (should be readable and editable by hand)
+- What triggers a plan review: a fixed number of lessons, or performance
 
 ## Multi-language support
 
@@ -64,3 +66,8 @@ hide the errors we want feedback on.
 | 2026-11-28 | Target: Venezuelan Spanish first, then Mexican / Latin American | Learner's goal |
 | 2026-11-28 | Speech-to-text engine: faster-whisper, run locally on the GPU | Strong Spanish accuracy, word timestamps, fast on a 4090 |
 | 2026-11-28 | Parakeet set aside for now | Focus on Whisper first |
+| 2026-11-29 | Learner level: beginner | Stated by learner |
+| 2026-11-29 | Main product: interactive, class-style course with a lesson plan | Learner wants structured, interactive lessons over media processing |
+| 2026-11-29 | Interface: local web app in the browser | Handles mic and audio well, can show words on screen |
+| 2026-11-29 | Session length: 15–30 minutes | Learner preference |
+| 2026-11-29 | Curriculum: LLM writes the lesson plan once and saves it to files; the plan is reviewed and adjusted every few lessons based on progress | Keeps lessons in order and consistent; the plan can still change to fit how the learner is doing |
