@@ -79,6 +79,16 @@ Real-media processing, flashcards etc. may come later as add-ons.
 - How much English to use as the language of instruction, and how it tapers off
 - How progress and review (spaced repetition of past words) carry between sessions
 
+### Research-based course changes (proposed 2026-11-30, awaiting the learner's OK)
+See `docs/teaching_research.md` for the evidence.
+1. **Frequency check:** compare every item against a Spanish frequency list; add core function words (que, pero, porque, también, entonces...); limit low-frequency cultural words.
+2. **Spread out Venezuelan sounds:** introduce s-aspiration, -ado → -ao and pa' gradually from unit 2 instead of only in unit 14.
+3. **Many voices:** rotate several Spanish voices (es-VE, es-MX, other Caribbean if available) instead of a single teacher voice.
+4. **Session order:** listen several times before speaking; reviews are recall-first (attempt, then the answer).
+5. **Feedback policy:** prompt the learner to self-correct first, then give the correct model; keep grammar notes brief.
+6. **Daily connected-speech work:** 2–3 minutes of natural-speed phrase decoding or dictation from lesson 1.
+7. **Tasks over scripts:** from about unit 4, dialogues become goal-driven role-plays run by the tutor.
+
 ### Curriculum
 - **Draft exists:** `courses/es-VE/course.yaml` (15 units × 6 lessons = 90 days) and detailed lessons 1–6 in `courses/es-VE/lessons/`. **Learner to review**, especially the unit order and pace.
 - Lesson files use `{name}` in dialogues for the learner's name. Where does the app get the name from?
