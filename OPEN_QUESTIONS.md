@@ -98,6 +98,18 @@ Standard TTS voices probably *won't* produce these: they read standard Spanish.
 - **Round-trip test (2026-11-29):** every unit-1 item and dialogue line was spoken with Piper, then transcribed with Whisper large-v3. 36 of 182 clips didn't match, almost all **single short words**: hola → "Tola", sí → "Sir", tú → "Tol", soy → "Sol", pana → "Lana", usted → "ustedes". Can't yet tell how much is Piper's pronunciation and how much is Whisper.
   - Implication: checking a one-word spoken answer by exact text match will often fail wrongly. Options: fuzzy or phonetic matching against the expected answer; Azure pronunciation assessment, which scores speech **against a given reference text** and is built for this; or practising words inside short phrases ("¡Hola, Ana!") rather than alone.
 
+## Architecture and hosting (raised 2026-11-30)
+
+The learner wants to host it on Azure as a web app, usable from phone or tablet and shareable with a second person.
+- **Hosting in Azure rules out local GPU Whisper.** GPU hosting is far over budget, so the hosted app uses **Azure Speech** for speech-to-text and pronunciation scoring. The browser can stream mic audio straight to Azure Speech with a short-lived token from the backend.
+- **Backend language:** .NET (learner has 15 years of experience; Azure Speech SDK, SignalR and the Anthropic C# SDK are all first-class) or Python (current prototype). Leaning towards **.NET**, with Python kept for offline tools (frequency check, model experiments, audio pre-generation).
+- **Frontend:** React + TypeScript, responsive for phone and tablet. Mic needs HTTPS, which Azure provides. iOS needs a user gesture before playing audio.
+- **Real-time:** SignalR for streaming tutor responses and session events; speech recognition itself goes browser ↔ Azure Speech.
+- **Hosting shape:** Static Web Apps (free tier, built-in login) + Azure Functions (consumption) + SignalR Service (free tier) ≈ $0; or App Service B1 (simpler, about $13/month, over budget).
+- **Accounts:** per-person progress needs login (Static Web Apps has built-in auth).
+- **Speech cost check:** 5 free STT hours/month. Two learners with about 2.5 min of actual speech per session is about 2.5 h/month, so free. Pronunciation assessment is a paid add-on (quoted $0.30–1.32/h; verify).
+- **Voice input UX:** "listen while an answer field has focus" (auto-start, end on silence) plus tap-to-talk on touch screens; typing always available.
+
 ## Multi-language support
 
 ### How much to build for other languages now?
