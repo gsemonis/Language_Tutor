@@ -11,42 +11,23 @@ from __future__ import annotations
 
 import argparse
 import time
-import wave
 from datetime import datetime
 from pathlib import Path
 
-import numpy as np
-
+from langtutor import audio_io
 from langtutor.profile import load_profile
-from langtutor.speech import SAMPLE_RATE, Transcript
+from langtutor.speech import Transcript
 from langtutor.speech.whisper_stt import WhisperSTT
 
 RECORDINGS_DIR = Path("output/recordings")
 
 
 def record(seconds: float, device: int | str | None = None) -> Path:
-    import sounddevice as sd
-
-    print(f"Recording {seconds:g} s... speak now.")
-    audio = sd.rec(
-        int(seconds * SAMPLE_RATE),
-        samplerate=SAMPLE_RATE,
-        channels=1,
-        dtype="float32",
-        device=device,
-    )
-    sd.wait()
-    print("Done.")
-
-    RECORDINGS_DIR.mkdir(parents=True, exist_ok=True)
     path = RECORDINGS_DIR / f"rec_{datetime.now():%Y%m%d_%H%M%S}.wav"
-    pcm = (np.clip(audio[:, 0], -1, 1) * 32767).astype(np.int16)
-    with wave.open(str(path), "wb") as f:
-        f.setnchannels(1)
-        f.setsampwidth(2)
-        f.setframerate(SAMPLE_RATE)
-        f.writeframes(pcm.tobytes())
-    print(f"Saved {path}")
+    print(f"Recording {seconds:g} s... speak now.")
+    audio_io.record(path, seconds, device)
+    print(f"Done. Saved {path}")
+    print(audio_io.level_report(path))
     return path
 
 

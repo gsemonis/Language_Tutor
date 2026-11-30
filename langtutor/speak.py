@@ -10,24 +10,11 @@ Examples:
 from __future__ import annotations
 
 import argparse
-import wave
 from pathlib import Path
 
-import numpy as np
-
+from langtutor.audio_io import play
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker
-
-
-def play(path: Path) -> None:
-    import sounddevice as sd
-
-    with wave.open(str(path), "rb") as w:
-        frames = w.readframes(w.getnframes())
-        rate, channels = w.getframerate(), w.getnchannels()
-    audio = np.frombuffer(frames, dtype=np.int16).reshape(-1, channels)
-    sd.play(audio, rate)
-    sd.wait()
 
 
 def main() -> None:
