@@ -18,6 +18,12 @@ with the date and the reason (or record it in the README if it's a major tech ch
   - *Mixed en/es:* A was correct. B was correct but then **made up** "¡Gracias por ver el video!", a typical Whisper error learned from YouTube-style training data.
   - *Short "Hola":* both failed ("dólar" / "Tolag").
 - **Tentative:** they may be good at different jobs. A could handle language detection and native-speaker media; B could listen to the learner (closer to literal) if its made-up endings can be suppressed. Native Venezuelan audio still untested.
+- **First real learner tests (2026-11-30, learner's own mic):** both models transcribed every clip correctly, including single words.
+  - "Hola, buenos días. Me llamo Gabriel.": large-v3 mean 0.87 ("días" 0.39); LatAm 0.94 ("días" 1.00).
+  - "Hola" alone: large-v3 0.71, LatAm 0.60. "Sí" alone: large-v3 0.54, LatAm 0.99.
+  - **So the synthetic single-word failures were mostly Piper's pronunciation, not Whisper.**
+  - Per-word confidence varies a lot between models on the same audio, so it's not a reliable pronunciation grade. Use reference-text scoring (Azure) for that.
+  - No hallucinated endings from LatAm on real speech so far. Still too few samples to choose a model.
 
 ## Speaking practice
 
