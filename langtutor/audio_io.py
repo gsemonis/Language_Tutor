@@ -20,21 +20,39 @@ import numpy as np
 from langtutor.speech.base import SAMPLE_RATE
 
 
-def record(path: Path, seconds: float, device: int | str | None = None) -> Path:
+# Some mic inputs "pop" when capture wakes the mic from idle (decays within ~1 s). We
+# record this much extra up front and cut it off, and only then say "speak now".
+WARMUP_S = 1.0
+
+
+def record(
+    path: Path,
+    seconds: float,
+    device: int | str | None = None,
+    on_ready=lambda: None,
+) -> Path:
+    """Record `seconds` of mic audio to a 16 kHz mono WAV. `on_ready` is called
+    when capture is live and past the start-up pop: the moment to start talking."""
     path.parent.mkdir(parents=True, exist_ok=True)
     if device is None and shutil.which("pw-record"):
+        raw = path.with_suffix(".raw.wav")
         proc = subprocess.Popen(
-            ["pw-record", "--rate", str(SAMPLE_RATE), "--channels", "1", "--format", "s16", str(path)],
+            ["pw-record", "--rate", str(SAMPLE_RATE), "--channels", "1", "--format", "s16", str(raw)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
+        time.sleep(WARMUP_S)
+        on_ready()
         time.sleep(seconds)
         proc.send_signal(signal.SIGINT)  # lets pw-record finalise the WAV header
         proc.wait(timeout=5)
+        _trim_start(raw, path, WARMUP_S)
+        raw.unlink()
         return path
 
     import sounddevice as sd
 
+    on_ready()
     audio = sd.rec(int(seconds * SAMPLE_RATE), samplerate=SAMPLE_RATE, channels=1,
                    dtype="float32", device=device)
     sd.wait()
@@ -45,6 +63,16 @@ def record(path: Path, seconds: float, device: int | str | None = None) -> Path:
         f.setframerate(SAMPLE_RATE)
         f.writeframes(pcm.tobytes())
     return path
+
+
+def _trim_start(src: Path, dst: Path, seconds: float) -> None:
+    with wave.open(str(src), "rb") as r:
+        params = r.getparams()
+        r.readframes(int(seconds * r.getframerate()))
+        frames = r.readframes(r.getnframes())
+    with wave.open(str(dst), "wb") as w:
+        w.setparams(params)
+        w.writeframes(frames)
 
 
 def play(path: Path) -> None:

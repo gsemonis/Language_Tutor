@@ -24,8 +24,8 @@ RECORDINGS_DIR = Path("output/recordings")
 
 def record(seconds: float, device: int | str | None = None) -> Path:
     path = RECORDINGS_DIR / f"rec_{datetime.now():%Y%m%d_%H%M%S}.wav"
-    print(f"Recording {seconds:g} s... speak now.")
-    audio_io.record(path, seconds, device)
+    print("Get ready...")
+    audio_io.record(path, seconds, device, on_ready=lambda: print(f">>> Speak now ({seconds:g} s)", flush=True))
     print(f"Done. Saved {path}")
     print(audio_io.level_report(path))
     return path
