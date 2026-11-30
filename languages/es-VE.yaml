@@ -1,0 +1,32 @@
+# Language profile: Spanish as spoken in Venezuela.
+# Everything language-specific about the speech layer lives here; the code
+# reads it. To add a language, copy this file and point it at a new course.
+
+code: es-VE
+name: Spanish (Venezuela)
+language: es               # ISO code passed to speech-to-text
+instruction_language: en   # the tutor explains in English
+course: courses/es-VE
+
+stt:
+  engine: whisper
+  # Candidates: large-v3, or models/whisper-large-v3-turbo-latam (see OPEN_QUESTIONS.md)
+  model: large-v3
+
+tts:
+  engines: [azure, piper]  # tried in order; first available wins
+  slow_speed: 0.75         # "slow" playback for new words
+  voices:                  # role -> engine -> voice id
+    teacher:               # main Spanish voice
+      azure: es-VE-PaolaNeural
+      piper: es_MX-claude-high
+    partner:               # second Spanish voice for dialogues
+      azure: es-VE-SebastianNeural
+      piper: es_MX-claude-high
+    english:               # instructions / translations
+      azure: en-US-JennyNeural
+      piper: en_US-lessac-medium
+
+pronunciation:
+  engine: azure
+  locale: es-MX            # Azure has no es-VE assessment; es-MX is closest

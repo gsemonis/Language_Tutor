@@ -20,3 +20,6 @@ models/
 .vscode/
 .idea/
 .DS_Store
+
+# Generated audio cache
+cache/

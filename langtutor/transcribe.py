@@ -17,7 +17,9 @@ from pathlib import Path
 
 import numpy as np
 
-from langtutor.stt import SAMPLE_RATE, Transcriber, Transcript
+from langtutor.profile import load_profile
+from langtutor.speech import SAMPLE_RATE, Transcript
+from langtutor.speech.whisper_stt import WhisperSTT
 
 RECORDINGS_DIR = Path("output/recordings")
 
@@ -69,8 +71,9 @@ def main() -> None:
     ap.add_argument("--record", type=float, metavar="SECONDS", help="record from the mic instead")
     ap.add_argument("--device", help="input device index or name (see --list-devices)")
     ap.add_argument("--list-devices", action="store_true", help="list audio devices and exit")
-    ap.add_argument("--lang", default="es", help="es, en, auto, or both (default: es)")
-    ap.add_argument("--model", default="large-v3", help="Whisper model (default: large-v3)")
+    ap.add_argument("--profile", default="es-VE", help="language profile in languages/ (default: es-VE)")
+    ap.add_argument("--lang", help="es, en, auto, or both (default: the profile's language)")
+    ap.add_argument("--model", help="Whisper model (default: the profile's model)")
     args = ap.parse_args()
 
     if args.list_devices:
@@ -87,16 +90,21 @@ def main() -> None:
     else:
         ap.error("give an audio file or --record SECONDS")
 
-    t0 = time.perf_counter()
-    stt = Transcriber(args.model)
-    print(f"Loaded {args.model} in {time.perf_counter() - t0:.1f} s")
+    profile = load_profile(args.profile)
+    model = args.model or profile.stt.get("model", "large-v3")
+    lang_arg = args.lang or profile.language
 
     t0 = time.perf_counter()
-    if args.lang == "both":
-        for lang, t in stt.transcribe_each(audio_path, ("es", "en")).items():
+    stt = WhisperSTT(model)
+    print(f"Loaded {model} in {time.perf_counter() - t0:.1f} s")
+
+    t0 = time.perf_counter()
+    if lang_arg == "both":
+        langs = (profile.language, profile.instruction_language)
+        for lang, t in stt.transcribe_each(audio_path, langs).items():
             show(t, f"forced {lang}")
     else:
-        lang = None if args.lang == "auto" else args.lang
+        lang = None if lang_arg == "auto" else lang_arg
         t = stt.transcribe(audio_path, language=lang)
         show(t, "auto-detect" if lang is None else f"forced {lang}")
     print(f"\nTranscribed in {time.perf_counter() - t0:.2f} s")

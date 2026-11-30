@@ -63,7 +63,7 @@ First tests (2026-11-29, synthetic Piper TTS clips, large-v3) with `--lang both`
 
 ### Which model writes lessons and runs tutoring?
 - Claude API, a local model, or both
-- **Budget constraint (2026-11-29):** no more than a few dollars for now; may change later.
+- **Budget (2026-11-29):** $5–10 a month in total, shared between LLM API credits and Azure Speech.
   For scale: Claude Haiku 5.5 costs $0.10 / $0.50 per million input/output tokens, and Opus 5.5 costs $4 / $20.
 - Where API keys live (a `.env` file is already set up and ignored by git)
 
@@ -102,5 +102,7 @@ Real-media processing, flashcards etc. may come later as add-ons.
 | 2026-11-29 | Learner level: beginner | Stated by learner |
 | 2026-11-29 | Main product: interactive, class-style course with a lesson plan | Learner wants structured, interactive lessons over media processing |
 | 2026-11-29 | Interface: local web app in the browser | Handles mic and audio well, can show words on screen |
-| 2026-11-29 | Session length: 15–30 minutes | Learner preference |
 | 2026-11-29 | Curriculum: LLM writes the lesson plan once and saves it to files; the plan is reviewed and adjusted every few lessons based on progress | Keeps lessons in order and consistent; the plan can still change to fit how the learner is doing |
+| 2026-11-29 | Session length: 30 minutes a day (replaces 15–30) | Learner's schedule; plan for 90 days, about 45 hours |
+| 2026-11-29 | Budget: $5–10 a month for LLM and Azure Speech together | Learner's limit |
+| 2026-11-29 | STT and TTS sit behind swappable interfaces; a language profile picks models and voices, so switching languages only needs a new profile and course | Keeps the system language-agnostic |

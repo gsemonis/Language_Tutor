@@ -24,7 +24,9 @@ CUDA 12 runtime libraries are installed with pip inside the env.
 ```bash
 conda env create -f environment.yml   # creates the `langtutor` env
 ./env/install_hooks.sh                # puts the pip CUDA libs on LD_LIBRARY_PATH on activation
+./env/download_piper_voices.sh       # local fallback TTS voices (~130 MB)
 conda activate langtutor
+cp .env.example .env                  # then add your Azure Speech key/region
 ```
 
 To pick up later changes to `environment.yml`:
@@ -58,6 +60,26 @@ The first run downloads Whisper `large-v3` (about 3 GB) into `~/.cache/huggingfa
 The tool prints each word with Whisper's confidence. With `--lang both` it shows
 a Spanish and an English transcript side by side. Mic recordings are saved to
 `output/recordings/`, which git ignores.
+
+## Trying text-to-speech
+
+```bash
+python -m langtutor.speak "Buenos días, chamo. ¿Qué más?" --play
+python -m langtutor.speak "Buenos días" --slow --play
+python -m langtutor.speak "Good morning" --role english --play
+```
+
+Engines are tried in the profile's order: Azure first (if `.env` has a key),
+then local Piper. Every clip is cached in `cache/tts/`, so lesson audio is
+generated only once.
+
+## How languages plug in
+
+Speech code talks to two interfaces in `langtutor/speech/base.py`,
+`SpeechToText` and `TextToSpeech`. A **language profile**
+(`languages/es-VE.yaml`) picks the engines, models, voices per role
+(teacher, partner, english) and the pronunciation-assessment locale. Adding a
+language means adding a profile and a course under `courses/`, with no code changes.
 
 ## Tech decisions
 

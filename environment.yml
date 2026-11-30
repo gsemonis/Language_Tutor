@@ -6,8 +6,12 @@ dependencies:
   - python=3.12
   - pip
   - ffmpeg
-  - python-sounddevice   # mic recording for CLI testing
+  - python-sounddevice   # mic recording / playback for CLI testing
+  - pyyaml               # language profiles and course files
+  - python-dotenv        # loads API keys from .env
   - pip:
+      # Local text-to-speech (fallback / offline engine)
+      - piper-tts==1.8.*
       # Speech-to-text (Whisper via CTranslate2)
       - faster-whisper==1.2.*
       # PyAV 17+ removed an argument faster-whisper 1.2 still passes to av.open()

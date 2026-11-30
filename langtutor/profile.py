@@ -1,0 +1,50 @@
+"""Language profiles: which speech engines, models and voices a language uses.
+
+A profile lives in languages/<code>.yaml. Adding a language = adding a
+profile plus a course; no code changes.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+LANGUAGES_DIR = Path("languages")
+
+
+@dataclass
+class LanguageProfile:
+    code: str  # e.g. "es-VE"
+    name: str  # e.g. "Spanish (Venezuela)"
+    language: str  # ISO code for speech-to-text, e.g. "es"
+    instruction_language: str  # language the tutor explains in, e.g. "en"
+    course: Path
+    stt: dict[str, Any]
+    tts: dict[str, Any]
+    pronunciation: dict[str, Any] = field(default_factory=dict)
+
+    @property
+    def slow_speed(self) -> float:
+        return float(self.tts.get("slow_speed", 0.75))
+
+    def voice(self, role: str, engine: str) -> str | None:
+        """Engine-specific voice id for a role such as "teacher" or "english"."""
+        return self.tts.get("voices", {}).get(role, {}).get(engine)
+
+
+def load_profile(code: str, languages_dir: Path = LANGUAGES_DIR) -> LanguageProfile:
+    path = languages_dir / f"{code}.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return LanguageProfile(
+        code=data["code"],
+        name=data["name"],
+        language=data["language"],
+        instruction_language=data.get("instruction_language", "en"),
+        course=Path(data["course"]),
+        stt=data["stt"],
+        tts=data["tts"],
+        pronunciation=data.get("pronunciation", {}),
+    )
