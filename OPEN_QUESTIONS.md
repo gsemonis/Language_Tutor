@@ -79,15 +79,12 @@ Real-media processing, flashcards etc. may come later as add-ons.
 - How much English to use as the language of instruction, and how it tapers off
 - How progress and review (spaced repetition of past words) carry between sessions
 
-### Research-based course changes (proposed 2026-11-30, awaiting the learner's OK)
-See `docs/teaching_research.md` for the evidence.
-1. **Frequency check:** compare every item against a Spanish frequency list; add core function words (que, pero, porque, también, entonces...); limit low-frequency cultural words.
-2. **Spread out Venezuelan sounds:** introduce s-aspiration, -ado → -ao and pa' gradually from unit 2 instead of only in unit 14.
-3. **Many voices:** rotate several Spanish voices (es-VE, es-MX, other Caribbean if available) instead of a single teacher voice.
-4. **Session order:** listen several times before speaking; reviews are recall-first (attempt, then the answer).
-5. **Feedback policy:** prompt the learner to self-correct first, then give the correct model; keep grammar notes brief.
-6. **Daily connected-speech work:** 2–3 minutes of natural-speed phrase decoding or dictation from lesson 1.
-7. **Tasks over scripts:** from about unit 4, dialogues become goal-driven role-plays run by the tutor.
+### How to produce authentic Venezuelan sound features
+Course v2 introduces one Venezuelan sound feature per unit (s → h in "ehtá", "cansao", "pa'", "to'o"...).
+Standard TTS voices probably *won't* produce these: they read standard Spanish.
+- Options: Azure SSML `<phoneme alphabet="ipa">` to force the sounds (test once Azure works); real recordings of Venezuelan speakers; a voice cloned from Venezuelan audio (Qwen3-TTS).
+- This is where native Venezuelan audio (podcasts, YouTube) becomes useful again.
+- **Needed by:** unit 2 (lesson 7).
 
 ### Curriculum
 - **Draft exists:** `courses/es-VE/course.yaml` (15 units × 6 lessons = 90 days) and detailed lessons 1–6 in `courses/es-VE/lessons/`. **Learner to review**, especially the unit order and pace.
@@ -120,3 +117,4 @@ See `docs/teaching_research.md` for the evidence.
 | 2026-11-29 | Curriculum format: YAML. `course.yaml` holds the outline; one file per lesson | Readable and editable by hand, and easy for code to load |
 | 2026-11-29 | Plan review cadence: after each unit (every 6 lessons); later units are detailed at review time | Lets the plan adapt to progress; matches "review every few lessons" |
 | 2026-11-29 | Course drafted in-session by Claude Code rather than through the API | No cost against the $5–10 monthly budget |
+| 2026-11-30 | Applied all 7 research-based course changes (course v2): core high-frequency words per unit (135 of the top 147 planned), Venezuelan sounds spread across units, 14-voice listening pool, listen-first and recall-first session template, prompt-then-model feedback policy, daily connected-speech section, goal-driven tasks from unit 4 | Evidence summarised in `docs/teaching_research.md` |

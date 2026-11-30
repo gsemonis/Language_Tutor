@@ -25,14 +25,22 @@ new_items:
   - {es: "sí", en: "yes", notes: "With an accent mark. Without one, si means 'if'."}
   - {es: "no", en: "no"}
 
+# Natural-speed decoding (2–3 min). Tasks: count_words = how many words did you
+# hear; repeat = say exactly what you heard; spot = which item was in it.
+connected_speech:
+  - {es: "Hola, buenos días.", task: count_words}
+  - {es: "Buenas tardes, hasta luego.", task: repeat}
+  - {es: "Sí, sí, nos vemos mañana.", task: spot, target: "nos vemos"}
+  - {es: "Chao, hasta mañana.", task: repeat}
+
 dialogue:
   setting: Morning. Two neighbours meet by the elevator in a building in Caracas.
   learner_role: B
   lines:
     - {speaker: A, es: "¡Buenos días!", en: "Good morning!"}
     - {speaker: B, es: "¡Hola! Buenos días.", en: "Hi! Good morning."}
-    - {speaker: A, es: "Chao, nos vemos.", en: "Bye, see you."}
-    - {speaker: B, es: "Chao, hasta luego.", en: "Bye, see you later."}
+    - {speaker: A, es: "Chao, hasta mañana.", en: "Bye, see you tomorrow."}
+    - {speaker: B, es: "Sí, chao. Nos vemos.", en: "Yes, bye. See you."}
 
 culture_note: >
   Venezuelans greet everyone when entering a shop, an elevator or a waiting

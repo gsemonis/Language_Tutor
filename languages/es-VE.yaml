@@ -26,6 +26,27 @@ tts:
     english:               # instructions / translations
       azure: en-US-JennyNeural
       piper: en_US-lessac-medium
+    listening:             # pool rotated for new items and listening drills.
+      # Research: hearing many talkers (10+) improves perception (HVPT).
+      # Weighted toward Venezuela and the Caribbean, which share its sounds.
+      azure:
+        - es-VE-PaolaNeural
+        - es-VE-SebastianNeural
+        - es-CU-BelkysNeural
+        - es-CU-ManuelNeural
+        - es-DO-RamonaNeural
+        - es-DO-EmilioNeural
+        - es-PR-KarinaNeural
+        - es-PR-VictorNeural
+        - es-CO-SalomeNeural
+        - es-CO-GonzaloNeural
+        - es-PA-MargaritaNeural
+        - es-PA-RobertoNeural
+        - es-MX-DaliaNeural
+        - es-MX-JorgeNeural
+      piper:
+        - es_MX-claude-high
+        - es_MX-ald-medium
 
 pronunciation:
   engine: azure

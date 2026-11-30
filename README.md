@@ -88,6 +88,10 @@ language means adding a profile and a course under `courses/`, with no code chan
 (new words and phrases, a dialogue, pronunciation and culture notes) are in
 `courses/es-VE/lessons/`. Units are detailed one at a time, at each unit review.
 
+The design follows language-learning research; see
+[docs/teaching_research.md](docs/teaching_research.md). Check vocabulary
+frequency with `python tools/check_frequency.py`.
+
 ## Tech decisions
 
 ### Speech-to-text: Whisper via faster-whisper

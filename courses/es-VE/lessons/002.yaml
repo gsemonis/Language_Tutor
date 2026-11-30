@@ -3,7 +3,7 @@ unit: 1
 title: "¿Cómo estás?"
 goals:
   - Ask how someone is, casually and politely
-  - Say how you are
+  - Say how you are, and say "me too"
   - Return the question
 
 pronunciation_focus: >
@@ -17,26 +17,33 @@ new_items:
   - {es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}
   - {es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}
   - {es: "¿qué más?", en: "what's up? / how's it going?", notes: "Very Venezuelan. Literally 'what else?'."}
-  - {es: "bien", en: "well / fine"}
-  - {es: "muy bien", en: "very well"}
+  - {es: "estoy bien", en: "I'm fine / I'm well", notes: "estoy = I am (how you are right now)."}
+  - {es: "muy bien", en: "very well", notes: "muy = very."}
   - {es: "más o menos", en: "so-so"}
   - {es: "mal", en: "bad / not well"}
   - {es: "gracias", en: "thank you"}
-  - {es: "¿y tú?", en: "and you? (informal)"}
-  - {es: "¿y usted?", en: "and you? (formal)"}
-  - {es: "chévere", en: "great / cool", notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
+  - {es: "¿y tú?", en: "and you? (informal)", notes: "Formal: ¿y usted?"}
+  - {es: "yo también", en: "me too", notes: "también = also, too. One of the most common words in Spanish."}
+  - {es: "pero", en: "but", notes: "Más o menos, pero bien = so-so, but OK."}
+  - {es: "chévere", en: "great / cool", tier: culture, notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
+
+connected_speech:
+  - {es: "¿Cómo estás?", task: count_words, notes: "Runs together: 'comoestás'."}
+  - {es: "Estoy bien, gracias, ¿y tú?", task: repeat}
+  - {es: "Más o menos, pero bien.", task: spot, target: "pero"}
+  - {es: "Yo también, muy bien.", task: repeat}
 
 dialogue:
   setting: At the office coffee machine you meet a coworker your age (A), then your older boss (C) walks in.
   learner_role: B
   lines:
     - {speaker: A, es: "¡Hola! ¿Qué más?", en: "Hi! What's up?"}
-    - {speaker: B, es: "Bien, gracias. ¿Y tú?", en: "Fine, thanks. And you?"}
-    - {speaker: A, es: "Más o menos.", en: "So-so."}
+    - {speaker: B, es: "Estoy bien, gracias. ¿Y tú?", en: "I'm fine, thanks. And you?"}
+    - {speaker: A, es: "Yo también. ¡Chévere!", en: "Me too. Great!"}
     - {speaker: C, es: "Buenos días.", en: "Good morning."}
     - {speaker: B, es: "Buenos días. ¿Cómo está usted?", en: "Good morning. How are you?"}
-    - {speaker: C, es: "Muy bien, gracias. ¿Y usted?", en: "Very well, thank you. And you?"}
-    - {speaker: B, es: "Muy bien. ¡Chévere!", en: "Very well. Great!"}
+    - {speaker: C, es: "Más o menos, pero bien. ¿Y usted?", en: "So-so, but OK. And you?"}
+    - {speaker: B, es: "Muy bien, gracias.", en: "Very well, thank you."}
 
 culture_note: >
   "¿Qué más?" is answered like "how are you?", with "bien" or "todo bien",

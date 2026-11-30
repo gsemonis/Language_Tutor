@@ -80,13 +80,17 @@ class Speaker:
         slow: bool = False,
         speed: float | None = None,
         engine: str | None = None,
+        variant: int = 0,
     ) -> Path:
+        """Speak `text` in a role's voice. For roles with a voice pool,
+        `variant` selects which voice (0, 1, 2, ... wrapping around), so
+        callers can rotate speakers for listening practice."""
         speed = speed if speed is not None else (self.profile.slow_speed if slow else 1.0)
         errors: list[str] = []
         for tts in self.engines:
             if engine and tts.name != engine:
                 continue
-            voice = self.profile.voice(role, tts.name)
+            voice = self.profile.voice(role, tts.name, variant)
             if not voice:
                 errors.append(f"{tts.name}: no voice for role {role!r} in profile")
                 continue
@@ -104,6 +108,13 @@ class Speaker:
         raise RuntimeError(
             f"No text-to-speech engine could speak role {role!r}. " + "; ".join(errors)
         )
+
+    def pool_size(self, role: str) -> int:
+        """Number of distinct voices for a role on the first usable engine."""
+        for tts in self.engines:
+            if tts.available() and self.profile.voices(role, tts.name):
+                return len(self.profile.voices(role, tts.name))
+        return 0
 
     def _cache_path(self, engine: str, voice: str, speed: float, text: str) -> Path:
         digest = hashlib.sha1(f"{speed:.2f}|{text}".encode("utf-8")).hexdigest()[:16]

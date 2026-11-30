@@ -3,7 +3,7 @@ unit: 1
 title: Por favor y gracias
 goals:
   - Be polite in everyday situations
-  - Get by when you don't understand. These phrases are used for the rest of the course.
+  - Get by when you don't understand or don't know. These phrases are used for the rest of the course.
 
 pronunciation_focus: >
   c before e or i, and z, sound like s in Latin America: despacio =
@@ -17,12 +17,18 @@ new_items:
   - {es: "con permiso", en: "excuse me (to pass by or leave)"}
   - {es: "disculpa", en: "excuse me / sorry (informal)", notes: "To get attention or apologise. Formal: disculpe."}
   - {es: "perdón", en: "sorry / pardon"}
+  - {es: "lo siento", en: "I'm sorry", notes: "A real apology, e.g. for bad news or a mistake."}
   - {es: "¿cómo?", en: "pardon? / what?", notes: "Politely asks someone to repeat."}
   - {es: "no entiendo", en: "I don't understand"}
-  - {es: "más despacio, por favor", en: "slower, please"}
-  - {es: "otra vez, por favor", en: "again, please"}
+  - {es: "no sé", en: "I don't know"}
+  - {es: "más despacio, por favor", en: "slower, please", notes: "Also: otra vez, por favor = again, please."}
   - {es: "¿cómo se dice ... en español?", en: "how do you say ... in Spanish?"}
-  - {es: "¿qué significa ...?", en: "what does ... mean?"}
+
+connected_speech:
+  - {es: "No entiendo, más despacio, por favor.", task: count_words}
+  - {es: "Perdón, no sé.", task: repeat}
+  - {es: "Muchas gracias. De nada.", task: repeat}
+  - {es: "Lo siento, no entiendo.", task: spot, target: "lo siento"}
 
 dialogue:
   setting: Asking a stranger to repeat something on the street.
@@ -31,8 +37,8 @@ dialogue:
     - {speaker: A, es: "Buenas tardes. ¿Qué más?", en: "Good afternoon. How's it going?"}
     - {speaker: B, es: "Perdón, no entiendo. Más despacio, por favor.", en: "Sorry, I don't understand. Slower, please."}
     - {speaker: A, es: "¿Cómo... estás?", en: "How... are... you?"}
-    - {speaker: B, es: "¡Ah! Bien, muchas gracias.", en: "Ah! Fine, thank you very much."}
-    - {speaker: A, es: "De nada. ¡Chao!", en: "You're welcome. Bye!"}
+    - {speaker: B, es: "¡Ah! Estoy bien, muchas gracias. ¿Y tú?", en: "Ah! I'm fine, thank you very much. And you?"}
+    - {speaker: A, es: "Bien también. ¡Chao!", en: "Fine too. Bye!"}
 
 culture_note: >
   "Con permiso" is used a lot in Venezuela: when squeezing past people, leaving
@@ -41,4 +47,5 @@ culture_note: >
 
 instructor_note: >
   From this lesson on, accept these survival phrases from the learner at any
-  time during sessions (e.g. "más despacio" means replay the audio slowly).
+  time during sessions (e.g. "más despacio" means replay the audio slowly,
+  "no sé" means give a hint, then the answer).

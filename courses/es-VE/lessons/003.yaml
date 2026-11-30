@@ -3,8 +3,8 @@ unit: 1
 title: "¿Cómo te llamas?"
 goals:
   - Ask someone's name and give yours
+  - Introduce someone else (this is...)
   - Respond when introduced
-  - Point to people with yo, tú, él, ella
 
 pronunciation_focus: >
   ll sounds like English y in Latin America: llamo = "YAH-mo". In Venezuela,
@@ -15,24 +15,30 @@ new_items:
   - {es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}
   - {es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'"}
   - {es: "mucho gusto", en: "nice to meet you"}
-  - {es: "encantado", en: "pleased to meet you (said by a man)"}
-  - {es: "encantada", en: "pleased to meet you (said by a woman)"}
+  - {es: "encantado / encantada", en: "pleased to meet you", notes: "Men say encantado, women say encantada."}
   - {es: "igualmente", en: "likewise"}
-  - {es: "yo", en: "I"}
+  - {es: "este es...", en: "this is... (a man)", notes: "Este es mi amigo Luis."}
+  - {es: "esta es...", en: "this is... (a woman)", notes: "Esta es mi amiga Daniela."}
   - {es: "tú", en: "you (informal)", notes: "With an accent; tu without one means 'your'."}
   - {es: "él", en: "he"}
   - {es: "ella", en: "she"}
   - {es: "se llama...", en: "his / her name is...", notes: "Ella se llama María."}
 
+connected_speech:
+  - {es: "¿Cómo te llamas?", task: count_words}
+  - {es: "Me llamo Andrés, mucho gusto.", task: repeat}
+  - {es: "Esta es mi amiga, se llama Daniela.", task: spot, target: "esta es"}
+  - {es: "Mucho gusto. Igualmente.", task: repeat}
+
 dialogue:
-  setting: At a friend's party, someone introduces themselves. ({name} = the learner's name.)
+  setting: At a friend's party, Andrés (A) introduces himself and his friend Daniela (C). ({name} = the learner's name.)
   learner_role: B
   lines:
     - {speaker: A, es: "¡Hola! Me llamo Andrés. ¿Cómo te llamas?", en: "Hi! My name is Andrés. What's your name?"}
     - {speaker: B, es: "Hola, Andrés. Me llamo {name}.", en: "Hi, Andrés. My name is {name}."}
-    - {speaker: A, es: "Mucho gusto, {name}.", en: "Nice to meet you, {name}."}
-    - {speaker: B, es: "Igualmente. ¿Y ella?", en: "Likewise. And her?"}
-    - {speaker: A, es: "Ella se llama Daniela.", en: "Her name is Daniela."}
+    - {speaker: A, es: "Mucho gusto, {name}. Esta es mi amiga Daniela.", en: "Nice to meet you, {name}. This is my friend Daniela."}
+    - {speaker: B, es: "Mucho gusto, Daniela.", en: "Nice to meet you, Daniela."}
+    - {speaker: C, es: "Igualmente.", en: "Likewise."}
 
 culture_note: >
   Spanish speakers often leave out yo, tú, él and ella because the verb already

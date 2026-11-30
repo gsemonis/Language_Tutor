@@ -1,8 +1,8 @@
 # Venezuelan Spanish: 90-day beginner course
 #
-# STATUS: draft written 2026-11-29. Lessons for unit 1 are detailed in lessons/;
-# later units are outlines that get detailed at each unit review, so they can
-# adapt to how the learner is doing.
+# STATUS: draft v2 (2026-11-30). Revised from research findings; see
+# docs/teaching_research.md. Unit 1 is detailed in lessons/. Later units are
+# outlines that get detailed at each unit review, so they adapt to the learner.
 
 title: Español venezolano en 90 días
 language_profile: es-VE
@@ -12,41 +12,63 @@ session_minutes: 30
 review_cadence: after each unit (every 6 lessons); adjust upcoming units to learner progress
 
 principles:
-  - Spoken first. Every item is heard (normal and slow) and said aloud; reading supports listening.
-  - Venezuelan usage from day one (tú, ustedes, chamo, pana, chévere, guayoyo), with standard or Mexican equivalents noted when they differ.
-  - "English is the language of instruction at first and fades out: units 1–5 mostly English, 6–10 mixed, 11–15 routine steps in Spanish."
-  - 8–12 new items per lesson; lesson 6 of each unit is review only (no new items).
-  - Learn chunks before grammar. Useful phrases come first; the grammar behind them is named later.
-  - Spaced review carries every item forward. Items the learner struggles with come back sooner.
+  - Listen before speaking. Every new item is heard several times, in different voices, before the learner says it.
+  - "Recall, don't reread: reviews ask the learner to produce or recall first, then give the answer. Spaced review runs every session; missed items come back sooner."
+  - "High-frequency words first. Comfortable listening needs about 3,000 word families, and 90 days gives about 700 items, so each unit weaves in its core_words (the most common words of Spanish). Check with tools/check_frequency.py."
+  - "Venezuelan identity words (chévere, chamo, épale...) are kept but marked tier: culture, so they don't crowd out core vocabulary."
+  - "Many voices: listening uses the profile's voice pool (Venezuelan and Caribbean voices). Hearing 10+ talkers improves perception."
+  - "Natural speed from day one: 2–3 minutes of connected-speech decoding every session. Venezuelan sound features come in gradually, one per unit (see listening_feature)."
+  - "English is the language of instruction at first and fades: units 1–5 mostly English, 6–10 mixed, 11–15 routine steps in Spanish."
+  - "Scripts, then tasks: units 1–3 use scripted dialogues; from unit 4 the tutor runs goal-driven role-plays (see task)."
+  - 8–12 new items per lesson; lesson 6 of each unit is review only.
 
-# How a 30-minute session is spent (minutes). Review days use the time for
-# review, drills and a longer conversation instead.
+# How a 30-minute session is spent (minutes). Review days use the new-material
+# time for extra review, a longer task and the can-do check.
 session_template:
-  review: 6         # spaced review of earlier items
-  new_material: 10  # hear (normal + slow), meaning, repeat aloud, pronunciation tip
-  drills: 8         # EN→ES spoken; ES audio→meaning; quick-fire mixed
-  dialogue: 4       # learner plays one role in the lesson dialogue
-  wrap_up: 2        # what went well, what's coming back tomorrow
+  review: 6            # spaced review, recall-first (attempt → answer → retry if missed)
+  listen_first: 4      # each new item heard ~3× in rotating voices, with its meaning; no speaking yet
+  say_it: 5            # repeat after the model; pronunciation scored against the reference text
+  connected_speech: 3  # natural-speed phrases: count words / say what you heard / spot the item
+  drills: 6            # recall drills: EN→ES spoken, ES audio→meaning, mixed with older items
+  dialogue_or_task: 5  # scripted dialogue (units 1–3) or goal-driven role-play (unit 4+)
+  wrap_up: 1           # one thing done well, one thing coming back tomorrow
+
+tutor_policy:
+  feedback:
+    - "On an error, first prompt the learner to self-correct, hinting where the problem is without giving the answer (e.g. 'almost, check the ending', 'formal or informal?')."
+    - "If it's still wrong after one prompt (two at most), give the correct form, have the learner repeat it, and schedule the item for earlier review."
+    - Correct one thing at a time. In free conversation and tasks, let small slips that don't block meaning pass and mention them in the wrap-up.
+    - Keep grammar explanations to one or two sentences (in English for units 1–5).
+    - Praise specifically ("good, you used usted with the señora").
+  answer_checking:
+    - "Judge spoken answers against the expected text (pronunciation assessment or fuzzy match), not by exact transcript match. Single short words transcribe unreliably."
+    - Accept regional or standard variants that are correct (e.g. chao / adiós) unless the drill targets one specifically.
+  voices:
+    - Instructions and feedback use the teacher voice; new items and listening drills rotate through the listening pool; dialogue roles may use any pool voice.
 
 units:
   - id: 1
     title: "¡Hola! Saludos"
     can_do: Greet people, ask how they are, introduce yourself, be polite, survive "I don't understand"
     pronunciation: Pure vowels; silent h; ll/y; ñ; c/z sound like s in Latin America
+    listening_feature: "Natural speed and linking only: words run together (¿cómo estás? → 'comoestás')."
+    core_words: [y, pero, también, este, esta, estoy, sé, lo, mi, tu]
     lessons:
       - {id: 1, title: Hola y adiós, focus: "Greetings by time of day, goodbyes, sí/no"}
-      - {id: 2, title: "¿Cómo estás?", focus: "How are you / ¿qué más?, bien, mal, chévere"}
-      - {id: 3, title: "¿Cómo te llamas?", focus: "Names, mucho gusto, yo/tú/él/ella"}
-      - {id: 4, title: Por favor y gracias, focus: "Politeness and classroom survival phrases"}
+      - {id: 2, title: "¿Cómo estás?", focus: "How are you / ¿qué más?, estoy bien, yo también, chévere"}
+      - {id: 3, title: "¿Cómo te llamas?", focus: "Names, mucho gusto, este es / esta es, yo/tú/él/ella"}
+      - {id: 4, title: Por favor y gracias, focus: "Politeness and survival: no entiendo, no sé, lo siento"}
       - {id: 5, title: Chamo y pana, focus: "Venezuelan informal greetings and address"}
       - {id: 6, title: Repaso 1, focus: "Review: a whole first conversation", review: true}
 
   - id: 2
     title: "¿De dónde eres?"
     can_do: Say where you're from and where you live; count to 20; give a phone number
-    grammar: ser (soy, eres, es, somos, son); vivir (vivo, vives)
+    grammar: ser (soy, eres, es, somos, son); vivir (vivo, vives); el/la/un/una heard as chunks
+    listening_feature: "s before a consonant softens to h: está → 'ehtá', este → 'ehte', mismo → 'mihmo'."
+    core_words: [de, del, en, a, el, la, un, una, es, son, donde, muy, que, o, país]
     lessons:
-      - {id: 7, title: Soy de..., focus: "Countries, nationalities, venezolano/a vs. gringo"}
+      - {id: 7, title: Soy de..., focus: "Countries, nationalities, venezolano/a; ¿de dónde eres?"}
       - {id: 8, title: "Ser: soy, eres, es", focus: "All persons of ser; usted vs. tú; ustedes (no vosotros)"}
       - {id: 9, title: Números 0–10, focus: "Counting, cero to diez"}
       - {id: 10, title: Números 11–20, focus: "Once to veinte; mi número es..."}
@@ -57,35 +79,43 @@ units:
     title: La familia
     can_do: Talk about your family, ages and what people are like
     grammar: tener; mi/tu/su; adjective agreement
+    listening_feature: "Final s softens or drops: las casas → 'lah casah', dos → 'doh'. Listen for the plural from context."
+    core_words: [tengo, tiene, tienen, su, sus, años, dos, uno, con, sin, todos, los, las, ellos, estos, estas]
     lessons:
       - {id: 13, title: Mi familia, focus: "mamá, papá, hermano/a, hijo/a, esposo/a"}
       - {id: 14, title: "Tener: ¿tienes hermanos?", focus: "tengo, tienes, tiene"}
       - {id: 15, title: "¿Cuántos años tienes?", focus: "Age; numbers 20–100 by tens"}
       - {id: 16, title: "¿Cómo es?", focus: "Describing people: alto, bajo, simpático, joven"}
       - {id: 17, title: Abuelos, tíos y primos, focus: "Extended family; mi viejo / mi vieja (parents)"}
-      - {id: 18, title: Repaso 3, focus: "Review: show and tell a family photo", review: true}
+      - {id: 18, title: Repaso 3, focus: "Review: describe a family photo", review: true}
 
   - id: 4
     title: Comida venezolana
     can_do: Order food and drinks at an arepera or café; say what you like
     grammar: quiero / me gustaría / ¿me da...?; me gusta(n)
+    listening_feature: "-ado / -ada lose the d: cansado → 'cansao', nada → 'na'', mechada → 'mechá'."
+    core_words: [para, quiero, más, poco, mucho, algo, nada, otro, otra, por]
+    task: "At the arepera: order an arepa and a drink for yourself and a friend who has preferences the tutor reveals mid-order; ask the price; pay."
     lessons:
-      - {id: 19, title: La arepa, focus: "Fillings: queso, jamón, pollo, carne mechada, reina pepiada; con/sin"}
-      - {id: 20, title: Café y bebidas, focus: "guayoyo, marrón, negrito, con leche; jugo, papelón con limón, malta"}
-      - {id: 21, title: En la arepera, focus: "Ordering: quiero, ¿me da...?, la cuenta"}
-      - {id: 22, title: Me gusta, focus: "me gusta / no me gusta / me encanta"}
-      - {id: 23, title: Desayuno, almuerzo y cena, focus: "Meals; tequeños, empanadas, cachapa, pabellón, caraotas, tajadas"}
-      - {id: 24, title: Repaso 4, focus: "Review: role-play a full order", review: true}
+      - {id: 19, title: La arepa, focus: "Fillings: queso, jamón, pollo, carne mechada; con/sin"}
+      - {id: 20, title: Café y bebidas, focus: "café con leche, agua, jugo; guayoyo / marrón / negrito (culture)"}
+      - {id: 21, title: En la arepera, focus: "Ordering: quiero, ¿me da...?, para mí, la cuenta"}
+      - {id: 22, title: Me gusta, focus: "me gusta / no me gusta / me encanta; mucho, poco"}
+      - {id: 23, title: Desayuno, almuerzo y cena, focus: "Meals and everyday food; a few iconic dishes (culture)"}
+      - {id: 24, title: Repaso 4, focus: "Review: full order role-play", review: true}
 
   - id: 5
     title: Cosas y lugares
     can_do: Name things and places in town; say where things are; say how you feel
-    grammar: el/la/los/las, un/una; hay; estar (location, feelings); ser vs. estar basics
+    grammar: gender and plural; hay; estar (location, feelings); ser vs. estar basics
+    listening_feature: "para → pa': 'pa' la casa', 'pa'lante' (forward / let's go)."
+    core_words: [hay, está, están, estar, aquí, eso, esto, ese, esa, porque, le, se]
+    task: "Find it: the tutor plays a neighbour; find out where the pharmacy and the bakery are and repeat the directions back."
     lessons:
       - {id: 25, title: El, la, un, una, focus: "Gender and plural with everyday objects"}
       - {id: 26, title: "¿Hay una farmacia?", focus: "hay; la panadería, el abasto, la farmacia, el banco, la plaza"}
       - {id: 27, title: "¿Dónde está?", focus: "estar for location; aquí, allí, al lado de, cerca de"}
-      - {id: 28, title: "¿Cómo estás hoy?", focus: "estar for feelings: cansado, contento, ocupado, aburrido"}
+      - {id: 28, title: "¿Cómo estás hoy?", focus: "estar for feelings: cansado, contento, ocupado; porque"}
       - {id: 29, title: Ser y estar, focus: "Contrast in simple sentences"}
       - {id: 30, title: Repaso 5, focus: "Review: asking for and giving locations", review: true}
 
@@ -93,34 +123,43 @@ units:
     title: El día a día
     can_do: Tell the time; describe your daily routine and week
     grammar: regular -ar verbs (present); reflexive routine verbs as chunks
+    listening_feature: "d between vowels drops: todo → 'to'o', pescado → 'pescao'; vamos a → 'vamo' a'."
+    core_words: [hoy, ahora, siempre, nunca, día, tiempo, después, antes, cada, hace]
+    task: "Scheduling: compare weekly routines with the tutor and find a day and time you're both free."
     lessons:
       - {id: 31, title: "¿Qué hora es?", focus: "Telling time; de la mañana/tarde/noche"}
       - {id: 32, title: Los días de la semana, focus: "Days; hoy, mañana, el fin de semana"}
       - {id: 33, title: Hablo, trabajo, estudio, focus: "-ar verbs in the present"}
-      - {id: 34, title: Mi rutina, focus: "me levanto, me baño, desayuno, voy al trabajo"}
-      - {id: 35, title: Siempre y nunca, focus: "Frequency: siempre, nunca, a veces, todos los días"}
+      - {id: 34, title: Mi rutina, focus: "me levanto, me baño, desayuno, voy al trabajo; después, antes"}
+      - {id: 35, title: Siempre y nunca, focus: "Frequency: siempre, nunca, a veces, todos los días, cada"}
       - {id: 36, title: Repaso 6, focus: "Review: describe a typical day", review: true}
 
   - id: 7
     title: "¿A dónde vas?"
     can_do: Ask questions; get around town; talk about near-future plans
     grammar: question words; ir (voy, vas, va); ir a + infinitive
+    listening_feature: "Vowels merge across words: ¿qué es esto? → 'quesesto', va a ir → 'vair'. Plus all earlier features at full speed."
+    core_words: [va, como, cuando, si, ya, entonces, ir, donde, qué, ni, otros, todas]
+    task: "Getting across Caracas: plan a route with the tutor (metro, camioneta, por puesto) to reach a friend's place by a set time."
     lessons:
       - {id: 37, title: "¿Qué? ¿Quién? ¿Dónde?", focus: "All question words"}
       - {id: 38, title: Voy al centro, focus: "ir + a/al; places"}
       - {id: 39, title: El transporte, focus: "carro, camioneta (bus), metro, por puesto, a pie, la cola (traffic)"}
       - {id: 40, title: Derecha e izquierda, focus: "Directions: derecho, la esquina, la cuadra"}
-      - {id: 41, title: Voy a comer, focus: "ir a + infinitive for plans"}
+      - {id: 41, title: Voy a comer, focus: "ir a + infinitive for plans; si (if), entonces"}
       - {id: 42, title: Repaso 7, focus: "Review: plan and navigate a trip across town", review: true}
 
   - id: 8
     title: Gustos y tiempo libre
     can_do: Talk about hobbies, sports and music; invite someone and accept or decline
     grammar: gustar (me/te/le gusta/n); querer, poder + infinitive
+    listening_feature: "Venezuelan rhythm and intonation in casual exchanges; ahorita (now / in a bit)."
+    core_words: [creo, mejor, así, tan, tanto, ver, hacer, puede, también, siempre]
+    task: "Weekend invite: invite the tutor to something, negotiate a time, handle a polite no ('otro día') and a counter-offer."
     lessons:
-      - {id: 43, title: "¿Te gusta?", focus: "Full gustar pattern"}
+      - {id: 43, title: "¿Te gusta?", focus: "Full gustar pattern; creo que..."}
       - {id: 44, title: Béisbol y playa, focus: "Hobbies and sports; béisbol is Venezuela's big sport"}
-      - {id: 45, title: La música, focus: "salsa, gaita, joropo, merengue, reguetón; bailar, cantar, escuchar"}
+      - {id: 45, title: La música, focus: "bailar, cantar, escuchar; salsa, gaita, joropo (culture)"}
       - {id: 46, title: Quiero y puedo, focus: "querer / poder + infinitive"}
       - {id: 47, title: "¡Dale!", focus: "Invitations: ¿quieres...?, ¡dale!, ¡de una!, no puedo, otro día"}
       - {id: 48, title: Repaso 8, focus: "Review: make weekend plans with a friend", review: true}
@@ -129,6 +168,9 @@ units:
     title: De compras
     can_do: Shop, ask prices, pay; describe things by color and size
     grammar: numbers to 1000; este/ese; más/menos
+    listening_feature: "Diminutives with -ico after t: momentico, chiquitico; ahorita."
+    core_words: [cuánto, cosas, nuevo, solo, mismo, menos, gran, cuesta]
+    task: "Shopping: buy a gift within a budget; ask about sizes and colors; ask for a small discount politely."
     lessons:
       - {id: 49, title: Números 100–1000, focus: "cien, doscientos, ... mil"}
       - {id: 50, title: "¿Cuánto cuesta?", focus: "Prices; dólares, bolívares, efectivo, tarjeta, pago móvil"}
@@ -141,6 +183,9 @@ units:
     title: La casa
     can_do: Describe your home and chores; talk about the weather
     grammar: -er/-ir verbs (present); possessives
+    listening_feature: "All features combined at natural speed in longer turns (20–30 s)."
+    core_words: [casa, gente, personas, vida, lugar, parte, trabajo, nuestro, comer, vivir]
+    task: "House-hunting: ask a landlord (tutor) about an apartment and decide whether to take it."
     lessons:
       - {id: 55, title: Mi casa, focus: "Rooms and furniture; el apartamento"}
       - {id: 56, title: Como, bebo, vivo, focus: "-er and -ir verbs in the present"}
@@ -153,6 +198,9 @@ units:
     title: Cuerpo y salud
     can_do: Say what hurts; get help at a pharmacy; express needs and obligations
     grammar: me duele(n); tener expressions; tener que / hay que
+    listening_feature: "Regional variety: an Andean speaker (usted with friends) and a Zulian speaker (vos)."
+    core_words: [decir, poder, tener, que, hay, bien, mal, mejor]
+    task: "At the pharmacy: describe symptoms and get the right medicine and instructions."
     lessons:
       - {id: 61, title: El cuerpo, focus: "Body parts"}
       - {id: 62, title: Me duele la cabeza, focus: "me duele / me duelen"}
@@ -165,44 +213,56 @@ units:
     title: Planes y llamadas
     can_do: Handle a phone call or voice message; make arrangements; talk about dates and holidays
     grammar: months and dates; ir a + infinitive (consolidation)
+    listening_feature: "Voice messages: phone-quality, fast, informal audio (mándame un audio)."
+    core_words: [año, desde, hasta, entre, durante, después, antes, hoy, sobre]
+    task: "Organise a get-together by 'voice message': leave one, understand the replies, confirm time and place."
     lessons:
       - {id: 67, title: "¿Aló?", focus: "Phone calls; WhatsApp; mándame un audio"}
       - {id: 68, title: Los meses, focus: "Months, dates, ¿cuándo es tu cumpleaños?"}
       - {id: 69, title: El fin de semana, focus: "Weekend plans"}
       - {id: 70, title: "¿A qué hora nos vemos?", focus: "Arranging a meeting time and place"}
-      - {id: 71, title: Navidad venezolana, focus: "hallacas, gaitas, pan de jamón; Carnaval"}
+      - {id: 71, title: Navidad venezolana, focus: "hallacas, gaitas, pan de jamón; Carnaval (culture)"}
       - {id: 72, title: Repaso 12, focus: "Review: organise a get-together", review: true}
 
   - id: 13
     title: El pasado
     can_do: Say what you did yesterday, last weekend, last week
-    grammar: preterite of regular verbs; fui, hice, tuve, estuve
+    grammar: preterite of regular verbs; fui, hice, tuve, estuve; recognise era, había, estaba
+    listening_feature: "Past-tense stories told fast, with every earlier feature."
+    core_words: [fue, era, había, estaba, hizo, dijo, ha, he, aunque]
+    task: "Weekend story swap: tell the tutor about your weekend; ask follow-up questions about theirs."
     lessons:
       - {id: 73, title: Ayer hablé, focus: "Preterite of -ar verbs; ayer, anoche"}
       - {id: 74, title: Comí y salí, focus: "Preterite of -er/-ir verbs"}
       - {id: 75, title: Fui, hice, tuve, focus: "Common irregular preterites"}
       - {id: 76, title: Hace dos días, focus: "la semana pasada, hace + time"}
-      - {id: 77, title: Mi fin de semana, focus: "Telling a short story about your weekend"}
+      - {id: 77, title: Mi fin de semana, focus: "Telling a short story; era, había, estaba (recognition)"}
       - {id: 78, title: Repaso 13, focus: "Review: what did you do?", review: true}
 
   - id: 14
-    title: Así hablan los venezolanos
-    can_do: Recognise Venezuelan pronunciation and common slang in faster speech; know key Mexican differences
+    title: Venezuela a toda velocidad
+    can_do: Follow casual Venezuelan speech with slang at natural speed; know key Mexican differences
+    listening_feature: "Everything together: real-speed casual conversation between friends."
+    core_words: []
+    task: "Overheard conversation: listen to two friends making plans at full speed, then retell what they decided."
     lessons:
-      - {id: 79, title: Los sonidos, focus: "Aspirated or dropped s (ehto), -ado → -ao (cansao), para → pa'"}
-      - {id: 80, title: "¡Qué vaina!", focus: "Everyday slang: vaina, burda, chimbo, pelado, naguará, ¡epa!"}
-      - {id: 81, title: Un momentico, focus: "Diminutives with -ico/-ito; ahorita"}
-      - {id: 82, title: A velocidad real, focus: "Listening to natural-speed dialogue with these features"}
+      - {id: 79, title: Repaso de sonidos, focus: "All Venezuelan sound features together at speed"}
+      - {id: 80, title: "¡Qué vaina!", focus: "Everyday slang: vaina, burda, chimbo, pelado, naguará, ¡epa! (culture)"}
+      - {id: 81, title: Conversación entre panas, focus: "Fast casual dialogue; decoding practice"}
+      - {id: 82, title: A velocidad real, focus: "Longer natural-speed listening with comprehension tasks"}
       - {id: 83, title: "¿Y en México?", focus: "Mexican equivalents: ¿qué onda?, padre/chido, mande, popote vs. pitillo"}
       - {id: 84, title: Repaso 14, focus: "Review: decode fast Venezuelan speech", review: true}
 
   - id: 15
     title: Consolidación
     can_do: Hold a 5-minute everyday conversation on familiar topics
+    listening_feature: "Mixed voices and regions at natural speed."
+    core_words: []
+    task: "Each lesson is one longer integrated task; lesson 90 is a free 5-minute conversation."
     lessons:
-      - {id: 85, title: Conociendo a alguien, focus: "Integrated conversation: meeting someone"}
-      - {id: 86, title: Un día en Caracas, focus: "Integrated: getting around, eating, shopping"}
-      - {id: 87, title: Mi vida, focus: "Integrated: family, work, routine, hobbies"}
-      - {id: 88, title: Lo que pasó, focus: "Integrated: telling about past events"}
-      - {id: 89, title: Planes, focus: "Integrated: future plans and invitations"}
+      - {id: 85, title: Conociendo a alguien, focus: "Integrated task: meeting someone"}
+      - {id: 86, title: Un día en Caracas, focus: "Integrated task: getting around, eating, shopping"}
+      - {id: 87, title: Mi vida, focus: "Integrated task: family, work, routine, hobbies"}
+      - {id: 88, title: Lo que pasó, focus: "Integrated task: telling about past events"}
+      - {id: 89, title: Planes, focus: "Integrated task: future plans and invitations"}
       - {id: 90, title: Repaso final, focus: "Final review and a free conversation check", review: true}

@@ -10,26 +10,32 @@ pronunciation_focus: >
   ch is like English ch in "church": chamo, chama, chévere.
 
 new_items:
-  - {es: "chamo", en: "dude / kid / guy (male)", notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
-  - {es: "chama", en: "girl / friend (female)"}
+  - {es: "chamo / chama", en: "dude, guy / girl (friendly)", tier: culture, notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
   - {es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'."}
   - {es: "amigo", en: "friend (male)"}
   - {es: "amiga", en: "friend (female)"}
-  - {es: "¡épale!", en: "hey! (friendly greeting)", notes: "Also just ¡epa!"}
+  - {es: "¡épale!", en: "hey! (friendly greeting)", tier: culture, notes: "Also just ¡epa!"}
   - {es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'."}
-  - {es: "¿todo bien?", en: "all good?"}
+  - {es: "¿todo bien?", en: "all good?", notes: "todo = all, everything. Very common word."}
   - {es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice."}
   - {es: "señor", en: "sir / Mr."}
   - {es: "señora", en: "ma'am / Mrs."}
 
+connected_speech:
+  - {es: "¡Épale, chamo! ¿Quiubo?", task: count_words}
+  - {es: "Todo bien, mi pana, ¿y tú?", task: repeat}
+  - {es: "Buenos días, señora, ¿cómo está usted?", task: spot, target: "señora"}
+  - {es: "Todo fino, pero ya me voy. Chao.", task: spot, target: "todo fino", notes: "Don't worry about 'ya me voy' (I'm off now); just find the item."}
+
 dialogue:
-  setting: Two friends bump into each other at a bakery.
+  setting: Two friends bump into each other at a bakery; the owner (C) is behind the counter.
   learner_role: B
   lines:
     - {speaker: A, es: "¡Épale, chamo! ¿Quiubo?", en: "Hey, dude! What's up?"}
-    - {speaker: B, es: "¡Epa, mi pana! Todo fino. ¿Todo bien?", en: "Hey, buddy! All good. All good with you?"}
-    - {speaker: A, es: "Chévere. Buenos días, señora.", en: "Great. Good morning, ma'am."}
-    - {speaker: B, es: "Buenos días, señora. ¡Chao, chamo, nos vemos!", en: "Good morning, ma'am. Bye, dude, see you!"}
+    - {speaker: B, es: "¡Epa, mi pana! Todo fino. ¿Y tú?", en: "Hey, buddy! All good. And you?"}
+    - {speaker: A, es: "Todo bien también.", en: "All good too."}
+    - {speaker: C, es: "Buenos días, chamos.", en: "Morning, guys."}
+    - {speaker: B, es: "Buenos días, señora. Chao, pana, nos vemos.", en: "Good morning, ma'am. Bye, buddy, see you."}
 
 culture_note: >
   Chamo and pana are friendly but casual: fine with friends and people your

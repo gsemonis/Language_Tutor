@@ -30,9 +30,18 @@ class LanguageProfile:
     def slow_speed(self) -> float:
         return float(self.tts.get("slow_speed", 0.75))
 
-    def voice(self, role: str, engine: str) -> str | None:
-        """Engine-specific voice id for a role such as "teacher" or "english"."""
-        return self.tts.get("voices", {}).get(role, {}).get(engine)
+    def voices(self, role: str, engine: str) -> list[str]:
+        """All engine-specific voice ids for a role. A role maps to one voice
+        or, for rotation (e.g. "listening"), to a list of voices."""
+        v = self.tts.get("voices", {}).get(role, {}).get(engine)
+        if v is None:
+            return []
+        return [v] if isinstance(v, str) else list(v)
+
+    def voice(self, role: str, engine: str, variant: int = 0) -> str | None:
+        """One voice for a role; `variant` picks from a pool (wraps around)."""
+        vs = self.voices(role, engine)
+        return vs[variant % len(vs)] if vs else None
 
 
 def load_profile(code: str, languages_dir: Path = LANGUAGES_DIR) -> LanguageProfile:
