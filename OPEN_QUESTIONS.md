@@ -108,6 +108,13 @@ The learner wants to host it on Azure as a web app, usable from phone or tablet 
 - **Hosting shape:** Static Web Apps (free tier, built-in login) + Azure Functions (consumption) + SignalR Service (free tier) ≈ $0; or App Service B1 (simpler, about $13/month, over budget).
 - **Accounts:** per-person progress needs login (Static Web Apps has built-in auth).
 - **Speech cost check:** 5 free STT hours/month. Two learners with about 2.5 min of actual speech per session is about 2.5 h/month, so free. Pronunciation assessment is a paid add-on (quoted $0.30–1.32/h; verify).
+- **Option: self-host from this machine** (learner's idea, 2026-11-30). This keeps the 4090 (local Whisper, Piper, maybe local LLM/TTS) at no cloud cost. Needs:
+  - HTTPS: the mic requires a secure context.
+  - A stable address.
+  - Care about exposing a home machine.
+  - Options: router port-forward plus dynamic DNS plus a reverse proxy with Let's Encrypt (e.g. Caddy); or a tunnel that opens no inbound ports (Cloudflare Tunnel, Tailscale Funnel, or Tailscale alone if only invited devices need access).
+  - Hybrid is also possible: frontend on free Static Web Apps, speech or GPU work on the home machine.
+  - **Status: deferred** until the rest is settled.
 - **Voice input UX:** "listen while an answer field has focus" (auto-start, end on silence) plus tap-to-talk on touch screens; typing always available.
 
 ## Multi-language support
