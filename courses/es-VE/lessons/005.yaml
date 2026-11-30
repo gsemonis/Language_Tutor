@@ -1,0 +1,38 @@
+id: 5
+unit: 1
+title: Chamo y pana
+goals:
+  - Greet friends the Venezuelan way
+  - Know which words are casual and which are respectful
+
+pronunciation_focus: >
+  ñ is like the ny in "canyon": señor = "se-NYOR", señora = "se-NYO-ra".
+  ch is like English ch in "church": chamo, chama, chévere.
+
+new_items:
+  - {es: "chamo", en: "dude / kid / guy (male)", notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
+  - {es: "chama", en: "girl / friend (female)"}
+  - {es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'."}
+  - {es: "amigo", en: "friend (male)"}
+  - {es: "amiga", en: "friend (female)"}
+  - {es: "¡épale!", en: "hey! (friendly greeting)", notes: "Also just ¡epa!"}
+  - {es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'."}
+  - {es: "¿todo bien?", en: "all good?"}
+  - {es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice."}
+  - {es: "señor", en: "sir / Mr."}
+  - {es: "señora", en: "ma'am / Mrs."}
+
+dialogue:
+  setting: Two friends bump into each other at a bakery.
+  learner_role: B
+  lines:
+    - {speaker: A, es: "¡Épale, chamo! ¿Quiubo?", en: "Hey, dude! What's up?"}
+    - {speaker: B, es: "¡Epa, mi pana! Todo fino. ¿Todo bien?", en: "Hey, buddy! All good. All good with you?"}
+    - {speaker: A, es: "Chévere. Buenos días, señora.", en: "Great. Good morning, ma'am."}
+    - {speaker: B, es: "Buenos días, señora. ¡Chao, chamo, nos vemos!", en: "Good morning, ma'am. Bye, dude, see you!"}
+
+culture_note: >
+  Chamo and pana are friendly but casual: fine with friends and people your
+  age, not with your boss or an older stranger. Use señor and señora there.
+  In Mexico you'd hear different words for the same idea (cuate, carnal,
+  güey); those come later in the course.

@@ -1,0 +1,40 @@
+id: 3
+unit: 1
+title: "¿Cómo te llamas?"
+goals:
+  - Ask someone's name and give yours
+  - Respond when introduced
+  - Point to people with yo, tú, él, ella
+
+pronunciation_focus: >
+  ll sounds like English y in Latin America: llamo = "YAH-mo". In Venezuela,
+  ll and y sound the same. Keep the a in "llamo" short and open, like "ah".
+
+new_items:
+  - {es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}
+  - {es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}
+  - {es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'"}
+  - {es: "mucho gusto", en: "nice to meet you"}
+  - {es: "encantado", en: "pleased to meet you (said by a man)"}
+  - {es: "encantada", en: "pleased to meet you (said by a woman)"}
+  - {es: "igualmente", en: "likewise"}
+  - {es: "yo", en: "I"}
+  - {es: "tú", en: "you (informal)", notes: "With an accent; tu without one means 'your'."}
+  - {es: "él", en: "he"}
+  - {es: "ella", en: "she"}
+  - {es: "se llama...", en: "his / her name is...", notes: "Ella se llama María."}
+
+dialogue:
+  setting: At a friend's party, someone introduces themselves. ({name} = the learner's name.)
+  learner_role: B
+  lines:
+    - {speaker: A, es: "¡Hola! Me llamo Andrés. ¿Cómo te llamas?", en: "Hi! My name is Andrés. What's your name?"}
+    - {speaker: B, es: "Hola, Andrés. Me llamo {name}.", en: "Hi, Andrés. My name is {name}."}
+    - {speaker: A, es: "Mucho gusto, {name}.", en: "Nice to meet you, {name}."}
+    - {speaker: B, es: "Igualmente. ¿Y ella?", en: "Likewise. And her?"}
+    - {speaker: A, es: "Ella se llama Daniela.", en: "Her name is Daniela."}
+
+culture_note: >
+  Spanish speakers often leave out yo, tú, él and ella because the verb already
+  shows who is meant: "Me llamo Ana", not "Yo me llamo Ana". Using the
+  pronoun adds emphasis: "¿Y tú?", "and YOU?".

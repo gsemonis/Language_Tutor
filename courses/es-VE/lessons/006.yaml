@@ -1,0 +1,38 @@
+id: 6
+unit: 1
+title: Repaso 1
+review: true
+goals:
+  - Use all of unit 1 in one natural conversation
+  - Recognise greetings at natural speed, not just slow speed
+
+review_items: [1, 2, 3, 4, 5]  # lessons whose items are reviewed today
+
+session_plan:
+  - Rapid listening (audio at normal speed only) — say the meaning in English
+  - "Situations: the tutor describes a situation in English (morning, meeting an older neighbour); learner greets appropriately (formal vs. casual)"
+  - The dialogue below, then again with the roles swapped
+  - Free mini-conversation with the tutor using anything from unit 1
+  - "Self-check: can_do list for unit 1"
+
+dialogue:
+  setting: Evening. You arrive at your friend's (A) family gathering and meet her mother (C). ({name} = the learner's name.)
+  learner_role: B
+  lines:
+    - {speaker: A, es: "¡Épale! Buenas noches. ¿Qué más?", en: "Hey! Good evening. What's up?"}
+    - {speaker: B, es: "¡Buenas noches! Todo fino, gracias. ¿Y tú?", en: "Good evening! All good, thanks. And you?"}
+    - {speaker: A, es: "Chévere. Ella es mi mamá.", en: "Great. This is my mom."}
+    - {speaker: B, es: "Mucho gusto, señora. Me llamo {name}.", en: "Nice to meet you, ma'am. My name is {name}."}
+    - {speaker: C, es: "Encantada. ¿Cómo está usted?", en: "Pleased to meet you. How are you?"}
+    - {speaker: B, es: "Muy bien, gracias. ¿Y usted?", en: "Very well, thanks. And you?"}
+    - {speaker: C, es: "Bien, bien. ¡Bienvenido! Pase, pase.", en: "Fine, fine. Welcome! Come in, come in."}
+    - {speaker: B, es: "Muchas gracias. Con permiso.", en: "Thank you very much. Excuse me (as I come in)."}
+
+new_items: []
+
+can_do_check:
+  - I can greet people correctly in the morning, afternoon and evening.
+  - I can ask "how are you?" casually (¿qué más?) and politely (¿cómo está usted?).
+  - I can say my name and respond to an introduction.
+  - I can ask someone to slow down or repeat.
+  - I know when to say chamo/pana and when to say señor/señora.

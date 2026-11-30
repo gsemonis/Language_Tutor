@@ -80,9 +80,10 @@ Real-media processing, flashcards etc. may come later as add-ons.
 - How progress and review (spaced repetition of past words) carry between sessions
 
 ### Curriculum
-- Order of topics (greetings, numbers, ...) with Venezuelan vocabulary from the start
-- File format for the plan (should be readable and editable by hand)
-- What triggers a plan review: a fixed number of lessons, or performance
+- **Draft exists:** `courses/es-VE/course.yaml` (15 units × 6 lessons = 90 days) and detailed lessons 1–6 in `courses/es-VE/lessons/`. **Learner to review**, especially the unit order and pace.
+- Lesson files use `{name}` in dialogues for the learner's name. Where does the app get the name from?
+- **Round-trip test (2026-11-29):** every unit-1 item and dialogue line was spoken with Piper, then transcribed with Whisper large-v3. 36 of 182 clips didn't match, almost all **single short words**: hola → "Tola", sí → "Sir", tú → "Tol", soy → "Sol", pana → "Lana", usted → "ustedes". Can't yet tell how much is Piper's pronunciation and how much is Whisper.
+  - Implication: checking a one-word spoken answer by exact text match will often fail wrongly. Options: fuzzy or phonetic matching against the expected answer; Azure pronunciation assessment, which scores speech **against a given reference text** and is built for this; or practising words inside short phrases ("¡Hola, Ana!") rather than alone.
 
 ## Multi-language support
 
@@ -106,3 +107,6 @@ Real-media processing, flashcards etc. may come later as add-ons.
 | 2026-11-29 | Session length: 30 minutes a day (replaces 15–30) | Learner's schedule; plan for 90 days, about 45 hours |
 | 2026-11-29 | Budget: $5–10 a month for LLM and Azure Speech together | Learner's limit |
 | 2026-11-29 | STT and TTS sit behind swappable interfaces; a language profile picks models and voices, so switching languages only needs a new profile and course | Keeps the system language-agnostic |
+| 2026-11-29 | Curriculum format: YAML. `course.yaml` holds the outline; one file per lesson | Readable and editable by hand, and easy for code to load |
+| 2026-11-29 | Plan review cadence: after each unit (every 6 lessons); later units are detailed at review time | Lets the plan adapt to progress; matches "review every few lessons" |
+| 2026-11-29 | Course drafted in-session by Claude Code rather than through the API | No cost against the $5–10 monthly budget |

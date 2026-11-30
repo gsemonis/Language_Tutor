@@ -1,0 +1,41 @@
+id: 1
+unit: 1
+title: Hola y adiós
+goals:
+  - Greet someone at any time of day
+  - Say goodbye in a few ways
+  - Answer with sí and no
+
+pronunciation_focus: >
+  Spanish has five vowels: a, e, i, o, u. They are always short and pure and
+  never glide like English "oh-oo" or "ay-ee". The letter h is always silent:
+  hola sounds like "OH-lah", hasta like "AHS-tah".
+
+new_items:
+  - {es: "hola", en: "hello / hi", notes: "The h is silent."}
+  - {es: "buenos días", en: "good morning", notes: "Until about noon."}
+  - {es: "buenas tardes", en: "good afternoon", notes: "Noon until dark."}
+  - {es: "buenas noches", en: "good evening / good night", notes: "After dark, both hello and goodbye."}
+  - {es: "¡buenas!", en: "hi! (any time of day)", notes: "Very common short greeting in Venezuela."}
+  - {es: "adiós", en: "goodbye", notes: "Sounds a little final. For everyday use, chao is more common."}
+  - {es: "chao", en: "bye", notes: "The everyday Venezuelan goodbye (from Italian ciao)."}
+  - {es: "hasta luego", en: "see you later"}
+  - {es: "hasta mañana", en: "see you tomorrow"}
+  - {es: "nos vemos", en: "see you", notes: "Literally 'we see each other'."}
+  - {es: "sí", en: "yes", notes: "With an accent mark. Without one, si means 'if'."}
+  - {es: "no", en: "no"}
+
+dialogue:
+  setting: Morning. Two neighbours meet by the elevator in a building in Caracas.
+  learner_role: B
+  lines:
+    - {speaker: A, es: "¡Buenos días!", en: "Good morning!"}
+    - {speaker: B, es: "¡Hola! Buenos días.", en: "Hi! Good morning."}
+    - {speaker: A, es: "Chao, nos vemos.", en: "Bye, see you."}
+    - {speaker: B, es: "Chao, hasta luego.", en: "Bye, see you later."}
+
+culture_note: >
+  Venezuelans greet everyone when entering a shop, an elevator or a waiting
+  room, usually with "¡Buenos días!" or just "¡Buenas!". Not greeting can come
+  across as rude. Friends often greet with one kiss on the right cheek
+  (between women, or a man and a woman); men usually shake hands or hug.

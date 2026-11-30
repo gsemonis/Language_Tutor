@@ -1,0 +1,44 @@
+id: 4
+unit: 1
+title: Por favor y gracias
+goals:
+  - Be polite in everyday situations
+  - Get by when you don't understand. These phrases are used for the rest of the course.
+
+pronunciation_focus: >
+  c before e or i, and z, sound like s in Latin America: despacio =
+  "des-PA-sio", gracias = "GRA-sias". Spain uses a "th" sound here; Venezuela
+  and Mexico don't.
+
+new_items:
+  - {es: "por favor", en: "please"}
+  - {es: "muchas gracias", en: "thank you very much"}
+  - {es: "de nada", en: "you're welcome"}
+  - {es: "con permiso", en: "excuse me (to pass by or leave)"}
+  - {es: "disculpa", en: "excuse me / sorry (informal)", notes: "To get attention or apologise. Formal: disculpe."}
+  - {es: "perdón", en: "sorry / pardon"}
+  - {es: "¿cómo?", en: "pardon? / what?", notes: "Politely asks someone to repeat."}
+  - {es: "no entiendo", en: "I don't understand"}
+  - {es: "más despacio, por favor", en: "slower, please"}
+  - {es: "otra vez, por favor", en: "again, please"}
+  - {es: "¿cómo se dice ... en español?", en: "how do you say ... in Spanish?"}
+  - {es: "¿qué significa ...?", en: "what does ... mean?"}
+
+dialogue:
+  setting: Asking a stranger to repeat something on the street.
+  learner_role: B
+  lines:
+    - {speaker: A, es: "Buenas tardes. ¿Qué más?", en: "Good afternoon. How's it going?"}
+    - {speaker: B, es: "Perdón, no entiendo. Más despacio, por favor.", en: "Sorry, I don't understand. Slower, please."}
+    - {speaker: A, es: "¿Cómo... estás?", en: "How... are... you?"}
+    - {speaker: B, es: "¡Ah! Bien, muchas gracias.", en: "Ah! Fine, thank you very much."}
+    - {speaker: A, es: "De nada. ¡Chao!", en: "You're welcome. Bye!"}
+
+culture_note: >
+  "Con permiso" is used a lot in Venezuela: when squeezing past people, leaving
+  the table, or entering someone's home. The usual reply is "pase" or
+  "adelante" (go ahead).
+
+instructor_note: >
+  From this lesson on, accept these survival phrases from the learner at any
+  time during sessions (e.g. "más despacio" means replay the audio slowly).

@@ -1,0 +1,45 @@
+id: 2
+unit: 1
+title: "¿Cómo estás?"
+goals:
+  - Ask how someone is, casually and politely
+  - Say how you are
+  - Return the question
+
+pronunciation_focus: >
+  Stress and accent marks. A written accent tells you which syllable to stress:
+  estás = es-TÁS, más = MÁS. Without an accent, words ending in a vowel, n or s
+  are stressed on the second-to-last syllable (BIEN is one syllable;
+  GRA-cias; CHÉ-ve-re has an accent because it breaks the rule).
+  The single r in gracias is a quick tap, like the tt in American "butter".
+
+new_items:
+  - {es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}
+  - {es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}
+  - {es: "¿qué más?", en: "what's up? / how's it going?", notes: "Very Venezuelan. Literally 'what else?'."}
+  - {es: "bien", en: "well / fine"}
+  - {es: "muy bien", en: "very well"}
+  - {es: "más o menos", en: "so-so"}
+  - {es: "mal", en: "bad / not well"}
+  - {es: "gracias", en: "thank you"}
+  - {es: "¿y tú?", en: "and you? (informal)"}
+  - {es: "¿y usted?", en: "and you? (formal)"}
+  - {es: "chévere", en: "great / cool", notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
+
+dialogue:
+  setting: At the office coffee machine you meet a coworker your age (A), then your older boss (C) walks in.
+  learner_role: B
+  lines:
+    - {speaker: A, es: "¡Hola! ¿Qué más?", en: "Hi! What's up?"}
+    - {speaker: B, es: "Bien, gracias. ¿Y tú?", en: "Fine, thanks. And you?"}
+    - {speaker: A, es: "Más o menos.", en: "So-so."}
+    - {speaker: C, es: "Buenos días.", en: "Good morning."}
+    - {speaker: B, es: "Buenos días. ¿Cómo está usted?", en: "Good morning. How are you?"}
+    - {speaker: C, es: "Muy bien, gracias. ¿Y usted?", en: "Very well, thank you. And you?"}
+    - {speaker: B, es: "Muy bien. ¡Chévere!", en: "Very well. Great!"}
+
+culture_note: >
+  "¿Qué más?" is answered like "how are you?", with "bien" or "todo bien",
+  not with a list of other things. Venezuelans use tú with almost everyone
+  their own age, and usted with elders and in formal situations. (In some
+  regions, such as the Andes and Zulia, usted or even vos is used more.)

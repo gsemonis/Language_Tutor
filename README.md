@@ -81,6 +81,13 @@ Speech code talks to two interfaces in `langtutor/speech/base.py`,
 (teacher, partner, english) and the pronunciation-assessment locale. Adding a
 language means adding a profile and a course under `courses/`, with no code changes.
 
+## Course
+
+`courses/es-VE/course.yaml` outlines a 90-day course: 15 units of 6 lessons,
+30 minutes a day, where lesson 6 of each unit is a review. Detailed lesson files
+(new words and phrases, a dialogue, pronunciation and culture notes) are in
+`courses/es-VE/lessons/`. Units are detailed one at a time, at each unit review.
+
 ## Tech decisions
 
 ### Speech-to-text: Whisper via faster-whisper
