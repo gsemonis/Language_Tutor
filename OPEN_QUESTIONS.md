@@ -27,6 +27,9 @@ hide the errors we want feedback on.
 - **A. Transcribe first.** Whisper text goes to the LLM. Simplest, but the transcript may hide errors.
 - **B. Add a phoneme model.** It records the sounds actually spoken, without correcting them, so pronunciation is checked separately.
 - **C. Open audio-language model** (e.g. Voxtral, Qwen Omni) as the listener, with Claude still planning lessons.
+- **B is now likely: Azure Pronunciation Assessment** (the learner is getting access).
+  - Spanish locales supported: **es-MX and es-ES only** (no es-VE). Use **es-MX** as the closest to Venezuelan.
+  - Phoneme granularity is a documented option, but the docs don't clearly say whether Spanish returns phoneme scores. Prosody and syllable-level scores are en-US only. **Test once access arrives.**
 - These can be combined, e.g. A for content and B for pronunciation.
 - **Decide when:** designing speaking practice.
 
@@ -44,8 +47,17 @@ First tests (2026-11-29, synthetic Piper TTS clips, large-v3) with `--lang both`
 
 ### Which engine and voices?
 - Must sound Venezuelan first, then Mexican / Latin American. Not Spain.
-- Local (runs on the 4090) or cloud?
-- Would be useful: both native-speed and slowed-down speech.
+- Most lesson audio (each word at normal and slow speed) can be generated once and saved, so live TTS is only needed for unscripted lines.
+- **Leading candidate: Azure TTS** (we're getting Azure anyway for pronunciation scoring).
+  - Has real **Venezuelan voices**: `es-VE-PaolaNeural` (F) and `es-VE-SebastianNeural` (M). There are many es-MX voices, including newer HD ones (`Ximena`, `Tristan` DragonHD) and multilingual `Dalia` / `Jorge`.
+  - The free tier (F0) gives 0.5M characters per month of standard neural voices, enough for a lot of saved lesson audio at $0. HD voices aren't covered. Create the resource as **F0** to avoid charges.
+  - Slow speech via SSML `<prosody rate="...">`.
+  - Unknown: how Venezuelan the es-VE voices actually *sound* (they may be neutral, newsreader-style). **Needs a listening test.**
+- **Local fallbacks** (free, run on the 4090), all able to clone a voice from a reference clip, which would need Venezuelan reference audio:
+  - Qwen3-TTS (Apache 2.0, Spanish, Jan 2026)
+  - Voxtral TTS (Mistral, strong cloning, **non-commercial** license)
+  - Chatterbox Multilingual (MIT, reportedly retired Aug 2026)
+  - Piper es_MX (fast, robotic; used only for test clips)
 
 ## LLM
 
