@@ -120,6 +120,17 @@ The learner wants to host it on Azure as a web app, usable from phone or tablet 
   - **Status: deferred** until the rest is settled.
 - **Voice input UX:** "listen while an answer field has focus" (auto-start, end on silence) plus tap-to-talk on touch screens; typing always available.
 
+## Lesson engine design
+
+Draft: `docs/engine_design.md` (2026-12-01), for the learner to review. Open points are listed in its section 9:
+- explicit item ids
+- rating thresholds
+- facets per item
+- what the review phase does in unit 1
+- how strictly to treat accents in typed answers
+
+Spaced repetition: **FSRS**, target retention 0.9, ratings inferred from performance (proposed).
+
 ## Multi-language support
 
 ### How much to build for other languages now?

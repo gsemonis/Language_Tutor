@@ -92,6 +92,11 @@ The design follows language-learning research; see
 [docs/teaching_research.md](docs/teaching_research.md). Check vocabulary
 frequency with `python tools/check_frequency.py`.
 
+## Design docs
+
+- [docs/teaching_research.md](docs/teaching_research.md): research behind the course design
+- [docs/engine_design.md](docs/engine_design.md): lesson engine, FSRS review, answer checking, LLM tools
+
 ## Tech decisions
 
 ### Speech-to-text: Whisper via faster-whisper
