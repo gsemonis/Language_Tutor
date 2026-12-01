@@ -68,7 +68,9 @@ First tests (2026-11-29, synthetic Piper TTS clips, large-v3) with `--lang both`
 ## LLM
 
 ### Which model writes lessons and runs tutoring?
-- Claude API, a local model, or both
+- **Leaning (2026-12-01): Claude Haiku 5.5** for live sessions. Estimated at roughly 1–2¢ per session (to be measured).
+- Heavy, rare jobs (writing a unit, unit reviews) can be done in Claude Code at no API cost, or with a larger model if needed.
+- The lesson engine is plain code; the LLM handles near-miss feedback, learner questions, role-play tasks, free conversation and plan adjustments. It sits behind an interface, so a local model can be swapped in later.
 - **Budget (2026-11-29):** $5–10 a month in total, shared between LLM API credits and Azure Speech.
   For scale: Claude Haiku 5.5 costs $0.10 / $0.50 per million input/output tokens, and Opus 5.5 costs $4 / $20.
 - Where API keys live (a `.env` file is already set up and ignored by git)
@@ -114,6 +116,7 @@ The learner wants to host it on Azure as a web app, usable from phone or tablet 
   - Care about exposing a home machine.
   - Options: router port-forward plus dynamic DNS plus a reverse proxy with Let's Encrypt (e.g. Caddy); or a tunnel that opens no inbound ports (Cloudflare Tunnel, Tailscale Funnel, or Tailscale alone if only invited devices need access).
   - Hybrid is also possible: frontend on free Static Web Apps, speech or GPU work on the home machine.
+  - **Cost note:** self-hosting can be **$0**. Let's Encrypt certificates are free. For a single user, Tailscale (free personal plan) gives the phone and tablet HTTPS access to this machine with no port forwarding (`tailscale serve`). On this machine itself, `localhost` already counts as secure for the mic.
   - **Status: deferred** until the rest is settled.
 - **Voice input UX:** "listen while an answer field has focus" (auto-start, end on silence) plus tap-to-talk on touch screens; typing always available.
 
@@ -143,3 +146,4 @@ The learner wants to host it on Azure as a web app, usable from phone or tablet 
 | 2026-11-29 | Plan review cadence: after each unit (every 6 lessons); later units are detailed at review time | Lets the plan adapt to progress; matches "review every few lessons" |
 | 2026-11-29 | Course drafted in-session by Claude Code rather than through the API | No cost against the $5–10 monthly budget |
 | 2026-11-30 | Applied all 7 research-based course changes (course v2): core high-frequency words per unit (135 of the top 147 planned), Venezuelan sounds spread across units, 14-voice listening pool, listen-first and recall-first session template, prompt-then-model feedback policy, daily connected-speech section, goal-driven tasks from unit 4 | Evidence summarised in `docs/teaching_research.md` |
+| 2026-12-01 | Users: just the learner for now (no sharing) | Sharing is unlikely to be realistic; simplifies auth and budget |
