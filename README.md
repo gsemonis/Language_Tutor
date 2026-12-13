@@ -26,8 +26,31 @@ conda env create -f environment.yml   # creates the `langtutor` env
 ./env/install_hooks.sh                # puts the pip CUDA libs on LD_LIBRARY_PATH on activation
 ./env/download_piper_voices.sh       # local fallback TTS voices (~130 MB)
 conda activate langtutor
-cp .env.example .env                  # then add your Azure Speech key/region
+cp .env.example .env                  # or fill it from Terraform (see below)
 ```
+
+### Azure resources (Terraform)
+
+The Azure Speech resource and a budget alert are defined in [infra/](infra/).
+Requires [Terraform](https://developer.hashicorp.com/terraform/install) and the
+[Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli).
+
+```bash
+az login
+cd infra
+cp terraform.tfvars.example terraform.tfvars   # subscription ID, alert email, budget start month
+terraform init
+terraform apply
+./write_env.sh                                 # writes the key and region into ../.env
+```
+
+This creates:
+
+- the resource group `rg-langtutor`
+- an Azure AI Speech resource on the **F0** free tier, in Central US by default. F0 has hard monthly limits, so requests fail rather than bill you. Only one F0 Speech resource is allowed per subscription.
+- a monthly budget (default $5) that emails at 50% and 100% of actual spend, and at 100% of forecast spend. Budgets only send alerts; they never stop spending.
+
+State is stored locally and git-ignored, because it holds the Speech key in plain text.
 
 To pick up later changes to `environment.yml`:
 

@@ -36,6 +36,7 @@ hide the errors we want feedback on.
 - **B is now likely: Azure Pronunciation Assessment** (the learner is getting access).
   - Spanish locales supported: **es-MX and es-ES only** (no es-VE). Use **es-MX** as the closest to Venezuelan.
   - Phoneme granularity is a documented option, but the docs don't clearly say whether Spanish returns phoneme scores. Prosody and syllable-level scores are en-US only. **Test once access arrives.**
+  - Update (2026-12-11, Microsoft Learn): pronunciation assessment "is available in all speech-to-text regions", including Central US. Per a summary of the how-to page (not read verbatim), non-en-US locales get **a score per phoneme but not the phoneme's name**. So we'd learn that a sound was weak, but not which sound it was heard as.
 - These can be combined, e.g. A for content and B for pronunciation.
 - **Decide when:** designing speaking practice.
 
@@ -159,3 +160,4 @@ Spaced repetition: **FSRS**, target retention 0.9, ratings inferred from perform
 | 2026-11-30 | Applied all 7 research-based course changes (course v2): core high-frequency words per unit (135 of the top 147 planned), Venezuelan sounds spread across units, 14-voice listening pool, listen-first and recall-first session template, prompt-then-model feedback policy, daily connected-speech section, goal-driven tasks from unit 4 | Evidence summarised in `docs/teaching_research.md` |
 | 2026-12-01 | Users: just the learner for now (no sharing) | Sharing is unlikely to be realistic; simplifies auth and budget |
 | 2026-12-01 | Session architecture: **lesson engine + LLM with tools**. The engine runs fixed-answer drill phases (listen, repeat, recall, connected speech) and owns the data (items, review schedule, saved audio). The LLM runs open-ended parts (near-misses, learner questions, role-plays, conversation, pacing) by calling engine tools (`next_review_item`, `check_answer`, `record_result`, `play_item`...) | Exact, fast and debuggable where answers are fixed; flexible where judgement is needed; LLM control can grow over time without a rewrite |
+| 2026-12-11 | Azure resources defined in Terraform (`infra/`): resource group, Speech F0 resource in Central US, $5 monthly budget alert; state kept locally | Reproducible; F0 caps protect the budget; Central US is nearest to the learner and has every Speech feature we use |
