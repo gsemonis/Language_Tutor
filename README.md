@@ -101,7 +101,8 @@ generated only once.
 Speech code talks to two interfaces in `langtutor/speech/base.py`,
 `SpeechToText` and `TextToSpeech`. A **language profile**
 (`languages/es-VE.yaml`) picks the engines, models, voices per role
-(teacher, partner, english) and the pronunciation-assessment locale. Adding a
+(teacher, partner, english, a pool of listening voices) and the
+pronunciation-assessment locale. Adding a
 language means adding a profile and a course under `courses/`, with no code changes.
 
 ## Course
@@ -122,6 +123,16 @@ frequency with `python tools/check_frequency.py`.
 
 ## Tech decisions
 
+### Who does what
+
+| Job | Engine | Where |
+|---|---|---|
+| Speech-to-text (everything the learner says) | Whisper via faster-whisper | Local GPU |
+| Pronunciation scoring (scripted "say this" drills) | Azure pronunciation assessment, es-MX | Azure Speech, F0 tier |
+| Text-to-speech (teacher, partner, listening voices) | Azure neural voices (es-VE and other Latin American voices); Piper as local fallback | Azure / local |
+| Lesson flow, review scheduling, answer checking | Lesson engine (not built yet) | Local |
+| Feedback, questions, role-plays, conversation | LLM with engine tools (leaning towards Claude Haiku 5.5) | API |
+
 ### Speech-to-text: Whisper via faster-whisper
 
 We run [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (Whisper on
@@ -134,9 +145,9 @@ Two models are candidates:
 | `large-v3` (OpenAI) | Strong general Spanish, well tested, word-level timestamps |
 | [`whisper-large-v3-turbo-latam`](https://huggingface.co/marianbasti/whisper-large-v3-turbo-latam) | Fine-tuned on Latin American Common Voice with Spain-accented clips removed. Its author reports word error rate falling from about 15% to about 8% (not independently verified). It must be converted to CTranslate2 format. |
 
-**Still open:** pick between them by testing both on real Venezuelan and
-Mexican audio. There is no published benchmark for Venezuelan or Caribbean
-Spanish.
+**Still open:** both transcribe the learner's real speech correctly so far. The
+choice needs more learner recordings and some native Venezuelan audio; there is
+no published benchmark for Venezuelan or Caribbean Spanish.
 
 Known caveats:
 
@@ -145,10 +156,17 @@ Known caveats:
   with reading, but the tutor will need to teach these sound patterns explicitly.
 - **Learner speech.** Whisper tends to quietly correct grammar mistakes and fill
   in expected words. When it transcribes the learner, this can hide the very
-  errors we want to give feedback on. Decoding settings help, and fine-grained
-  pronunciation feedback would need a separate phoneme-level model.
+  errors we want to give feedback on. So spoken answers are checked against the
+  expected answer, and pronunciation is scored separately by Azure.
 
 ## Status
 
-Early setup. The environment and speech-to-text engine are in place.
-Pending decisions are tracked in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+- **Working:** conda environment; Whisper speech-to-text on the GPU (tested with
+  a real mic); Piper text-to-speech; the `transcribe` and `speak` command-line tools.
+- **Written, not yet run:** Azure Speech via Terraform (`infra/`); the Azure TTS
+  client (untested without a key).
+- **Drafted:** the 90-day course outline with unit 1 (lessons 1–6) in detail;
+  the lesson engine design (`docs/engine_design.md`).
+- **Not started:** the lesson engine, the LLM tutor, the web app.
+
+Open decisions are tracked in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
