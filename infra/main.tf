@@ -11,11 +11,13 @@ resource "random_string" "suffix" {
 }
 
 resource "azurerm_cognitive_account" "speech" {
-  name                  = "${var.name}-speech-${random_string.suffix.result}"
-  location              = azurerm_resource_group.main.location
-  resource_group_name   = azurerm_resource_group.main.name
-  kind                  = "SpeechServices"
-  sku_name              = var.speech_sku
+  name                = "${var.name}-speech-${random_string.suffix.result}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  kind                = "SpeechServices"
+  # Free tier, fixed on purpose: hard monthly caps, so requests fail instead of
+  # billing. Only one F0 Speech resource is allowed per subscription.
+  sku_name              = "F0"
   custom_subdomain_name = "${var.name}-speech-${random_string.suffix.result}"
 
   # The app uses key auth (AZURE_SPEECH_KEY in .env).

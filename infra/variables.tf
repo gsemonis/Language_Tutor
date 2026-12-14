@@ -15,17 +15,6 @@ variable "name" {
   default     = "langtutor"
 }
 
-variable "speech_sku" {
-  description = "F0 = free tier with hard monthly caps (requests fail instead of billing). S0 = pay as you go. Only one F0 Speech resource is allowed per subscription."
-  type        = string
-  default     = "F0"
-
-  validation {
-    condition     = contains(["F0", "S0"], var.speech_sku)
-    error_message = "speech_sku must be F0 or S0."
-  }
-}
-
 variable "monthly_budget" {
   description = "Monthly budget in USD for the resource group. Alerts only; Azure budgets never stop spending."
   type        = number
