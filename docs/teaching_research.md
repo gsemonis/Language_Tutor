@@ -39,6 +39,15 @@ are well-known findings that this search didn't re-verify.
 - Meta-analysis of speech-enabled LLM chatbots: **g = 0.68** on L2 outcomes (19 studies, N = 2,643). Several studies also report lower speaking anxiety. Most primary studies are small and short.
 - **For the course:** supports using an LLM for free conversation and feedback. Relevant to the open LLM decision.
 
+## 8. Grading, reading and session length (added 2026-12-16)
+
+- **Grading reviews:** FSRS works about as well for people who mostly grade Again or Good. "Hard" is the most misused grade when it rests on judgement. Response time is a long-standing measure of L2 automaticity and is linked to fluency, but evidence that scheduling by speed beats plain spaced repetition is thin. **Successive relearning** (Rawson, Dunlosky): relearn a missed item to one correct recall within the session, then space it out. Higher criteria help, with quickly diminishing returns.
+  → Engine: objective Hard (hint or retry), speed only for Easy and relative to the learner's own times, missed items repeated within the session.
+- **Reading vs listening:** written and spoken L2 word forms are partly separate. Transfer depends on proficiency, cognates and L1 phonology. Reading while listening may help link them (evidence still limited).
+  → Engine: a `read` facet, text shown during audio, and a texting exercise.
+- **Session length:** no proven ideal number of minutes. Spaced, daily practice beats massed practice. The "10–15 minute attention span" is a myth with weak sources, though attention lapses do increase over a session and vary a lot between people. Duolingo targets at least 15 min a day. One small study found moderate users gained more than very heavy users.
+  → Course: 30 minutes, logged, reviewed after 1–2 weeks of real use.
+
 ## Sources
 - Kim & Webb (2022), spaced practice meta-analysis: https://www.researchgate.net/publication/358406370_The_Effects_of_Spaced_Practice_on_Second_Language_Learning_A_Meta-Analysis
 - Spacing out retrieval practice, meta-analysis: https://www.researchgate.net/publication/339735899_A_meta-analytic_review_of_the_benefit_of_spacing_out_retrieval_practice_episodes_on_retention
@@ -58,3 +67,17 @@ are well-known findings that this search didn't re-verify.
 - Boers & Faez (2026), TBLT meta-analysis critique: https://journals.sagepub.com/doi/10.1177/13621688231167573
 - Speech-enabled LLM chatbots meta-analysis (2026): https://doi.org/10.1515/iral-2026-0172
 - AI conversation bots and L2 speaking (2025): https://www.nature.com/articles/s41599-025-05550-z
+- Anki FSRS FAQ: https://docs.ankiweb.net/faqs/frequently-asked-questions-about-fsrs.md
+- Pass/fail vs four-button grading (forum analysis): https://forums.ankiweb.net/t/pass-fail-grading-as-default/34147/120
+- Reaction time and spaced retrieval in EFL (Frontiers 2026): https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2026.1849750/full
+- Successive relearning (Rawson & Dunlosky 2022): https://journals.sagepub.com/doi/full/10.1177/09637214221100484
+- Criterion level in retrieval practice: https://link.springer.com/article/10.3758/s13423-013-0434-z
+- Modality effects in vocabulary acquisition: https://escholarship.org/uc/item/0r76k9xk
+- L2 word recognition, does modality matter: https://cambridge.org/core/journals/bilingualism-language-and-cognition/article/l2-word-recognition-in-frenchenglish-late-bilinguals-does-modality-matter/9480DB81E92B00CD63D3375B00438907
+- Bimodal input and L1 effects (Chen 2024): https://ira.lib.polyu.edu.hk/bitstream/10397/108076/1/Chen_First_Language_Effects.pdf
+- Distributed instruction (Rohrer 2015): http://uweb.cas.usf.edu/~drohrer/pdfs/Rohrer2015EDPR.pdf
+- Distributed practice and L2 vocabulary: https://journals.openedition.org/lexis/5652
+- Attention span during lectures (Bradbury 2016): https://pubmed.ncbi.nlm.nih.gov/28145268/
+- Attention during lectures (Wilson & Korn 2007): https://www.tandfonline.com/doi/abs/10.1080/00986280701291291
+- Duolingo, time spent learning: https://blog.duolingo.com/time-spent-learning-well
+- Engagement intensity and gains (Frontiers 2026): https://www.frontiersin.org/journals/education/articles/10.3389/feduc.2025.1715111/pdf

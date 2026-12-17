@@ -56,14 +56,10 @@ Course v2 introduces one Venezuelan sound feature per unit, from unit 2 on (s �
 - The engine knows the expected answer, so compare the transcript with it rather than trusting Whisper alone. The checking pipeline is in `docs/engine_design.md`.
 - Open: whether to give Whisper the expected words as a hint (`initial_prompt` / hotwords). That helps with short words but could make wrong answers look right.
 
-## Lesson engine
+## Scheduled reviews
 
-Draft: `docs/engine_design.md`. These open points in its section 9 need the learner's answers (proposed defaults in brackets):
-- item ids [an explicit `id` per item, plus a validator]
-- rating thresholds ["slow" means over 5 s; a pronunciation score of 85 or more counts as high]
-- facets per item [two: recognize and produce]
-- what the review phase does in unit 1 [extra listen and say rounds]
-- accents in typed answers [a missing accent counts as correct, with a note]
+- **Session length (after 1–2 weeks of lessons):** check the logged accuracy and latency within sessions. If performance holds up at 30 minutes, consider longer sessions.
+- **Speed-based Easy (after 2 weeks):** turn on "faster than your usual time" once there's enough latency data, and check the native-reference pronunciation thresholds against real logs.
 
 ## Curriculum
 
@@ -105,3 +101,7 @@ Draft: `docs/engine_design.md`. These open points in its section 9 need the lear
 | 2026-12-12 | Code is public on GitHub (`gsemonis/Language_Tutor`), with commits authored under the GitHub noreply email | Will be used as a demo; keeps the personal email private |
 | 2026-12-14 | Backend: **Python** (FastAPI, WebSockets for live updates); frontend React + TypeScript | The speech stack (Whisper, Piper) is Python-only, so one language and one process; learner knows Python well enough; SignalR isn't needed for a single local user |
 | 2026-12-16 | Voices: Paola (teacher) and Sebastián (partner), plus all 14 voices in the listening pool | Learner listening test: no problems with any voice |
+| 2026-12-16 | Engine: explicit item ids with a validator; three facets per item (recognize, produce, **write**: typed like a text message, unlocked after the first successful spoken produce); lesson 1's review time goes to extra listen and say rounds; missing accents in typed answers count as correct, with a note | Progress survives course edits; the learner texts in Spanish daily; speaking stays first; accents don't change how a word sounds |
+| 2026-12-16 | Ratings: Again = wrong (repeated in the same session until correct once); Hard = correct only after a hint or retry; Good = correct first try; Easy = correct, faster than the learner's own usual time (logged only for the first 2 weeks), with pronunciation close to the native reference | FSRS works well with mostly Again/Good; Hard is objective rather than judged; speed and pronunciation are compared with the learner's own data and a native reference, not fixed numbers |
+| 2026-12-16 | Reading: a fourth facet, `read` (Spanish text → meaning, unlocked after the first successful `write`), plus a texting exercise in each drill phase (read a realistic message, type a reply) | Written and spoken forms are only partly linked; the learner texts daily; the exercise practises both in context |
+| 2026-12-16 | Sessions stay at 30 minutes, with per-step accuracy and latency logged; review after 1–2 weeks and lengthen if still going strong | No proven ideal length; decide from the learner's own data |

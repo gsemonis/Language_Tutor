@@ -23,7 +23,7 @@ Rule of thumb: **if an answer is fixed, the engine judges it; if judgement is ne
 - **Course**: units, session template, tutor policy.
 - **Lesson**: id, unit, goals, notes, `new_items`, `connected_speech`, `dialogue` or `task`.
 - **Item**: `id`, `es`, `en`, `notes`, `tier` (core/culture), optional `accept` (other correct answers, e.g. `["adiós"]` for chao).
-  - **Change needed:** items need **stable ids** so progress survives edits. Proposal: `id: hola`, unique within the course; `tools/check_course.py` validates them.
+  - Items have **explicit stable ids** (decided 2026-12-16) so progress survives edits to the text or order: e.g. `id: hola`, `id: buenos-dias`, unique within the course. An item that reappears in a later lesson reuses its id. `tools/check_course.py` validates them (missing, duplicate, malformed).
 
 ### Learner progress (database)
 ```
@@ -37,9 +37,15 @@ LessonProgress learner_id, lesson_id, status (new/started/done), completed_at
 AudioAsset     key (engine, voice, speed, text hash) → file or blob URL
 ```
 
-**Facets.** Each item becomes two cards with separate schedules, because recognising and producing are different skills:
+**Facets.** Each item becomes up to four cards with separate schedules, because these are different skills (written and spoken word forms are only partly linked in L2 learners; see `docs/teaching_research.md`):
 - `recognize`: hear Spanish → give the meaning
 - `produce`: see or hear English → say the Spanish
+- `write`: see English → type the Spanish, the way you'd text it (the learner texts in Spanish every day). Unlocked after the item's first successful `produce` review, so speaking comes first.
+- `read`: see Spanish text (no audio) → give the meaning. Unlocked after the item's first successful `write` review. Spanish spelling is regular, so this should stabilise quickly and cost little review time.
+
+Spanish text is shown while audio plays in listen_first and say_it (hearing and reading together helps link the two forms).
+
+Reading and writing are also practised in context with a **texting exercise** (see section 4).
 
 Pronunciation is scored during `produce` reviews; it isn't a separate card.
 
@@ -48,17 +54,21 @@ Pronunciation is scored during `produce` reviews; it isn't a separate card.
 - **FSRS** (Free Spaced Repetition Scheduler; Anki's default since 23.12). It models each card's *difficulty*, *stability* and *retrievability*, and schedules the next review for when recall probability drops to the target.
 - **Target retention 0.9** to start.
 - Default parameters at first; once a few hundred reviews have built up, fit personal parameters with the FSRS optimiser.
-- Implementations are maintained in Python, TypeScript and Rust by the open-spaced-repetition project. A .NET port needs checking; if none is good, the scheduler is small enough to port.
-- **Ratings are inferred, not self-reported.** The learner never presses Again/Good:
+- Use the maintained Python implementation from the open-spaced-repetition project (`fsrs` package); the backend is Python.
+- **Ratings are inferred, not self-reported.** The learner never presses Again/Good (decided 2026-12-16):
 
 | What happened | Rating |
 |---|---|
-| Wrong, or needed the answer | **Again** |
-| Correct after a prompt, or slow (latency > threshold) | **Hard** |
-| Correct first try | **Good** |
-| Correct, fast, and pronunciation score high | **Easy** |
+| Wrong, or needed the answer | **Again**, and the card comes back later **in the same session** until recalled correctly once (successive relearning) |
+| Correct, but only after a hint or a second try | **Hard** |
+| Correct first try | **Good** (the normal case) |
+| Correct first try, **faster than the learner's own usual time** for that facet, and (for spoken answers) pronunciation close to the native reference | **Easy** |
 
-- **Review load.** With about 10 new items a day and 2 facets, steady-state load could reach 60–100 due cards a day, more than the 6-minute review slot holds. So:
+- **Why this shape:** FSRS works about as well with mostly Again/Good, and Hard is the most misused rating when it depends on judgement. So Hard is objective here (hint or retry), not "felt slow". Response time is a real measure of automaticity, but evidence that scheduling by speed beats plain spaced repetition is thin, so speed only decides Easy.
+- **Speed:** for the first 2 weeks it's **logged only** (no Easy from speed). After that, "fast" means faster than the learner's median latency for that facet (from the end of the prompt to the start of the answer), so long phrases aren't penalised and the bar moves as the learner improves.
+- **Pronunciation "close to native":** the teacher's audio for each item is scored once with the same assessment, and the learner's overall score must be within about 5 points of it, with no single sound far below the same sound in the reference. This handles items that score low even for native voices (e.g. "Hola" ≈ 70) and Venezuelan forms (the reference is the respelled audio). Thresholds are tuned from logs.
+
+- **Review load.** With about 10 new items a day and 3 facets (`write` unlocked later), steady-state load could reach 60–100 due cards a day, more than the 6-minute review slot holds. So:
   - review cards are also used inside the drill phase (drills mix due cards with today's items)
   - the session takes due cards in order of **lowest retrievability first** and stops at the time budget; FSRS handles overdue cards correctly
   - if the backlog keeps growing, the engine reduces new items per lesson; the LLM flags this at unit review
@@ -75,11 +85,11 @@ Each phase produces **steps**. A step is one exchange: the engine sends a *promp
 
 | Phase | Driven by | Steps |
 |---|---|---|
-| review | engine | due cards: produce (EN → say ES) or recognize (ES audio → say/type meaning) |
-| listen_first | engine | each new item ×3 in rotating voices, text + meaning shown, no response |
+| review | engine | due cards: produce (EN → say ES), recognize (ES audio → say/type meaning) or write (EN → type ES) |
+| listen_first | engine | each new item ×3 in rotating voices, text + meaning shown, no response. In lesson 1, which has nothing to review, the review time goes to extra listen_first and say_it rounds |
 | say_it | engine | play model → learner repeats → check + pronunciation score |
 | connected_speech | engine | play natural-speed phrase → count / repeat / spot |
-| drills | engine | recall mix of today's items and due cards, both facets |
+| drills | engine | recall mix of today's items and due cards, all unlocked facets. Ends with a **texting exercise**: read a short WhatsApp-style message built from known items, written the way people really text, and type a reply. Units 1–3: scripted from the lesson's dialogue; later: written by the LLM |
 | dialogue_or_task | engine (units 1–3, scripted) / **LLM** (unit 4+, task) | learner plays a role |
 | wrap_up | **LLM** | summary from the session log; what's coming back tomorrow |
 
@@ -90,11 +100,13 @@ Each phase produces **steps**. A step is one exchange: the engine sends a *promp
 
 The LLM returns control with `resume()`.
 
+**Session length.** 30 minutes, following the course template. Accuracy and latency are logged per step with timestamps, so tiredness within a session shows up in the data. After 1–2 weeks of use, review where (or whether) performance drops off, and lengthen sessions if it doesn't drop by 30 minutes. There's no automatic early stop yet. The research found no proven ideal length; daily spaced practice matters more, and attention lapses grow over a session but vary a lot by person.
+
 ## 5. Answer checking
 
 Pipeline from expected text plus learner response (transcript or typed):
 
-1. **Normalise:** lowercase; strip punctuation, ¡¿ and accents (accents are checked separately for typed answers only).
+1. **Normalise:** lowercase; strip punctuation, ¡¿ and accents. For typed answers, a missing or wrong accent still counts as **correct**, with a short note showing the accented spelling (decided 2026-12-16).
 2. **Exact or accepted:** match against `es` and `accept[]` → **correct**.
 3. **Phonetic match** for spoken answers. Spanish normalisations that sound alike: b/v; ll/y; c(e,i)/z/s; silent h; Venezuelan s-aspiration (final or pre-consonant s optional); -ado/-ao. A match here → **correct**.
 4. **Near-miss:** token edit distance ≤ 1, or character similarity ≥ 0.8 → **near_miss**, with the differing tokens marked.
@@ -149,9 +161,14 @@ Client → server:
 - `ask(question)`
 - `control(replay | slower | skip | pause)`
 
-## 9. Open points
-1. **Item ids:** add explicit `id` to every item (proposed), or derive them?
-2. **Rating thresholds:** what counts as "slow" (start at about 5 s from prompt to first speech) and as a "high" pronunciation score (start at 85)?
-3. **Facets:** are two per item enough? Add a typed `spell` facet later?
-4. **Unit-1 review phase:** with no earlier items, the review time goes to extra listen_first and say_it rounds.
-5. **Pronunciation and accent in typed answers:** count missing accents (*esta* vs *está*) as near-miss or correct?
+## 9. Decisions log
+
+Decided 2026-12-16:
+- explicit item ids
+- four facets (`recognize`, `produce`, `write`, `read`) plus a texting exercise
+- lesson 1's review time goes to extra listen and say rounds
+- accents don't make a typed answer wrong
+- ratings as in section 3
+- 30-minute sessions with within-session accuracy and latency logged; session length reviewed after 1–2 weeks of use, and lengthened if the learner is still going strong at 30 minutes
+
+No open points remain; new ones go in OPEN_QUESTIONS.md.
