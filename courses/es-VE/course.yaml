@@ -94,7 +94,7 @@ units:
     can_do: Order food and drinks at an arepera or café; say what you like
     grammar: quiero / me gustaría / ¿me da...?; me gusta(n)
     listening_feature: "-ado / -ada lose the d: cansado → 'cansao', nada → 'na'', mechada → 'mechá'."
-    core_words: [para, quiero, más, poco, mucho, algo, nada, otro, otra, por]
+    core_words: [para, quiero, más, poco, mucho, algo, nada, otro, otra, por, cuenta]  # "la cuenta, por favor" = the bill, please
     task: "At the arepera: order an arepa and a drink for yourself and a friend who has preferences the tutor reveals mid-order; ask the price; pay."
     lessons:
       - {id: 19, title: La arepa, focus: "Fillings: queso, jamón, pollo, carne mechada; con/sin"}
@@ -124,7 +124,7 @@ units:
     can_do: Tell the time; describe your daily routine and week
     grammar: regular -ar verbs (present); reflexive routine verbs as chunks
     listening_feature: "d between vowels drops: todo → 'to'o', pescado → 'pescao'; vamos a → 'vamo' a'."
-    core_words: [hoy, ahora, siempre, nunca, día, tiempo, después, antes, cada, hace]
+    core_words: [hoy, ahora, siempre, nunca, día, tiempo, después, antes, cada, hace, vez]  # "a veces", "otra vez", "tal vez"
     task: "Scheduling: compare weekly routines with the tutor and find a day and time you're both free."
     lessons:
       - {id: 31, title: "¿Qué hora es?", focus: "Telling time; de la mañana/tarde/noche"}
@@ -139,7 +139,7 @@ units:
     can_do: Ask questions; get around town; talk about near-future plans
     grammar: question words; ir (voy, vas, va); ir a + infinitive
     listening_feature: "Vowels merge across words: ¿qué es esto? → 'quesesto', va a ir → 'vair'. Plus all earlier features at full speed."
-    core_words: [va, como, cuando, si, ya, entonces, ir, donde, qué, ni, otros, todas]
+    core_words: [va, como, cuando, si, ya, entonces, ir, donde, qué, ni, otros, todas, sea, al]  # sea: as "o sea" (I mean…), a constant Venezuelan filler
     task: "Getting across Caracas: plan a route with the tutor (metro, camioneta, por puesto) to reach a friend's place by a set time."
     lessons:
       - {id: 37, title: "¿Qué? ¿Quién? ¿Dónde?", focus: "All question words"}
@@ -154,7 +154,7 @@ units:
     can_do: Talk about hobbies, sports and music; invite someone and accept or decline
     grammar: gustar (me/te/le gusta/n); querer, poder + infinitive
     listening_feature: "Venezuelan rhythm and intonation in casual exchanges; ahorita (now / in a bit)."
-    core_words: [creo, mejor, así, tan, tanto, ver, hacer, puede, también, siempre]
+    core_words: [creo, mejor, así, tan, tanto, ver, hacer, puede, también, siempre, mundo, les]  # "todo el mundo" = everyone; "les gusta"
     task: "Weekend invite: invite the tutor to something, negotiate a time, handle a polite no ('otro día') and a counter-offer."
     lessons:
       - {id: 43, title: "¿Te gusta?", focus: "Full gustar pattern; creo que..."}
@@ -229,7 +229,7 @@ units:
     can_do: Say what you did yesterday, last weekend, last week
     grammar: preterite of regular verbs; fui, hice, tuve, estuve; recognise era, había, estaba
     listening_feature: "Past-tense stories told fast, with every earlier feature."
-    core_words: [fue, era, había, estaba, hizo, dijo, ha, he, aunque]
+    core_words: [fue, era, había, estaba, hizo, dijo, ha, he, aunque, han, sido, estado]  # perfect tense: recognise only (Venezuelans mostly use the simple past)
     task: "Weekend story swap: tell the tutor about your weekend; ask follow-up questions about theirs."
     lessons:
       - {id: 73, title: Ayer hablé, focus: "Preterite of -ar verbs; ayer, anoche"}
@@ -243,7 +243,7 @@ units:
     title: Venezuela a toda velocidad
     can_do: Follow casual Venezuelan speech with slang at natural speed; know key Mexican differences
     listening_feature: "Everything together: real-speed casual conversation between friends."
-    core_words: []
+    core_words: [hecho, forma]  # "de hecho" = actually; "de todas formas" = anyway
     task: "Overheard conversation: listen to two friends making plans at full speed, then retell what they decided."
     lessons:
       - {id: 79, title: Repaso de sonidos, focus: "All Venezuelan sound features together at speed"}

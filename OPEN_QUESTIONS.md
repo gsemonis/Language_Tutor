@@ -6,7 +6,6 @@ it here; git history keeps the discussion.
 
 ## 1. Curriculum
 - **Learner to review** `courses/es-VE/course.yaml`, especially the unit order and pace.
-- 12 of the 147 most common Spanish words aren't planned yet: han, estado, mundo, les, mas, sea, hecho, sólo, contra, gobierno, forma, sido.
 
 ## 2. App
 - **Hosting:** self-host on this machine (keeps the GPU for Whisper, $0; `tailscale serve` for phone and tablet) or Azure (no GPU, so speech-to-text would move to Azure). Leaning towards self-hosting.
