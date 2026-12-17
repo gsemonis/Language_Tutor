@@ -51,6 +51,10 @@ CREATE TABLE IF NOT EXISTS sessions (
     ended       TEXT,
     summary     TEXT
 );
+CREATE TABLE IF NOT EXISTS settings (
+    key         TEXT PRIMARY KEY,       -- e.g. learner_name
+    value       TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS lesson_progress (
     lesson_id    INTEGER PRIMARY KEY,
     status       TEXT NOT NULL,         -- started | done
@@ -160,3 +164,15 @@ class Store:
     def lesson_status(self, lesson_id: int) -> str:
         row = self.db.execute("SELECT status FROM lesson_progress WHERE lesson_id=?", (lesson_id,)).fetchone()
         return row[0] if row else "new"
+
+    # --- settings (learner name, preferences) ---------------------------------------
+    def get_setting(self, key: str, default: str | None = None) -> str | None:
+        row = self.db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row[0] if row else default
+
+    def set_setting(self, key: str, value: str) -> None:
+        self.db.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value=excluded.value",
+            (key, value),
+        )
+        self.db.commit()

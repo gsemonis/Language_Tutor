@@ -30,3 +30,14 @@ def test_validate_catches_bad_ids():
     assert any("missing id" in p for p in problems)
     assert any("must be lowercase" in p for p in problems)
     assert any("duplicate id 'x'" in p for p in problems)
+
+
+def test_personalise_and_name_setting():
+    from langtutor.engine.course import personalise
+    from langtutor.engine.store import Store
+
+    store = Store(":memory:")
+    assert store.get_setting("learner_name") is None  # first run: the app asks
+    store.set_setting("learner_name", "Ana")
+    assert personalise("Mucho gusto, me llamo {name}.", store.get_setting("learner_name")) == "Mucho gusto, me llamo Ana."
+    assert personalise("Hola, {name}.", None) == "Hola, {name}."

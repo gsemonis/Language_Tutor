@@ -6,7 +6,6 @@ it here; git history keeps the discussion.
 
 ## 1. Curriculum
 - **Learner to review** `courses/es-VE/course.yaml`, especially the unit order and pace.
-- Dialogues use `{name}` for the learner's name. Where does it come from: a setting, or asked on first run?
 - 12 of the 147 most common Spanish words aren't planned yet: han, estado, mundo, les, mas, sea, hecho, sólo, contra, gobierno, forma, sido.
 
 ## 2. App

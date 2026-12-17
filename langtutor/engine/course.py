@@ -147,3 +147,9 @@ def validate(course: Course) -> list[str]:
             if cs.task not in ("count_words", "repeat", "spot"):
                 problems.append(f"lesson {lesson.id}: connected_speech task {cs.task!r} unknown")
     return problems
+
+
+def personalise(text: str, name: str | None) -> str:
+    """Fill `{name}` placeholders. The learner's name is asked once on first run and
+    kept in the local progress store (setting `learner_name`), never in course files."""
+    return text.replace("{name}", name) if name else text

@@ -27,7 +27,7 @@ Rule of thumb: **if an answer is fixed, the engine judges it; if judgement is ne
 
 ### Learner progress (database)
 ```
-Learner        id, name, settings (instruction language, slow speed, voice prefs)
+Settings       key → value: learner_name (asked once on first run; fills {name} in dialogues), later instruction language, slow speed, voice prefs
 Card           id, learner_id, item_id, facet, fsrs_state{stability, difficulty,
                due, last_review, reps, lapses, state}
 ReviewLog      id, card_id, at, rating, phase, prompt_shown, expected, transcript,
