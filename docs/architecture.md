@@ -12,10 +12,35 @@ How the pieces fit together and why. Questions still open are in
 | Pronunciation scoring (scripted "say this" drills) | Azure pronunciation assessment, es-MX | Azure Speech, F0 tier |
 | Text-to-speech (teacher, partner, listening voices) | Azure neural voices (es-VE and other Latin American voices); Piper as local fallback | Azure / local |
 | Lesson flow, answer checking, ratings, review scheduling | Lesson engine (`langtutor/engine/`) | Local |
-| Feedback, questions, role-plays, conversation | LLM with engine tools (leaning towards Claude Haiku 5.5) | API |
+| Feedback, questions, role-plays, conversation | LLM with engine tools: Claude Haiku 5.5 | Anthropic API |
 
 Backend: Python (FastAPI, WebSockets). Frontend: React + TypeScript, phone and
 tablet friendly. Both are still to be built.
+
+**Hosting: self-hosted on the learner's machine** (decided 2026-12-16), so Whisper
+keeps the GPU at no cost. Remote access (phone, tablet, away from home) goes
+through a VPN such as Tailscale (`tailscale serve` gives HTTPS, which the
+browser mic needs) or, at most, a single forwarded port. No cloud hosting.
+
+## Running costs
+
+Budget: $5–10 a month in total.
+
+- **LLM, Claude Haiku 5.5:** $0.10 / $0.50 per million input / output tokens
+  (prompts up to 100K tokens). The LLM only handles near misses, questions,
+  role-plays and wrap-ups, so an estimated 20–40 calls of about 5–8K tokens each
+  per session come to roughly 1–3¢ a session, **about $0.50–1 a month** for daily
+  lessons. To be measured once it runs.
+- **Azure Speech, F0 free tier:** 0.5M text-to-speech characters and 5
+  speech-to-text hours a month (pronunciation scoring runs inside those hours).
+  F0 can't bill: at a limit, requests fail until next month. Expected use: about
+  100–150K characters (lesson audio is cached, so each phrase is generated once)
+  and 2–3 hours of scored speech. **$0.**
+- **If ever moved to the paid S0 tier** (third-party figures; check Azure's
+  pricing page): neural voices about $15 per 1M characters, real-time
+  speech-to-text about $1 an hour, pronunciation scoring about $0.30 an hour on
+  top. $20 would buy roughly 1.3M extra characters, or about 15 extra hours of
+  scored speech, beyond the free amounts.
 
 ## Code layout
 
