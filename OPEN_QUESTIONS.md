@@ -11,16 +11,30 @@ Once the key is in `.env`, test the following.
 ### Do the es-VE voices sound Venezuelan?
 - Candidates: `es-VE-PaolaNeural` (teacher) and `es-VE-SebastianNeural` (partner), plus the 14-voice Caribbean / Latin American listening pool in `languages/es-VE.yaml`.
 - Risk: they may sound like neutral newsreaders. **Needs a listening test.**
+- **Listening test 1 (2026-12-16)**, all 14 pool voices, sentence with "estoy", "pues", "cansado":
+  - **No voice softens the s** (no *ehtoy*, *pueh*), the Caribbean voices included.
+  - **Both Colombian voices (Salomé, Gonzalo) say *cansao*** on their own. Useful for the -ado → -ao unit.
+  - Learner had no problems with any of the 14 voices, so Paola and Sebastián stay as teacher and partner.
 
 ### What does pronunciation assessment give us for Spanish?
-- Plan: Azure pronunciation assessment scores "say this phrase" drills against the expected text, using **es-MX** because there is no es-VE.
-- Per the docs, locales other than en-US get **a score per phoneme but not the phoneme's name**. We'd learn that a sound was weak, but not what it was heard as. **Verify on a real recording.**
-- Price: the free tier may not include it. Quotes differ ($0.30–1.32 per audio hour). **Check what F0 allows.**
+First test (2026-12-16), es-MX on the F0 free tier with `python -m langtutor.assess`, using an earlier learner recording:
+- **It works on F0**, so it's not a separate paid add-on at this level. It probably counts against the 5 free speech-to-text hours per month.
+- **Returns:** overall pronunciation, accuracy, fluency and completeness (0–100); a score per word with an error type (Mispronunciation, Omission, Insertion); a score and timing for each **syllable** and **phoneme**. Phoneme and syllable **names are empty**, as the docs said.
+- The phoneme scores are in order, so they can be matched to letters roughly (e.g. "Gabriel": g 33 … l 30).
+- **Live tests (2026-12-16), "Hola, buenos días":**
+  - The learner's normal attempts scored 86–90; **Paola (native es-VE TTS) scored 90**.
+  - Silence was scored 0 (every word an Omission). Wrong word order scored 3 (Insertion and Omission).
+  - A deliberately accented attempt dropped to 78. Word scores barely moved, but **individual sounds fell to 35–62**.
+  - "Hola" scores about 70 **for everyone, Paola included**: a quirk of the es-MX model.
+  - Word scores seem to top out around 91–97. The signal is in the **weakest sound**, not the word score.
+- **Venezuelan sounds under es-MX scoring (Paola, standard vs respelled):** the recognised text is identical and the overall score barely changes (82 vs 81). The aspirated s is docked **at the sound level only**: "estoy" sounds 41/38, "pues" final s 49. *Cansao* isn't penalised.
+- **Implication:** don't use fixed thresholds. **Compare the learner with a native reference** for the same item (score the cached teacher audio once), at overall and per-sound level. This also handles items taught in Venezuelan form, if the reference is the respelled audio.
 
 ### How to produce Venezuelan sound features
 Course v2 introduces one Venezuelan sound feature per unit, from unit 2 on (s → h in "ehtá", "cansao", "pa'", "to'o"...). Standard TTS voices read standard Spanish, so they probably won't produce these.
 - Options:
-  - force the sounds with Azure SSML `<phoneme alphabet="ipa">` (try first)
+  - **Respelled text works (2026-12-16).** Typing "ehtoy, cansao, pueh" made Paola say them naturally. IPA `<phoneme>` tags gave robotic endings, so don't use them.
+  - Plan: lesson items keep the standard spelling for display and get an optional field with the respelled text for audio. Still to check: other voices, and features beyond s and -ado (pa', to'o).
   - real recordings of Venezuelan speakers
   - a voice cloned locally from Venezuelan audio (e.g. Qwen3-TTS, Apache 2.0)
 - **Needed by:** lesson 7.
@@ -63,8 +77,7 @@ Draft: `docs/engine_design.md`. These open points in its section 9 need the lear
   - self-host from this machine: keeps the 4090 for Whisper at $0. `localhost` works on this machine; `tailscale serve` gives free HTTPS to the phone and tablet.
   - or Azure (Static Web Apps + Functions + SignalR free tiers). This can't use the GPU, so speech-to-text would move to Azure Speech.
   - Leaning towards self-hosting.
-- **Backend:** .NET (learner's main language; good Azure Speech, SignalR and Anthropic SDKs) or Python (the speech code is already Python). If .NET, Python may still be needed for the Whisper service.
-- **Frontend:** React + TypeScript, phone and tablet friendly. SignalR for live updates.
+- **Frontend:** React + TypeScript, phone and tablet friendly.
 - **Voice input:** listen while an answer field has focus (stop on silence), tap-to-talk on touch screens, typing always available. iOS needs a tap before it plays audio.
 - **LLM:** leaning towards **Claude Haiku 5.5** ($0.10 / $0.50 per million input / output tokens, estimated at 1–3¢ per session). It sits behind an interface so it can be swapped.
 
@@ -90,3 +103,5 @@ Draft: `docs/engine_design.md`. These open points in its section 9 need the lear
 | 2026-12-11 | Azure resources in Terraform (`infra/`): resource group, Speech on the F0 free tier in Central US, $5 monthly budget alert | Reproducible; F0's hard caps protect the budget; Central US is nearest to the learner and has every Speech feature we use |
 | 2026-12-12 | Terraform runs locally only, with local state; no CI plan/apply | Single user; remote state and CI add cost and setup for no benefit |
 | 2026-12-12 | Code is public on GitHub (`gsemonis/Language_Tutor`), with commits authored under the GitHub noreply email | Will be used as a demo; keeps the personal email private |
+| 2026-12-14 | Backend: **Python** (FastAPI, WebSockets for live updates); frontend React + TypeScript | The speech stack (Whisper, Piper) is Python-only, so one language and one process; learner knows Python well enough; SignalR isn't needed for a single local user |
+| 2026-12-16 | Voices: Paola (teacher) and Sebastián (partner), plus all 14 voices in the listening pool | Learner listening test: no problems with any voice |

@@ -96,6 +96,16 @@ Engines are tried in the profile's order: Azure first (if `.env` has a key),
 then local Piper. Every clip is cached in `cache/tts/`, so lesson audio is
 generated only once.
 
+## Trying pronunciation scoring
+
+```bash
+python -m langtutor.assess "Hola, buenos días" --record 4   # say the text when prompted
+python -m langtutor.assess "Me llamo Ana" clip.wav
+```
+
+Azure scores the recording against the given text: overall, per word and per
+sound. The full Azure response is saved next to the audio as `.assessment.json`.
+
 ## How languages plug in
 
 Speech code talks to two interfaces in `langtutor/speech/base.py`,

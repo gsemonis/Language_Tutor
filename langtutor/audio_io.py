@@ -20,9 +20,10 @@ import numpy as np
 from langtutor.speech.base import SAMPLE_RATE
 
 
-# Some mic inputs "pop" when capture wakes the mic from idle (decays within ~1 s). We
-# record this much extra up front and cut it off, and only then say "speak now".
-WARMUP_S = 1.0
+# Recording starts with a short click (and a full-scale pop if the mic was asleep;
+# a WirePlumber no-suspend rule keeps it awake after first use). We record this much
+# extra up front and cut it off, and only then say "speak now".
+WARMUP_S = 0.3
 
 
 def record(
