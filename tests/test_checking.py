@@ -1,0 +1,43 @@
+import pytest
+
+from langtutor.engine.checking import Verdict, check
+
+
+@pytest.mark.parametrize(
+    "expected, response, spoken, verdict, rule",
+    [
+        ("hola", "Hola.", True, Verdict.CORRECT, "exact"),
+        ("¡Épale, chamo!", "Epa, lechamo", True, Verdict.CORRECT, "spaces"),  # real Whisper output
+        ("Yo estoy cansado", "yo ehtoy cansao", True, Verdict.CORRECT, "phonetic"),
+        ("hola", "ola", True, Verdict.CORRECT, "phonetic"),
+        ("vamos", "bamos", True, Verdict.CORRECT, "phonetic"),
+        ("me llamo...", "Me llamo Gabriel", True, Verdict.CORRECT, "exact"),
+        ("¿cómo se dice ... en español?", "como se dice dog en español", True, Verdict.CORRECT, "exact"),
+        ("encantado / encantada", "encantada", True, Verdict.CORRECT, "exact"),
+        ("buenas tardes", "buenos tardes", True, Verdict.NEAR_MISS, "near"),
+        ("año", "ano", False, Verdict.NEAR_MISS, "near"),  # ñ is a letter, not an accent
+        ("gracias", "perro", True, Verdict.WRONG, "none"),
+        ("no", "sí", True, Verdict.WRONG, "none"),
+        ("hola", "", True, Verdict.UNCLEAR, "empty"),
+    ],
+)
+def test_check(expected, response, spoken, verdict, rule):
+    r = check(expected, response, spoken=spoken)
+    assert (r.verdict, r.rule) == (verdict, rule)
+
+
+def test_accept_list():
+    assert check("chao", "adiós", accept=("adiós",)).verdict is Verdict.CORRECT
+
+
+def test_typed_missing_accent_is_correct_with_note():
+    r = check("está", "esta", spoken=False)
+    assert r.verdict is Verdict.CORRECT and "está" in r.note
+
+
+def test_typed_answer_gets_no_phonetic_leniency():
+    assert check("hola", "ola", spoken=False).verdict is Verdict.NEAR_MISS
+
+
+def test_near_miss_marks_differing_word():
+    assert check("buenas tardes", "buenos tardes").differing == ["buenas"]

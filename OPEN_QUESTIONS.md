@@ -28,6 +28,7 @@ First test (2026-12-16), es-MX on the F0 free tier with `python -m langtutor.ass
   - "Hola" scores about 70 **for everyone, Paola included**: a quirk of the es-MX model.
   - Word scores seem to top out around 91–97. The signal is in the **weakest sound**, not the word score.
 - **Venezuelan sounds under es-MX scoring (Paola, standard vs respelled):** the recognised text is identical and the overall score barely changes (82 vs 81). The aspirated s is docked **at the sound level only**: "estoy" sounds 41/38, "pues" final s 49. *Cansao* isn't penalised.
+- **Native speaker vs TTS (2026-12-16), same sentence:** a native Venezuelan voice note scored **70** overall and Paola **74**. **"chamo" scored ~40 and was marked "Mispronunciation" for both**: the es-MX model doesn't know the word. Natural pauses pulled the native speaker's fluency down to 58, so fluency should weigh little.
 - **Implication:** don't use fixed thresholds. **Compare the learner with a native reference** for the same item (score the cached teacher audio once), at overall and per-sound level. This also handles items taught in Venezuelan form, if the reference is the respelled audio.
 
 ### How to produce Venezuelan sound features
@@ -35,6 +36,7 @@ Course v2 introduces one Venezuelan sound feature per unit, from unit 2 on (s �
 - Options:
   - **Respelled text works (2026-12-16).** Typing "ehtoy, cansao, pueh" made Paola say them naturally. IPA `<phoneme>` tags gave robotic endings, so don't use them.
   - Plan: lesson items keep the standard spelling for display and get an optional field with the respelled text for audio. Still to check: other voices, and features beyond s and -ado (pa', to'o).
+  - **Reality check (2026-12-16, a native Venezuelan speaker's voice note):** she kept **more of the s** than Paola's respelled clip. Respelling removes the s every time, but real s-weakening varies with speed, register, speaker and position. So **use respelled audio in only some repetitions**, mixed with standard ones, and teach the learner to *recognise* the weakened s rather than produce it.
   - real recordings of Venezuelan speakers
   - a voice cloned locally from Venezuelan audio (e.g. Qwen3-TTS, Apache 2.0)
 - **Needed by:** lesson 7.
@@ -50,11 +52,13 @@ Course v2 introduces one Venezuelan sound feature per unit, from unit 2 on (s �
   - A detects the language well. It tends to "tidy up" wrong or accented speech into correct Spanish, and when forced to the wrong language it translates instead of failing.
   - Once on synthetic audio, B made up a trailing phrase ("¡Gracias por ver el video!"). It hasn't happened on real speech yet.
 - Per-word confidence isn't a reliable pronunciation grade; Azure's reference-text scoring is used for that.
-- **Decide by:** more learner recordings, plus some native Venezuelan audio. Possible split: B for learner answers, A for language detection.
+- **First native Venezuelan recording (2026-12-16, a 12 s voice note of the test sentence):** both models got everything right **except the slang**: "¡Épale, chamo!" → A: "¡Epa, lechamo!", B: "Epa, le echamos." B is still about 3× faster.
+  - Fixes for answer checking: compare with spaces and accents removed ("epalechamo" matches), and give Whisper the expected words as a hint, at least for slang.
+- **Decide by:** a few more native clips. Possible split: B for learner answers, A for language detection.
 
 ### How to check spoken answers
 - The engine knows the expected answer, so compare the transcript with it rather than trusting Whisper alone. The checking pipeline is in `docs/engine_design.md`.
-- Open: whether to give Whisper the expected words as a hint (`initial_prompt` / hotwords). That helps with short words but could make wrong answers look right.
+- Open: whether to give Whisper the expected words as a hint (`initial_prompt` / hotwords). That helps with short words and slang (both models failed on "épale, chamo" without one), but could make wrong answers look right. Test: hint on, then say a wrong answer and check it isn't "corrected".
 
 ## Scheduled reviews
 

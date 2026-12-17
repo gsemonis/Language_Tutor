@@ -1,0 +1,162 @@
+"""Learner progress in SQLite: cards (FSRS state per item facet), review log, sessions.
+
+Single learner (decided 2026-12-01), so there is no learner table. The database lives in
+data/ (git-ignored) by default.
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from statistics import median
+from typing import Any, Iterator
+
+DEFAULT_DB = Path("data/langtutor.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS cards (
+    item_id     TEXT NOT NULL,
+    facet       TEXT NOT NULL,          -- recognize | produce | write | read
+    fsrs        TEXT NOT NULL,          -- fsrs.Card.to_dict() as JSON
+    due         TEXT NOT NULL,          -- ISO UTC, copied from fsrs for querying
+    created_at  TEXT NOT NULL,
+    PRIMARY KEY (item_id, facet)
+);
+CREATE TABLE IF NOT EXISTS review_log (
+    id          INTEGER PRIMARY KEY,
+    session_id  INTEGER,
+    item_id     TEXT NOT NULL,
+    facet       TEXT NOT NULL,
+    at          TEXT NOT NULL,
+    rating      INTEGER NOT NULL,       -- fsrs.Rating value: 1 Again, 2 Hard, 3 Good, 4 Easy
+    phase       TEXT,
+    prompt      TEXT,
+    expected    TEXT,
+    response    TEXT,
+    response_kind TEXT,                 -- spoken | typed
+    verdict     TEXT,
+    tries       INTEGER,
+    hint_used   INTEGER,
+    latency_ms  INTEGER,
+    pron        TEXT                    -- pronunciation scores JSON, if any
+);
+CREATE INDEX IF NOT EXISTS review_log_facet ON review_log (facet, at);
+CREATE TABLE IF NOT EXISTS sessions (
+    id          INTEGER PRIMARY KEY,
+    lesson_id   INTEGER,
+    started     TEXT NOT NULL,
+    ended       TEXT,
+    summary     TEXT
+);
+CREATE TABLE IF NOT EXISTS lesson_progress (
+    lesson_id    INTEGER PRIMARY KEY,
+    status       TEXT NOT NULL,         -- started | done
+    completed_at TEXT
+);
+"""
+
+
+def now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat()
+
+
+@dataclass
+class StoredCard:
+    item_id: str
+    facet: str
+    fsrs: dict[str, Any]
+    due: datetime
+
+
+class Store:
+    def __init__(self, path: Path | str = DEFAULT_DB) -> None:
+        if str(path) != ":memory:":
+            Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self.db = sqlite3.connect(str(path))
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self.db.close()
+
+    # --- cards -----------------------------------------------------------------
+    def get_card(self, item_id: str, facet: str) -> StoredCard | None:
+        row = self.db.execute("SELECT * FROM cards WHERE item_id=? AND facet=?", (item_id, facet)).fetchone()
+        return self._card(row) if row else None
+
+    def put_card(self, item_id: str, facet: str, fsrs: dict[str, Any], due: datetime) -> None:
+        self.db.execute(
+            """INSERT INTO cards (item_id, facet, fsrs, due, created_at) VALUES (?,?,?,?,?)
+               ON CONFLICT (item_id, facet) DO UPDATE SET fsrs=excluded.fsrs, due=excluded.due""",
+            (item_id, facet, json.dumps(fsrs), iso(due), iso(now_utc())),
+        )
+        self.db.commit()
+
+    def cards(self, due_before: datetime | None = None) -> Iterator[StoredCard]:
+        if due_before is None:
+            rows = self.db.execute("SELECT * FROM cards")
+        else:
+            rows = self.db.execute("SELECT * FROM cards WHERE due <= ?", (iso(due_before),))
+        for row in rows:
+            yield self._card(row)
+
+    @staticmethod
+    def _card(row: sqlite3.Row) -> StoredCard:
+        return StoredCard(row["item_id"], row["facet"], json.loads(row["fsrs"]), datetime.fromisoformat(row["due"]))
+
+    # --- review log --------------------------------------------------------------
+    def log_review(self, **fields: Any) -> int:
+        fields.setdefault("at", iso(now_utc()))
+        if isinstance(fields.get("pron"), (dict, list)):
+            fields["pron"] = json.dumps(fields["pron"])
+        cols = ", ".join(fields)
+        marks = ", ".join("?" for _ in fields)
+        cur = self.db.execute(f"INSERT INTO review_log ({cols}) VALUES ({marks})", tuple(fields.values()))
+        self.db.commit()
+        return int(cur.lastrowid)
+
+    def median_latency_ms(self, facet: str, last_n: int = 200) -> float | None:
+        rows = self.db.execute(
+            """SELECT latency_ms FROM review_log
+               WHERE facet=? AND latency_ms IS NOT NULL AND rating > 1
+               ORDER BY at DESC LIMIT ?""",
+            (facet, last_n),
+        ).fetchall()
+        return median(r[0] for r in rows) if rows else None
+
+    def first_review_at(self) -> datetime | None:
+        row = self.db.execute("SELECT MIN(at) FROM review_log").fetchone()
+        return datetime.fromisoformat(row[0]) if row and row[0] else None
+
+    # --- sessions and lesson progress ---------------------------------------------
+    def start_session(self, lesson_id: int) -> int:
+        cur = self.db.execute("INSERT INTO sessions (lesson_id, started) VALUES (?, ?)", (lesson_id, iso(now_utc())))
+        self.db.execute(
+            "INSERT INTO lesson_progress (lesson_id, status) VALUES (?, 'started') ON CONFLICT DO NOTHING",
+            (lesson_id,),
+        )
+        self.db.commit()
+        return int(cur.lastrowid)
+
+    def end_session(self, session_id: int, summary: str = "") -> None:
+        self.db.execute("UPDATE sessions SET ended=?, summary=? WHERE id=?", (iso(now_utc()), summary, session_id))
+        self.db.commit()
+
+    def complete_lesson(self, lesson_id: int) -> None:
+        self.db.execute(
+            """INSERT INTO lesson_progress (lesson_id, status, completed_at) VALUES (?, 'done', ?)
+               ON CONFLICT (lesson_id) DO UPDATE SET status='done', completed_at=excluded.completed_at""",
+            (lesson_id, iso(now_utc())),
+        )
+        self.db.commit()
+
+    def lesson_status(self, lesson_id: int) -> str:
+        row = self.db.execute("SELECT status FROM lesson_progress WHERE lesson_id=?", (lesson_id,)).fetchone()
+        return row[0] if row else "new"

@@ -14,6 +14,10 @@ dependencies:
       - piper-tts==1.8.*
       # Word-frequency lists for checking course vocabulary (tools/check_frequency.py)
       - wordfreq
+      # Spaced-repetition scheduler for the lesson engine
+      - fsrs==6.*
+      # Tests (python -m pytest)
+      - pytest
       # Speech-to-text (Whisper via CTranslate2)
       - faster-whisper==1.2.*
       # PyAV 17+ removed an argument faster-whisper 1.2 still passes to av.open()

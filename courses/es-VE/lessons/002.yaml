@@ -14,18 +14,18 @@ pronunciation_focus: >
   The single r in gracias is a quick tap, like the tt in American "butter".
 
 new_items:
-  - {es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}
-  - {es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}
-  - {es: "¿qué más?", en: "what's up? / how's it going?", notes: "Very Venezuelan. Literally 'what else?'."}
-  - {es: "estoy bien", en: "I'm fine / I'm well", notes: "estoy = I am (how you are right now)."}
-  - {es: "muy bien", en: "very well", notes: "muy = very."}
-  - {es: "más o menos", en: "so-so"}
-  - {es: "mal", en: "bad / not well"}
-  - {es: "gracias", en: "thank you"}
-  - {es: "¿y tú?", en: "and you? (informal)", notes: "Formal: ¿y usted?"}
-  - {es: "yo también", en: "me too", notes: "también = also, too. One of the most common words in Spanish."}
-  - {es: "pero", en: "but", notes: "Más o menos, pero bien = so-so, but OK."}
-  - {es: "chévere", en: "great / cool", tier: culture, notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
+  - {id: "como-estas", es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}
+  - {id: "como-esta-usted", es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}
+  - {id: "que-mas", es: "¿qué más?", en: "what's up? / how's it going?", notes: "Very Venezuelan. Literally 'what else?'."}
+  - {id: "estoy-bien", es: "estoy bien", en: "I'm fine / I'm well", notes: "estoy = I am (how you are right now)."}
+  - {id: "muy-bien", es: "muy bien", en: "very well", notes: "muy = very."}
+  - {id: "mas-o-menos", es: "más o menos", en: "so-so"}
+  - {id: "mal", es: "mal", en: "bad / not well"}
+  - {id: "gracias", es: "gracias", en: "thank you"}
+  - {id: "y-tu", es: "¿y tú?", en: "and you? (informal)", notes: "Formal: ¿y usted?"}
+  - {id: "yo-tambien", es: "yo también", en: "me too", notes: "también = also, too. One of the most common words in Spanish."}
+  - {id: "pero", es: "pero", en: "but", notes: "Más o menos, pero bien = so-so, but OK."}
+  - {id: "chevere", es: "chévere", en: "great / cool", tier: culture, notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
 
 connected_speech:
   - {es: "¿Cómo estás?", task: count_words, notes: "Runs together: 'comoestás'."}

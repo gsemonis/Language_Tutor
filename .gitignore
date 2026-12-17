@@ -24,6 +24,9 @@ models/
 # Generated audio cache
 cache/
 
+# Learner progress database (lesson engine)
+data/
+
 # Terraform (state holds the Speech key in plain text; tfvars holds your email)
 infra/.terraform/
 infra/*.tfstate

@@ -11,18 +11,18 @@ pronunciation_focus: >
   and Mexico don't.
 
 new_items:
-  - {es: "por favor", en: "please"}
-  - {es: "muchas gracias", en: "thank you very much"}
-  - {es: "de nada", en: "you're welcome"}
-  - {es: "con permiso", en: "excuse me (to pass by or leave)"}
-  - {es: "disculpa", en: "excuse me / sorry (informal)", notes: "To get attention or apologise. Formal: disculpe."}
-  - {es: "perdón", en: "sorry / pardon"}
-  - {es: "lo siento", en: "I'm sorry", notes: "A real apology, e.g. for bad news or a mistake."}
-  - {es: "¿cómo?", en: "pardon? / what?", notes: "Politely asks someone to repeat."}
-  - {es: "no entiendo", en: "I don't understand"}
-  - {es: "no sé", en: "I don't know"}
-  - {es: "más despacio, por favor", en: "slower, please", notes: "Also: otra vez, por favor = again, please."}
-  - {es: "¿cómo se dice ... en español?", en: "how do you say ... in Spanish?"}
+  - {id: "por-favor", es: "por favor", en: "please"}
+  - {id: "muchas-gracias", es: "muchas gracias", en: "thank you very much"}
+  - {id: "de-nada", es: "de nada", en: "you're welcome"}
+  - {id: "con-permiso", es: "con permiso", en: "excuse me (to pass by or leave)"}
+  - {id: "disculpa", es: "disculpa", en: "excuse me / sorry (informal)", notes: "To get attention or apologise. Formal: disculpe."}
+  - {id: "perdon", es: "perdón", en: "sorry / pardon"}
+  - {id: "lo-siento", es: "lo siento", en: "I'm sorry", notes: "A real apology, e.g. for bad news or a mistake."}
+  - {id: "como-what", es: "¿cómo?", en: "pardon? / what?", notes: "Politely asks someone to repeat."}
+  - {id: "no-entiendo", es: "no entiendo", en: "I don't understand"}
+  - {id: "no-se", es: "no sé", en: "I don't know"}
+  - {id: "mas-despacio-por-favor", es: "más despacio, por favor", en: "slower, please", notes: "Also: otra vez, por favor = again, please."}
+  - {id: "como-se-dice-en-espanol", es: "¿cómo se dice ... en español?", en: "how do you say ... in Spanish?"}
 
 connected_speech:
   - {es: "No entiendo, más despacio, por favor.", task: count_words}

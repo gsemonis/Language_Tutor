@@ -10,16 +10,16 @@ pronunciation_focus: >
   ch is like English ch in "church": chamo, chama, chévere.
 
 new_items:
-  - {es: "chamo / chama", en: "dude, guy / girl (friendly)", tier: culture, notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
-  - {es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'."}
-  - {es: "amigo", en: "friend (male)"}
-  - {es: "amiga", en: "friend (female)"}
-  - {es: "¡épale!", en: "hey! (friendly greeting)", tier: culture, notes: "Also just ¡epa!"}
-  - {es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'."}
-  - {es: "¿todo bien?", en: "all good?", notes: "todo = all, everything. Very common word."}
-  - {es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice."}
-  - {es: "señor", en: "sir / Mr."}
-  - {es: "señora", en: "ma'am / Mrs."}
+  - {id: "chamo-chama", es: "chamo / chama", en: "dude, guy / girl (friendly)", tier: culture, notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
+  - {id: "pana", es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'."}
+  - {id: "amigo", es: "amigo", en: "friend (male)"}
+  - {id: "amiga", es: "amiga", en: "friend (female)"}
+  - {id: "epale", es: "¡épale!", en: "hey! (friendly greeting)", tier: culture, notes: "Also just ¡epa!"}
+  - {id: "que-hubo", es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'."}
+  - {id: "todo-bien", es: "¿todo bien?", en: "all good?", notes: "todo = all, everything. Very common word."}
+  - {id: "todo-fino", es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice."}
+  - {id: "senor", es: "señor", en: "sir / Mr."}
+  - {id: "senora", es: "señora", en: "ma'am / Mrs."}
 
 connected_speech:
   - {es: "¡Épale, chamo! ¿Quiubo?", task: count_words}

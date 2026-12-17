@@ -11,18 +11,18 @@ pronunciation_focus: >
   ll and y sound the same. Keep the a in "llamo" short and open, like "ah".
 
 new_items:
-  - {es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}
-  - {es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}
-  - {es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'"}
-  - {es: "mucho gusto", en: "nice to meet you"}
-  - {es: "encantado / encantada", en: "pleased to meet you", notes: "Men say encantado, women say encantada."}
-  - {es: "igualmente", en: "likewise"}
-  - {es: "este es...", en: "this is... (a man)", notes: "Este es mi amigo Luis."}
-  - {es: "esta es...", en: "this is... (a woman)", notes: "Esta es mi amiga Daniela."}
-  - {es: "tú", en: "you (informal)", notes: "With an accent; tu without one means 'your'."}
-  - {es: "él", en: "he"}
-  - {es: "ella", en: "she"}
-  - {es: "se llama...", en: "his / her name is...", notes: "Ella se llama María."}
+  - {id: "como-te-llamas", es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}
+  - {id: "me-llamo", es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}
+  - {id: "soy", es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'"}
+  - {id: "mucho-gusto", es: "mucho gusto", en: "nice to meet you"}
+  - {id: "encantado-encantada", es: "encantado / encantada", en: "pleased to meet you", notes: "Men say encantado, women say encantada."}
+  - {id: "igualmente", es: "igualmente", en: "likewise"}
+  - {id: "este-es", es: "este es...", en: "this is... (a man)", notes: "Este es mi amigo Luis."}
+  - {id: "esta-es", es: "esta es...", en: "this is... (a woman)", notes: "Esta es mi amiga Daniela."}
+  - {id: "tu-you", es: "tú", en: "you (informal)", notes: "With an accent; tu without one means 'your'."}
+  - {id: "el-he", es: "él", en: "he"}
+  - {id: "ella", es: "ella", en: "she"}
+  - {id: "se-llama", es: "se llama...", en: "his / her name is...", notes: "Ella se llama María."}
 
 connected_speech:
   - {es: "¿Cómo te llamas?", task: count_words}

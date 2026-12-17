@@ -106,6 +106,27 @@ python -m langtutor.assess "Me llamo Ana" clip.wav
 Azure scores the recording against the given text: overall, per word and per
 sound. The full Azure response is saved next to the audio as `.assessment.json`.
 
+## Lesson engine (in progress)
+
+`langtutor/engine/` holds the lesson engine, built and tested without a UI so far:
+
+- `course.py`: loads `course.yaml` and the lesson files; validates item ids
+- `checking.py`: checks an answer against the expected Spanish (exact, accepted
+  forms, Venezuelan sound equivalences, near misses)
+- `rating.py`: turns what happened into a review rating (Again / Hard / Good / Easy)
+- `scheduler.py`: FSRS review scheduling per item facet (recognize, produce,
+  write, read), including unlocking typing and reading
+- `store.py`: progress in SQLite at `data/langtutor.db` (git-ignored)
+
+```bash
+python tools/check_course.py   # validate item ids and references
+python -m pytest               # run the tests
+```
+
+Every lesson item needs a unique `id` (lowercase words joined by `-`, quoted,
+e.g. `id: "buenos-dias"`). Progress is stored against it, so fix typos in `es`
+freely but never change an id.
+
 ## How languages plug in
 
 Speech code talks to two interfaces in `langtutor/speech/base.py`,
@@ -177,6 +198,8 @@ Known caveats:
   client (untested without a key).
 - **Drafted:** the 90-day course outline with unit 1 (lessons 1–6) in detail;
   the lesson engine design (`docs/engine_design.md`).
-- **Not started:** the lesson engine, the LLM tutor, the web app.
+- **In progress:** the lesson engine (content loading, answer checking, ratings,
+  review scheduling and storage are done and tested; the session flow is next).
+- **Not started:** the LLM tutor, the web app.
 
 Open decisions are tracked in [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).

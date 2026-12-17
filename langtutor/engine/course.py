@@ -1,0 +1,149 @@
+"""Course content: load course.yaml and lesson files into typed objects, and validate them.
+
+Content is read-only here; learner progress lives in the store (store.py).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+ID_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+
+
+@dataclass(frozen=True)
+class Item:
+    id: str
+    es: str
+    en: str
+    lesson_id: int
+    notes: str = ""
+    tier: str = "core"  # core | culture
+    accept: tuple[str, ...] = ()  # other correct answers
+    say: str = ""  # optional respelled text for audio (e.g. Venezuelan "ehtoy"); display uses `es`
+
+
+@dataclass(frozen=True)
+class ConnectedSpeech:
+    es: str
+    task: str  # count_words | repeat | spot
+    target: str = ""
+    notes: str = ""
+
+
+@dataclass(frozen=True)
+class DialogueLine:
+    speaker: str
+    es: str
+    en: str
+
+
+@dataclass
+class Lesson:
+    id: int
+    unit: int
+    title: str
+    goals: list[str]
+    new_items: list[Item]
+    connected_speech: list[ConnectedSpeech]
+    dialogue_setting: str = ""
+    learner_role: str = ""
+    dialogue: list[DialogueLine] = field(default_factory=list)
+    review: bool = False
+    review_lessons: list[int] = field(default_factory=list)
+    raw: dict[str, Any] = field(default_factory=dict, repr=False)
+
+
+@dataclass
+class Course:
+    path: Path
+    title: str
+    raw: dict[str, Any] = field(repr=False)
+    lessons: dict[int, Lesson] = field(default_factory=dict)
+
+    @property
+    def items(self) -> dict[str, Item]:
+        return {it.id: it for lesson in self.lessons.values() for it in lesson.new_items}
+
+    def item(self, item_id: str) -> Item:
+        return self.items[item_id]
+
+    def items_up_to(self, lesson_id: int) -> list[Item]:
+        """All items introduced in lessons before and including `lesson_id`."""
+        return [it for lid in sorted(self.lessons) if lid <= lesson_id for it in self.lessons[lid].new_items]
+
+
+def _item(d: dict[str, Any], lesson_id: int) -> Item:
+    return Item(
+        id=str(d.get("id", "")),
+        es=d["es"],
+        en=d["en"],
+        lesson_id=lesson_id,
+        notes=d.get("notes", ""),
+        tier=d.get("tier", "core"),
+        accept=tuple(d.get("accept", ())),
+        say=d.get("say", ""),
+    )
+
+
+def load_lesson(path: Path) -> Lesson:
+    d = yaml.safe_load(Path(path).read_text())
+    lid = int(d["id"])
+    dlg = d.get("dialogue") or {}
+    return Lesson(
+        id=lid,
+        unit=int(d["unit"]),
+        title=d.get("title", ""),
+        goals=list(d.get("goals") or []),
+        new_items=[_item(x, lid) for x in d.get("new_items") or []],
+        connected_speech=[
+            ConnectedSpeech(x["es"], x["task"], x.get("target", ""), x.get("notes", ""))
+            for x in d.get("connected_speech") or []
+        ],
+        dialogue_setting=dlg.get("setting", ""),
+        learner_role=dlg.get("learner_role", ""),
+        dialogue=[DialogueLine(x["speaker"], x["es"], x.get("en", "")) for x in dlg.get("lines") or []],
+        review=bool(d.get("review", False)),
+        review_lessons=list(d.get("review_items") or []),
+        raw=d,
+    )
+
+
+def load_course(course_dir: Path) -> Course:
+    course_dir = Path(course_dir)
+    raw = yaml.safe_load((course_dir / "course.yaml").read_text())
+    course = Course(path=course_dir, title=raw.get("title", ""), raw=raw)
+    for f in sorted((course_dir / "lessons").glob("*.yaml")):
+        lesson = load_lesson(f)
+        course.lessons[lesson.id] = lesson
+    return course
+
+
+def validate(course: Course) -> list[str]:
+    """Return a list of problems (empty if the course is valid)."""
+    problems: list[str] = []
+    seen: dict[str, int] = {}
+    for lesson in course.lessons.values():
+        for it in lesson.new_items:
+            where = f"lesson {lesson.id} item {it.es!r}"
+            if not it.id:
+                problems.append(f"{where}: missing id")
+            elif not ID_PATTERN.match(it.id):
+                problems.append(f"{where}: id {it.id!r} must be lowercase ascii words joined by '-'")
+            elif it.id in seen:
+                problems.append(f"{where}: duplicate id {it.id!r} (first used in lesson {seen[it.id]})")
+            else:
+                seen[it.id] = lesson.id
+            if it.tier not in ("core", "culture"):
+                problems.append(f"{where}: unknown tier {it.tier!r}")
+        for lid in lesson.review_lessons:
+            if lid not in course.lessons:
+                problems.append(f"lesson {lesson.id}: review_items refers to missing lesson {lid}")
+        for cs in lesson.connected_speech:
+            if cs.task not in ("count_words", "repeat", "spot"):
+                problems.append(f"lesson {lesson.id}: connected_speech task {cs.task!r} unknown")
+    return problems
