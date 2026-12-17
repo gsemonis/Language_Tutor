@@ -148,7 +148,7 @@ The LLM sees the tutor policy, the learner profile, the current lesson, a compac
 - **LLM turns:** about 1–2 s for Haiku plus TTS. Expect 10–30 LLM turns per session, mostly in tasks and conversation.
 - **Cost:** roughly 1–3¢ per session with Haiku and prompt caching, about $1/month.
 
-## 8. UI events (for the frontend; transport TBD: SignalR or WebSocket)
+## 8. UI events (for the frontend; plain HTTP for the engine phases, WebSocket once the LLM streams)
 
 Server → client:
 - `phase(name, time_budget)`

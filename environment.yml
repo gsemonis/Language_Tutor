@@ -16,6 +16,10 @@ dependencies:
       - wordfreq
       # Spaced-repetition scheduler for the lesson engine
       - fsrs==6.*
+      # Web server for the browser app (python -m langtutor.server)
+      - fastapi==0.*
+      - uvicorn[standard]==0.*
+      - python-multipart==0.*
       # Tests (python -m pytest)
       - pytest
       # Speech-to-text (Whisper via CTranslate2)

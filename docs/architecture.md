@@ -14,8 +14,18 @@ How the pieces fit together and why. Questions still open are in
 | Lesson flow, answer checking, ratings, review scheduling | Lesson engine (`langtutor/engine/`) | Local |
 | Feedback, questions, role-plays, conversation | LLM with engine tools: Claude Haiku 5.5 | Anthropic API |
 
-Backend: Python (FastAPI, WebSockets). Frontend: React + TypeScript, phone and
-tablet friendly. Both are still to be built.
+Backend: Python (FastAPI) in `langtutor/server/`. Frontend: React + TypeScript
+(Vite) in `web/`, phone and tablet friendly. The browser records answers
+(press and hold) and uploads them; the server transcribes, checks, scores and
+schedules. The first slice runs a lesson's listen, say-it and recall phases with
+no LLM, over plain HTTP; a WebSocket comes with the LLM tutor, for streaming.
+
+Pronunciation scoring on the free tier is throttled in bursts (Azure answers
+HTTP 401 after about ten quick calls), so the server spaces calls out, retries
+once, and scores Paola's reference clips in the background while the learner
+listens, caching them in `cache/pron_ref/`. The browser records raw audio (echo
+cancellation and noise suppression off): with them on, Chrome flattened test
+speech to near silence.
 
 **Hosting: self-hosted on the learner's machine** (decided 2026-12-16), so Whisper
 keeps the GPU at no cost. Remote access (phone, tablet, away from home) goes
@@ -50,10 +60,12 @@ langtutor/
                (base.py), Whisper, Azure and Piper engines, Azure pronunciation
                scoring, and Speaker (voice per role, caching, engine fallback)
   engine/      lesson engine: course loading, answer checking, ratings, FSRS
-               scheduling, SQLite progress store
+               scheduling, SQLite progress store, lesson sessions (session.py)
+  server/      FastAPI web server for the browser app
   profile.py   language profile loader (languages/*.yaml)
   audio_io.py  mic recording and playback for the command-line tools (PipeWire)
   transcribe.py, speak.py, assess.py   command-line test tools
+web/           browser app (React + TypeScript, Vite)
 courses/       course outline and lesson files (YAML)
 languages/     language profiles: models, voices per role, pronunciation locale
 tools/         course checks (item ids, word frequency)

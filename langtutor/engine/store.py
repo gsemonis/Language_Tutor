@@ -83,7 +83,9 @@ class Store:
     def __init__(self, path: Path | str = DEFAULT_DB) -> None:
         if str(path) != ":memory:":
             Path(path).parent.mkdir(parents=True, exist_ok=True)
-        self.db = sqlite3.connect(str(path))
+        # check_same_thread=False: the web server calls in from worker threads, one at a
+        # time (it serialises engine calls with a lock).
+        self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
 

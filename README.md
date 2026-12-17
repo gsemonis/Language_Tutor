@@ -19,6 +19,7 @@ language profile and a course.
 
 - Linux with PipeWire audio, a microphone and headphones
 - [conda](https://docs.conda.io/) (Miniconda is fine)
+- [Node.js](https://nodejs.org/) 20+ for building the web app
 - An NVIDIA GPU with a current driver (Whisper runs locally; no CUDA toolkit needed)
 - An Azure account for voices and pronunciation scoring (free tier), plus
   [Terraform](https://developer.hashicorp.com/terraform/install) and the
@@ -32,6 +33,7 @@ conda env create -f environment.yml   # creates the `langtutor` env
 ./env/download_piper_voices.sh        # local fallback voices (~130 MB)
 ./env/convert_latam_model.sh          # Latin American Whisper model (~1.6 GB, one-time)
 conda activate langtutor
+(cd web && npm install && npm run build)   # the browser app
 ```
 
 Create the Azure Speech resource and write its key to `.env`:
@@ -54,6 +56,21 @@ After pulling changes to `environment.yml`: `conda env update -f environment.yml
 ## Usage
 
 Run these from the project folder with the `langtutor` env active.
+
+**Take a lesson** in the browser:
+
+```bash
+python -m langtutor.server        # then open http://127.0.0.1:8000
+```
+
+Allow the microphone when asked. Hold the button (or Space) while you speak.
+Progress is saved in `data/langtutor.db`; your answers are kept in
+`output/recordings/web/` for tuning the checks later.
+
+To work on the web app with live reload, run the server and, in another
+terminal, `cd web && npm run dev` (http://localhost:5173, which forwards `/api`
+to the server). After changing it, `npm run build` so the server picks it up.
+
 
 **Hear Spanish** (Azure voices, falling back to local Piper; audio is cached in `cache/`):
 

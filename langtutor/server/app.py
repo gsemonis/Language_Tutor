@@ -1,0 +1,275 @@
+"""Web server: runs lessons for the browser app (web/).
+
+Single learner, self-hosted. The browser records answers and uploads them; this server
+transcribes (Whisper on the GPU), checks, scores pronunciation (Azure) and keeps the
+schedule (SQLite). Engine calls run one at a time behind a lock.
+
+Run:  python -m langtutor.server            (http://127.0.0.1:8000)
+LANGTUTOR_DB=path and LANGTUTOR_RECORDINGS=dir pick another progress database and
+recordings folder (e.g. for testing).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import os
+import subprocess
+import threading
+import time
+from contextlib import asynccontextmanager
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from langtutor.engine.course import load_course
+from langtutor.engine.session import LessonSession, Step
+from langtutor.engine.store import Store
+from langtutor.profile import load_profile
+from langtutor.speech import Speaker, make_stt
+
+log = logging.getLogger("langtutor.server")
+
+PROFILE = "es-VE"
+RECORDINGS = Path(os.environ.get("LANGTUTOR_RECORDINGS", "output/recordings/web"))
+PRON_CACHE = Path("cache/pron_ref")
+WEB_DIST = Path("web/dist")
+# Azure's free tier throttles bursts of scoring calls (seen as HTTP 401 after ~10 quick
+# calls). Space calls out and retry once; a failed score never blocks the lesson.
+AZURE_MIN_GAP_S = 1.0
+AZURE_RETRY_AFTER_S = 2.5
+PREWARM_GAP_S = 3.0  # background scoring of teacher clips during the listen phase
+
+
+def to_16k_wav(src: Path, dst: Path) -> Path:
+    """Any audio (browser webm/ogg, 24 kHz TTS wav) -> 16 kHz mono 16-bit wav."""
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(
+        ["ffmpeg", "-loglevel", "error", "-y", "-i", str(src), "-ac", "1", "-ar", "16000", "-sample_fmt", "s16", str(dst)],
+        check=True,
+    )
+    return dst
+
+
+class Tutor:
+    """Everything the server holds: engines, course, store, the open session."""
+
+    def __init__(self) -> None:
+        self.profile = load_profile(PROFILE)
+        self.course = load_course(self.profile.course)
+        self.store = Store(os.environ.get("LANGTUTOR_DB", "data/langtutor.db"))
+        self.speaker = Speaker(self.profile)
+        self.stt = None  # loaded at startup (takes a few seconds, uses the GPU)
+        self.pron = self._make_pron()
+        self.lock = threading.Lock()
+        self.sessions: dict[int, LessonSession] = {}
+        self.audio: dict[str, Path] = {}  # audio id -> file, for /api/audio
+
+    def load_stt(self) -> None:
+        self.stt = make_stt(self.profile)
+
+    def _make_pron(self):
+        from langtutor.speech.azure_pronunciation import AzurePronunciation
+
+        azure = AzurePronunciation()
+        if not azure.available():
+            log.warning("Azure Speech key not set: pronunciation scoring is off")
+            return None
+        locale = self.profile.pronunciation.get("locale", "es-MX")
+        pace = threading.Lock()
+        last = [0.0]
+
+        def assess(audio: Path, text: str):
+            with pace:
+                wait = AZURE_MIN_GAP_S - (time.monotonic() - last[0])
+                if wait > 0:
+                    time.sleep(wait)
+                try:
+                    return azure.assess(audio, text, locale=locale)
+                except Exception as e:
+                    if "HTTP 401" not in str(e) and "HTTP 429" not in str(e):
+                        raise
+                    log.info("Azure throttled; retrying in %.1fs", AZURE_RETRY_AFTER_S)
+                    time.sleep(AZURE_RETRY_AFTER_S)
+                    return azure.assess(audio, text, locale=locale)
+                finally:
+                    last[0] = time.monotonic()
+
+        def score(audio, text: str):
+            audio = Path(audio)
+            cache = None
+            if audio.is_relative_to(self.speaker.cache_dir):  # teacher clip: score once, keep it
+                key = hashlib.sha1(f"{audio}|{text}".encode()).hexdigest()[:16]
+                cache = PRON_CACHE / f"{key}.json"
+                if cache.exists():
+                    return tuple(json.loads(cache.read_text()))
+                audio = to_16k_wav(audio, PRON_CACHE / f"{key}.wav")
+            r = assess(audio, text)
+            words = [{"word": w.word, "accuracy": w.accuracy, "error": w.error_type} for w in r.words]
+            sounds = [[p.accuracy for p in w.phonemes] for w in r.words]
+            out = (r.pronunciation, words, sounds)
+            if cache:
+                cache.write_text(json.dumps(out))
+            return out
+
+        return score
+
+    def prewarm(self, s: LessonSession) -> None:
+        """Score the teacher's clips for the lesson's items in the background, slowly,
+        so answers later need only one Azure call each."""
+        if self.pron is None:
+            return
+
+        def run() -> None:
+            for item in s.lesson.new_items:
+                if s.finished:
+                    return
+                try:
+                    clip = self.speaker.say(s._audio_text(item), role="teacher")
+                    self.pron(clip, s._text(item.es))
+                except Exception as e:
+                    log.warning("prewarm %s: %s", item.id, e)
+                time.sleep(PREWARM_GAP_S)
+
+        threading.Thread(target=run, daemon=True).start()
+
+    # --- serialising -----------------------------------------------------------------
+    def audio_url(self, path: Path) -> str:
+        key = hashlib.sha1(str(path).encode()).hexdigest()[:20]
+        self.audio[key] = path
+        return f"/api/audio/{key}"
+
+    def step_json(self, s: LessonSession) -> dict[str, Any]:
+        step: Step = s.current
+        d = asdict(step)
+        d["audio"] = [self.audio_url(p) for p in step.audio]
+        d["session_id"] = s.session_id
+        return d
+
+    def session(self, sid: int) -> LessonSession:
+        s = self.sessions.get(sid)
+        if s is None:
+            raise HTTPException(404, "No such session (the server may have restarted). Start the lesson again.")
+        return s
+
+    @staticmethod
+    def check_step(s: LessonSession, step_id: int) -> None:
+        if s.current.id != step_id:
+            raise HTTPException(409, "That step is already done.")
+
+
+tutor: Tutor | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global tutor
+    tutor = Tutor()
+    log.info("Loading speech-to-text model ...")
+    tutor.load_stt()
+    log.info("Ready.")
+    yield
+
+
+app = FastAPI(title="Language Tutor", lifespan=lifespan)
+
+
+class StartBody(BaseModel):
+    lesson_id: int
+
+
+class StepBody(BaseModel):
+    step_id: int
+
+
+@app.get("/api/lessons")
+def lessons() -> list[dict[str, Any]]:
+    return [
+        {
+            "id": l.id,
+            "unit": l.unit,
+            "title": l.title,
+            "goals": l.goals,
+            "items": len(l.new_items),
+            "status": tutor.store.lesson_status(l.id),
+        }
+        for l in sorted(tutor.course.lessons.values(), key=lambda l: l.id)
+    ]
+
+
+@app.post("/api/sessions")
+def start(body: StartBody) -> dict[str, Any]:
+    if body.lesson_id not in tutor.course.lessons:
+        raise HTTPException(404, f"No lesson {body.lesson_id}")
+    with tutor.lock:
+        s = LessonSession(
+            tutor.course, body.lesson_id, tutor.store, tutor.stt, tutor.speaker,
+            pron=tutor.pron, language=tutor.profile.language,
+        )
+        tutor.sessions = {s.session_id: s}  # one learner, one open lesson
+        tutor.prewarm(s)
+        return {"step": tutor.step_json(s)}
+
+
+@app.get("/api/sessions/{sid}")
+def current(sid: int) -> dict[str, Any]:
+    with tutor.lock:
+        return {"step": tutor.step_json(tutor.session(sid))}
+
+
+@app.post("/api/sessions/{sid}/next")
+def next_step(sid: int, body: StepBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        s.advance()
+        return {"step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/skip")
+def skip(sid: int, body: StepBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        s.skip()
+        return {"step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/answer")
+def answer(
+    sid: int,
+    step_id: int = Form(...),
+    latency_ms: int | None = Form(None),
+    audio: UploadFile = File(...),
+) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, step_id)
+        folder = RECORDINGS / f"{s.started:%Y%m%d-%H%M}-session-{sid}"
+        folder.mkdir(parents=True, exist_ok=True)
+        n = len(list(folder.glob(f"step-{step_id:03d}-*.wav"))) + 1
+        raw = folder / f"step-{step_id:03d}-{n}.upload"
+        raw.write_bytes(audio.file.read())
+        wav = to_16k_wav(raw, raw.with_suffix(".wav"))
+        raw.unlink()
+        fb, _ = s.answer(wav, latency_ms=latency_ms)
+        return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
+
+
+@app.get("/api/audio/{key}")
+def audio(key: str) -> FileResponse:
+    path = tutor.audio.get(key)
+    if path is None or not path.exists():
+        raise HTTPException(404, "Unknown audio")
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "max-age=86400"})
+
+
+# Built frontend (npm run build in web/). During development, Vite serves it instead.
+if WEB_DIST.exists():
+    app.mount("/", StaticFiles(directory=WEB_DIST, html=True), name="web")

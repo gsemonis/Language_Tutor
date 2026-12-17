@@ -1,0 +1,249 @@
+:root {
+  --bg: #fbf8f3;
+  --fg: #1f2328;
+  --muted: #6b7280;
+  --card: #ffffff;
+  --line: #e7e1d8;
+  --accent: #c2410c;
+  --accent-fg: #ffffff;
+  --good: #15803d;
+  --ok: #b45309;
+  --low: #b91c1c;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.45;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17181b;
+    --fg: #ececec;
+    --muted: #9ca3af;
+    --card: #222429;
+    --line: #34373e;
+    --accent: #f97316;
+    --accent-fg: #111;
+    --good: #4ade80;
+    --ok: #fbbf24;
+    --low: #f87171;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+h1 {
+  margin: 0 0 0.25rem;
+}
+.muted {
+  color: var(--muted);
+}
+.error {
+  color: var(--low);
+}
+
+button {
+  font: inherit;
+  padding: 0.6rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--fg);
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+button.big {
+  width: 100%;
+  padding: 0.9rem;
+  font-size: 1.1rem;
+}
+button.link {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--muted);
+}
+
+/* lesson list */
+.lessons {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+}
+.lessons li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.lessons li.next {
+  background: var(--card);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  padding: 0.9rem;
+  margin: 0.5rem 0;
+}
+.goals {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+.badge {
+  margin-left: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--good);
+}
+
+/* lesson */
+.lesson header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.phase {
+  color: var(--muted);
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+.big {
+  font-size: 2.2rem;
+  margin: 0.25rem 0;
+}
+.es {
+  font-weight: 600;
+}
+.en {
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+.en.big {
+  color: var(--fg);
+}
+.notes {
+  font-size: 0.95rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.instruction {
+  color: var(--muted);
+  margin: 0.25rem 0;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.controls > button:not(.talk):not(.big) {
+  align-self: stretch;
+}
+.row {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+}
+.talk {
+  padding: 1.4rem;
+  font-size: 1.2rem;
+  border-radius: 999px;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+  user-select: none;
+  touch-action: none;
+  -webkit-user-select: none;
+}
+.talk.on {
+  background: var(--low);
+  border-color: var(--low);
+  animation: pulse 1s infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.feedback {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
+.feedback p {
+  margin: 0.35rem 0;
+}
+.feedback.correct {
+  border-color: var(--good);
+}
+.feedback.near_miss {
+  border-color: var(--ok);
+}
+.feedback.wrong {
+  border-color: var(--low);
+}
+.feedback .big {
+  font-size: 1.8rem;
+}
+
+.words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.word {
+  padding: 0.15rem 0.55rem;
+  border-radius: 8px;
+  font-weight: 600;
+  border: 1px solid currentColor;
+}
+.word.good {
+  color: var(--good);
+}
+.word.ok {
+  color: var(--ok);
+}
+.word.low {
+  color: var(--low);
+}
+
+.summary {
+  line-height: 1.9;
+}
+.keys {
+  margin-top: 2rem;
+  font-size: 0.85rem;
+  text-align: center;
+}
+@media (pointer: coarse) {
+  .keys {
+    display: none;
+  }
+}
