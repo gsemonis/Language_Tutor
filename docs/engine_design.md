@@ -114,6 +114,8 @@ Pipeline from expected text plus learner response (transcript or typed):
 6. Otherwise → **wrong**.
 7. **Pronunciation** (when Azure is available): accuracy, fluency and completeness against the expected text. It affects the rating (Easy) and feedback, never correct/wrong alone.
 
+**Hearing spoken answers** (`langtutor/engine/listening.py`, decided 2026-12-16): transcribe without a hint and check. If that isn't correct, transcribe again with the expected text as a Whisper prompt, drop low-confidence words from its end, and accept it only if it checks correct; otherwise keep the first verdict. Tested on real audio: the hint rescues slang ("¡Épale, chamo!") but never hid a wrong or nearly-right answer ("buenos tardes" stayed a near miss); it can add made-up endings ("¡Gracias!", "N."), which the second-chance design and tail trimming neutralise. Whisper decides *what* was said; Azure only grades *how*, because its transcript is steered by the reference text.
+
 Speech-to-text is called with the expected language. Wrong-language detection, e.g. the learner answering in English, is passed to the LLM as context.
 
 ## 6. LLM tools

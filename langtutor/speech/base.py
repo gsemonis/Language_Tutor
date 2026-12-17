@@ -58,9 +58,10 @@ class Transcript:
 class SpeechToText(Protocol):
     name: str
 
-    def transcribe(self, audio: Audio, language: str | None = None) -> Transcript:
+    def transcribe(self, audio: Audio, language: str | None = None, hint: str | None = None) -> Transcript:
         """Transcribe audio. `language` is an ISO code such as "es" or "en";
-        None lets the engine detect it."""
+        None lets the engine detect it. `hint` is text the speaker is expected to
+        say; engines may use it to bias recognition (e.g. slang) or ignore it."""
         ...
 
 

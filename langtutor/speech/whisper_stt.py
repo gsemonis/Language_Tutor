@@ -27,7 +27,7 @@ class WhisperSTT:
         self.model_name = model
         self.model = WhisperModel(model, device=device, compute_type=compute_type)
 
-    def transcribe(self, audio: Audio, language: str | None = None) -> Transcript:
+    def transcribe(self, audio: Audio, language: str | None = None, hint: str | None = None) -> Transcript:
         if isinstance(audio, Path):
             audio = str(audio)
         segments, info = self.model.transcribe(
@@ -39,6 +39,10 @@ class WhisperSTT:
             # not what the model expects to come next.
             condition_on_previous_text=False,
             vad_filter=True,
+            # Expected text as context. Fixes slang ("¡Épale, chamo!") without hiding
+            # real mistakes, but can add a made-up trailing word, so the engine only
+            # uses it as a second pass (see langtutor/engine/listening.py).
+            initial_prompt=hint,
         )
         segments = list(segments)  # transcription runs lazily until consumed
 
