@@ -1,8 +1,8 @@
 # Lesson engine and LLM tools: design
 
 Status: **draft v1 (2026-12-01)**, for review. Independent of backend language
-and hosting. Builds on decisions in `OPEN_QUESTIONS.md` (engine + LLM with tools,
-Haiku 5.5) and the research in `docs/teaching_research.md`.
+and hosting. Builds on `docs/architecture.md` (engine + LLM with tools)
+and the research in `docs/teaching_research.md`.
 
 ## 1. Responsibilities
 

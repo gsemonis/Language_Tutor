@@ -95,7 +95,7 @@ never change.
 - [docs/architecture.md](docs/architecture.md): how the pieces fit together, code layout, tech choices
 - [docs/engine_design.md](docs/engine_design.md): the lesson engine: sessions, answer checking, ratings, review scheduling
 - [docs/teaching_research.md](docs/teaching_research.md): the language-learning research behind the course
-- [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md): open decisions, test findings and the decision log
+- [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md): questions still open
 
 Personal files stay out of git: `.env`, recordings in `output/`, models,
 the audio cache and the progress database in `data/`.

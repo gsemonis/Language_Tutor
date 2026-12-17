@@ -1,6 +1,6 @@
 # Architecture
 
-How the pieces fit together and why. The decision history is in
+How the pieces fit together and why. Questions still open are in
 [OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md); the lesson engine is specified in
 [engine_design.md](engine_design.md).
 
@@ -57,7 +57,7 @@ CTranslate2) runs locally on the GPU. Two candidate models:
 | [`whisper-large-v3-turbo-latam`](https://huggingface.co/marianbasti/whisper-large-v3-turbo-latam) | Fine-tuned on Latin American speech, about 3× faster, closer to what was literally said, weak at language detection. Converted with `env/convert_latam_model.sh`. |
 
 Not chosen yet. Both transcribe the learner and a native Venezuelan speaker
-correctly, except slang ("¡Épale, chamo!"). Findings are in OPEN_QUESTIONS.md.
+correctly, except slang ("¡Épale, chamo!"). The choice is open (OPEN_QUESTIONS.md).
 
 Caveats:
 
