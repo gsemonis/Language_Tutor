@@ -10,8 +10,9 @@ course: courses/es-VE
 
 stt:
   engine: whisper
-  # Candidates: large-v3, or models/whisper-large-v3-turbo-latam (see OPEN_QUESTIONS.md)
-  model: large-v3
+  # Latin American fine-tune (built by env/convert_latam_model.sh): faster and closer to
+  # what was literally said than large-v3. Fallback: large-v3 (downloads automatically).
+  model: models/whisper-large-v3-turbo-latam
 
 tts:
   engines: [azure, piper]  # tried in order; first available wins

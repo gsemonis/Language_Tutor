@@ -30,6 +30,7 @@ language profile and a course.
 conda env create -f environment.yml   # creates the `langtutor` env
 ./env/install_hooks.sh                # makes the GPU libraries load on activation
 ./env/download_piper_voices.sh        # local fallback voices (~130 MB)
+./env/convert_latam_model.sh          # Latin American Whisper model (~1.6 GB, one-time)
 conda activate langtutor
 ```
 

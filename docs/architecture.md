@@ -49,15 +49,20 @@ course, with no code changes.
 ## Speech-to-text: Whisper
 
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (Whisper on
-CTranslate2) runs locally on the GPU. Two candidate models:
+CTranslate2) runs locally on the GPU. **The LatAm turbo model is used**
+(chosen 2026-12-16); large-v3 is the fallback:
 
 | Model | Notes |
 |---|---|
 | `large-v3` (OpenAI) | Strong general Spanish, good language detection |
 | [`whisper-large-v3-turbo-latam`](https://huggingface.co/marianbasti/whisper-large-v3-turbo-latam) | Fine-tuned on Latin American speech, about 3× faster, closer to what was literally said, weak at language detection. Converted with `env/convert_latam_model.sh`. |
 
-Not chosen yet. Both transcribe the learner and a native Venezuelan speaker
-correctly, except slang ("¡Épale, chamo!"). The choice is open (OPEN_QUESTIONS.md).
+Both transcribed the learner and a native Venezuelan speaker correctly, except
+slang ("¡Épale, chamo!"), which the answer checker handles. LatAm turbo won on
+speed and on showing mistakes and English as they were said; the engine knows
+the expected language, so its weak language detection doesn't matter. Its known
+risk is a made-up trailing phrase ("¡Gracias por ver el video!"), seen once on
+synthetic audio; switch back in `languages/es-VE.yaml` if it shows up.
 
 Caveats:
 
