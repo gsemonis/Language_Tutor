@@ -4,13 +4,10 @@ Only questions that are still open. When one is settled, record the outcome wher
 belongs (code, docs/architecture.md, docs/engine_design.md or the course) and delete
 it here; git history keeps the discussion.
 
-## 1. Curriculum
-- **Learner to review** `courses/es-VE/course.yaml`, especially the unit order and pace.
-
-## 2. App
+## 1. App
 - **Hosting:** self-host on this machine (keeps the GPU for Whisper, $0; `tailscale serve` for phone and tablet) or Azure (no GPU, so speech-to-text would move to Azure). Leaning towards self-hosting.
 - **LLM:** leaning towards Claude Haiku 5.5 (estimated at 1–3¢ per session).
 
-## 3. Scheduled reviews (after 1–2 weeks of lessons)
+## 2. Scheduled reviews (after 1–2 weeks of lessons)
 - **Session length:** check logged accuracy and latency within sessions; lengthen past 30 minutes if performance holds up.
 - **Speed-based Easy:** turn on once there's enough latency data, and check the native-reference pronunciation thresholds against real logs.

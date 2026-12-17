@@ -87,7 +87,7 @@ units:
       - {id: 15, title: "¿Cuántos años tienes?", focus: "Age; numbers 20–100 by tens"}
       - {id: 16, title: "¿Cómo es?", focus: "Describing people: alto, bajo, simpático, joven"}
       - {id: 17, title: Abuelos, tíos y primos, focus: "Extended family; mi viejo / mi vieja (parents)"}
-      - {id: 18, title: Repaso 3, focus: "Review: describe a family photo", review: true}
+      - {id: 18, title: Repaso 3, focus: "Review: meeting her family at a Sunday lunch (scripted): greet the elders with usted, introduce yourself, answer questions about your family", review: true}
 
   - id: 4
     title: Comida venezolana
@@ -165,34 +165,34 @@ units:
       - {id: 48, title: Repaso 8, focus: "Review: make weekend plans with a friend", review: true}
 
   - id: 9
-    title: De compras
-    can_do: Shop, ask prices, pay; describe things by color and size
-    grammar: numbers to 1000; este/ese; más/menos
-    listening_feature: "Diminutives with -ico after t: momentico, chiquitico; ahorita."
-    core_words: [cuánto, cosas, nuevo, solo, mismo, menos, gran, cuesta]
-    task: "Shopping: buy a gift within a budget; ask about sizes and colors; ask for a small discount politely."
+    title: Cariño y sentimientos
+    can_do: Say how you feel; show affection and care; give compliments; ask about someone's day and wish them well
+    grammar: -er/-ir verbs (present); possessives (mi amor, tu sonrisa); sentirse; te quiero / te extraño / me encanta(s)
+    listening_feature: "Diminutives with -ico/-ito: mi amorcito, chiquitica, un momentico; ahorita."
+    core_words: [casa, gente, personas, vida, lugar, parte, trabajo, nuestro, comer, vivir]
+    task: "Goodnight call: the tutor plays your partner. Ask about her day, tell her how yours went and how you feel, give a compliment, and say goodnight warmly."
     lessons:
-      - {id: 49, title: Números 100–1000, focus: "cien, doscientos, ... mil"}
-      - {id: 50, title: "¿Cuánto cuesta?", focus: "Prices; dólares, bolívares, efectivo, tarjeta, pago móvil"}
-      - {id: 51, title: Los colores, focus: "Colors and agreement"}
-      - {id: 52, title: La ropa, focus: "Clothing; talla, me queda grande/pequeño"}
-      - {id: 53, title: "¿Me hace una rebajita?", focus: "este/ese, caro/barato, bargaining politely"}
-      - {id: 54, title: Repaso 9, focus: "Review: a shopping trip", review: true}
+      - {id: 49, title: "¿Cómo te sientes?", focus: "Feelings: me siento feliz, triste, cansado, nervioso; estoy contento/a; -er/-ir verbs in the present"}
+      - {id: 50, title: Te quiero, focus: "te quiero, te extraño, me haces falta, me encantas, pienso en ti; te quiero vs. te amo (culture)"}
+      - {id: 51, title: "Mi amor, mi vida", focus: "Venezuelan terms of endearment: mi amor, mi vida, mi cielo, mi reina, corazón, mi negra / mi negrito, gordo/a (affectionate, culture note); possessives"}
+      - {id: 52, title: "¡Qué bella!", focus: "Compliments: qué bella / linda, estás bellísima, me encanta tu sonrisa, eres muy especial; -ísimo"}
+      - {id: 53, title: "¿Cómo amaneciste?", focus: "Caring questions and wishes: ¿cómo amaneciste?, ¿cómo te fue?, ¿descansaste?, cuídate, que descanses, dulces sueños, un beso, te mando un abrazo"}
+      - {id: 54, title: Repaso 9, focus: "Review: a sweet voice message and a goodnight text", review: true}
 
   - id: 10
-    title: La casa
-    can_do: Describe your home and chores; talk about the weather
-    grammar: -er/-ir verbs (present); possessives
-    listening_feature: "All features combined at natural speed in longer turns (20–30 s)."
-    core_words: [casa, gente, personas, vida, lugar, parte, trabajo, nuestro, comer, vivir]
-    task: "House-hunting: ask a landlord (tutor) about an apartment and decide whether to take it."
+    title: El pasado
+    can_do: Say what you did yesterday, last weekend, last week
+    grammar: preterite of regular verbs; fui, hice, tuve, estuve; recognise era, había, estaba
+    listening_feature: "Past-tense stories told fast, with every earlier feature."
+    core_words: [fue, era, había, estaba, hizo, dijo, ha, he, aunque, han, sido, estado]  # perfect tense: recognise only (Venezuelans mostly use the simple past)
+    task: "Weekend story swap: tell the tutor about your weekend; ask follow-up questions about theirs."
     lessons:
-      - {id: 55, title: Mi casa, focus: "Rooms and furniture; el apartamento"}
-      - {id: 56, title: Como, bebo, vivo, focus: "-er and -ir verbs in the present"}
-      - {id: 57, title: Los oficios, focus: "Chores: limpiar, cocinar, lavar, barrer"}
-      - {id: 58, title: Mi, tu, su, nuestro, focus: "Possessives"}
-      - {id: 59, title: "¡Qué calor!", focus: "Weather: hace calor, llueve, un palo de agua (downpour)"}
-      - {id: 60, title: Repaso 10, focus: "Review: give a tour of your home", review: true}
+      - {id: 55, title: Ayer hablé, focus: "Preterite of -ar verbs; ayer, anoche"}
+      - {id: 56, title: Comí y salí, focus: "Preterite of -er/-ir verbs"}
+      - {id: 57, title: Fui, hice, tuve, focus: "Common irregular preterites"}
+      - {id: 58, title: Hace dos días, focus: "la semana pasada, hace + time"}
+      - {id: 59, title: Mi fin de semana, focus: "Telling a short story; era, había, estaba (recognition)"}
+      - {id: 60, title: Repaso 10, focus: "Review: what did you do?", review: true}
 
   - id: 11
     title: Cuerpo y salud
@@ -211,7 +211,7 @@ units:
 
   - id: 12
     title: Planes y llamadas
-    can_do: Handle a phone call or voice message; make arrangements; talk about dates and holidays
+    can_do: Handle a phone call or voice message; make arrangements; talk about dates, holidays and the weather
     grammar: months and dates; ir a + infinitive (consolidation)
     listening_feature: "Voice messages: phone-quality, fast, informal audio (mándame un audio)."
     core_words: [año, desde, hasta, entre, durante, después, antes, hoy, sobre]
@@ -219,25 +219,25 @@ units:
     lessons:
       - {id: 67, title: "¿Aló?", focus: "Phone calls; WhatsApp; mándame un audio"}
       - {id: 68, title: Los meses, focus: "Months, dates, ¿cuándo es tu cumpleaños?"}
-      - {id: 69, title: El fin de semana, focus: "Weekend plans"}
+      - {id: 69, title: "¡Qué calor!", focus: "Weather for planning: hace calor, llueve, un palo de agua (downpour); si llueve, ..."}
       - {id: 70, title: "¿A qué hora nos vemos?", focus: "Arranging a meeting time and place"}
       - {id: 71, title: Navidad venezolana, focus: "hallacas, gaitas, pan de jamón; Carnaval (culture)"}
       - {id: 72, title: Repaso 12, focus: "Review: organise a get-together", review: true}
 
   - id: 13
-    title: El pasado
-    can_do: Say what you did yesterday, last weekend, last week
-    grammar: preterite of regular verbs; fui, hice, tuve, estuve; recognise era, había, estaba
-    listening_feature: "Past-tense stories told fast, with every earlier feature."
-    core_words: [fue, era, había, estaba, hizo, dijo, ha, he, aunque, han, sido, estado]  # perfect tense: recognise only (Venezuelans mostly use the simple past)
-    task: "Weekend story swap: tell the tutor about your weekend; ask follow-up questions about theirs."
+    title: De compras
+    can_do: Shop, ask prices, pay; describe things by color and size
+    grammar: numbers to 1000; este/ese; más/menos
+    listening_feature: "All features combined at natural speed in longer turns (20–30 s)."
+    core_words: [cuánto, cosas, nuevo, solo, mismo, menos, gran, cuesta]
+    task: "Shopping: buy a gift within a budget; ask about sizes and colors; ask for a small discount politely."
     lessons:
-      - {id: 73, title: Ayer hablé, focus: "Preterite of -ar verbs; ayer, anoche"}
-      - {id: 74, title: Comí y salí, focus: "Preterite of -er/-ir verbs"}
-      - {id: 75, title: Fui, hice, tuve, focus: "Common irregular preterites"}
-      - {id: 76, title: Hace dos días, focus: "la semana pasada, hace + time"}
-      - {id: 77, title: Mi fin de semana, focus: "Telling a short story; era, había, estaba (recognition)"}
-      - {id: 78, title: Repaso 13, focus: "Review: what did you do?", review: true}
+      - {id: 73, title: Números 100–1000, focus: "cien, doscientos, ... mil"}
+      - {id: 74, title: "¿Cuánto cuesta?", focus: "Prices; dólares, bolívares, efectivo, tarjeta, pago móvil"}
+      - {id: 75, title: Los colores, focus: "Colors and agreement"}
+      - {id: 76, title: La ropa, focus: "Clothing; talla, me queda grande/pequeño"}
+      - {id: 77, title: "¿Me hace una rebajita?", focus: "este/ese, caro/barato, bargaining politely"}
+      - {id: 78, title: Repaso 13, focus: "Review: a shopping trip", review: true}
 
   - id: 14
     title: Venezuela a toda velocidad
@@ -260,7 +260,7 @@ units:
     core_words: []
     task: "Each lesson is one longer integrated task; lesson 90 is a free 5-minute conversation."
     lessons:
-      - {id: 85, title: Conociendo a alguien, focus: "Integrated task: meeting someone"}
+      - {id: 85, title: La familia, focus: "Integrated task: a Venezuelan family lunch. Greet everyone, use usted with the elders, compliment the food, answer questions about yourself and your plans, say goodbye properly"}
       - {id: 86, title: Un día en Caracas, focus: "Integrated task: getting around, eating, shopping"}
       - {id: 87, title: Mi vida, focus: "Integrated task: family, work, routine, hobbies"}
       - {id: 88, title: Lo que pasó, focus: "Integrated task: telling about past events"}
