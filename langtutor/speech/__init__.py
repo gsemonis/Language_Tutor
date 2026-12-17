@@ -109,12 +109,6 @@ class Speaker:
             f"No text-to-speech engine could speak role {role!r}. " + "; ".join(errors)
         )
 
-    def pool_size(self, role: str) -> int:
-        """Number of distinct voices for a role on the first usable engine."""
-        for tts in self.engines:
-            if tts.available() and self.profile.voices(role, tts.name):
-                return len(self.profile.voices(role, tts.name))
-        return 0
 
     def _cache_path(self, engine: str, voice: str, speed: float, text: str) -> Path:
         digest = hashlib.sha1(f"{speed:.2f}|{text}".encode("utf-8")).hexdigest()[:16]

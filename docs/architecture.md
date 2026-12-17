@@ -1,0 +1,92 @@
+# Architecture
+
+How the pieces fit together and why. The decision history is in
+[OPEN_QUESTIONS.md](../OPEN_QUESTIONS.md); the lesson engine is specified in
+[engine_design.md](engine_design.md).
+
+## Who does what
+
+| Job | Engine | Where |
+|---|---|---|
+| Speech-to-text (everything the learner says) | Whisper via faster-whisper | Local GPU |
+| Pronunciation scoring (scripted "say this" drills) | Azure pronunciation assessment, es-MX | Azure Speech, F0 tier |
+| Text-to-speech (teacher, partner, listening voices) | Azure neural voices (es-VE and other Latin American voices); Piper as local fallback | Azure / local |
+| Lesson flow, answer checking, ratings, review scheduling | Lesson engine (`langtutor/engine/`) | Local |
+| Feedback, questions, role-plays, conversation | LLM with engine tools (leaning towards Claude Haiku 5.5) | API |
+
+Backend: Python (FastAPI, WebSockets). Frontend: React + TypeScript, phone and
+tablet friendly. Both are still to be built.
+
+## Code layout
+
+```
+langtutor/
+  speech/      speech-to-text and text-to-speech behind swappable interfaces
+               (base.py), Whisper, Azure and Piper engines, Azure pronunciation
+               scoring, and Speaker (voice per role, caching, engine fallback)
+  engine/      lesson engine: course loading, answer checking, ratings, FSRS
+               scheduling, SQLite progress store
+  profile.py   language profile loader (languages/*.yaml)
+  audio_io.py  mic recording and playback for the command-line tools (PipeWire)
+  transcribe.py, speak.py, assess.py   command-line test tools
+courses/       course outline and lesson files (YAML)
+languages/     language profiles: models, voices per role, pronunciation locale
+tools/         course checks (item ids, word frequency)
+infra/         Terraform for the Azure resources
+env/           environment helper scripts (CUDA hooks, model and voice downloads)
+docs/          design and research notes
+tests/         pytest tests for the engine
+```
+
+## Languages are pluggable
+
+Speech code only talks to the `SpeechToText` and `TextToSpeech` interfaces. A
+language profile (`languages/es-VE.yaml`) picks the engines, models, voices per
+role (teacher, partner, english, a pool of listening voices) and the
+pronunciation-assessment locale. Adding a language means a new profile and a new
+course, with no code changes.
+
+## Speech-to-text: Whisper
+
+[faster-whisper](https://github.com/SYSTRAN/faster-whisper) (Whisper on
+CTranslate2) runs locally on the GPU. Two candidate models:
+
+| Model | Notes |
+|---|---|
+| `large-v3` (OpenAI) | Strong general Spanish, good language detection |
+| [`whisper-large-v3-turbo-latam`](https://huggingface.co/marianbasti/whisper-large-v3-turbo-latam) | Fine-tuned on Latin American speech, about 3× faster, closer to what was literally said, weak at language detection. Converted with `env/convert_latam_model.sh`. |
+
+Not chosen yet. Both transcribe the learner and a native Venezuelan speaker
+correctly, except slang ("¡Épale, chamo!"). Findings are in OPEN_QUESTIONS.md.
+
+Caveats:
+
+- **Standard spelling.** Caribbean speech features (weakened *s*, *-ado* → *-ao*,
+  *para* → *pa'*) come out in standard written form, so the course teaches these
+  sounds explicitly.
+- **Learner speech.** Whisper tends to correct mistakes and fill in expected
+  words. Spoken answers are therefore checked against the expected answer with
+  sound-alike rules, and pronunciation is scored separately by Azure.
+
+## Pronunciation scoring: Azure
+
+Azure scores a recording against the expected text: overall, per word, per
+syllable and per sound (Spanish gets sound scores but not sound names). The es-MX
+model marks some correct Venezuelan forms and slang down (e.g. "chamo"), so the
+learner is compared with a **native reference**: the teacher audio for the same
+item, scored the same way.
+
+## Venezuelan sounds in TTS
+
+The stock voices read standard Spanish. Typing a word as it sounds ("ehtoy",
+"cansao") makes them say it naturally. IPA phoneme tags sound robotic, so they
+aren't used. Lesson items keep standard spelling for display and can carry a
+respelled `say` text for audio, used in only some repetitions because real
+speakers vary.
+
+## Azure resources
+
+Defined in Terraform (`infra/`) and applied locally: a resource group, a Speech
+resource fixed to the F0 free tier (requests fail at the monthly limit instead
+of billing), and a $5 monthly budget alert. State stays local and git-ignored
+because it contains the Speech key.
