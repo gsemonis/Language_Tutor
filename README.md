@@ -60,8 +60,11 @@ Run these from the project folder with the `langtutor` env active.
 **Take a lesson** in the browser:
 
 ```bash
-python -m langtutor.server        # then open http://127.0.0.1:8000
+./start.sh        # activates the env, rebuilds the web app if needed, opens the browser
 ```
+
+Ctrl+C stops it. `./start.sh` works from any terminal; the env doesn't need to be
+active. (Underneath it runs `python -m langtutor.server`, on http://127.0.0.1:8000.)
 
 Allow the microphone when asked. Hold the button (or Space) while you speak.
 Progress is saved in `data/langtutor.db`; your answers are kept in
