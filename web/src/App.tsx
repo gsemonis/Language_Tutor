@@ -1,20 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, type Feedback, type LessonInfo, type Step } from './api'
-import { openMic, play, playAll, Recorder, stopPlayback } from './audio'
+import { api, isRecall, type Feedback, type LessonInfo, type Step } from './api'
+import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
-
-const SAVED_SESSION = 'langtutor.session'
 
 export default function App() {
   const [step, setStep] = useState<Step | null>(null)
   const [error, setError] = useState('')
 
   const begin = async (load: () => Promise<{ step: Step }>) => {
+    unlockAudio() // must happen inside the tap, before any await (iPhone Safari)
     setError('')
     try {
       await openMic() // needs a click first; also lets the page play audio
       const { step } = await load()
-      localStorage.setItem(SAVED_SESSION, String(step.session_id))
       setStep(step)
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -38,17 +36,12 @@ export default function App() {
 
 function Home(props: { error: string; onStart: (id: number) => void; onResume: (sid: number) => void }) {
   const [lessons, setLessons] = useState<LessonInfo[]>([])
-  const [resume, setResume] = useState<Step | null>(null)
+  const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string }) | null>(null)
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
     api.lessons().then(setLessons, (e) => setLoadError(`Can't reach the tutor server: ${e.message}`))
-    const sid = Number(localStorage.getItem(SAVED_SESSION))
-    if (sid)
-      api.current(sid).then(
-        ({ step }) => setResume(step.kind === 'done' ? null : step),
-        () => localStorage.removeItem(SAVED_SESSION),
-      )
+    api.open().then(({ step }) => setResume(step), () => setResume(null))
   }, [])
 
   const next = lessons.find((l) => l.status !== 'done')
@@ -59,7 +52,8 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
       {(props.error || loadError) && <p className="error">{props.error || loadError}</p>}
       {resume && (
         <button className="primary big" onClick={() => props.onResume(resume.session_id)}>
-          Continue where you left off ({resume.phase_title}, {resume.position} of {resume.total})
+          Continue lesson {resume.lesson_id}, {resume.lesson_title}: {resume.phase_title}, {resume.position} of{' '}
+          {resume.total}
         </button>
       )}
       <ol className="lessons">
@@ -105,7 +99,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     promptEnd.current = performance.now()
     const run = async () => {
       if (step.kind === 'listen') await playAll(step.audio, cancelled)
-      else if (step.kind === 'say' && step.audio[0]) await play(step.audio[0])
+      else if ((step.kind === 'say' || step.kind === 'hear') && step.audio[0]) await play(step.audio[0])
       if (!cancelled()) {
         setReadyFor(step.id)
         promptEnd.current = performance.now()
@@ -122,8 +116,9 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const replay = useCallback(() => {
     const token = ++playToken.current
     if (step.kind === 'listen') playAll(step.audio, () => playToken.current !== token)
+    else if (isRecall(step.kind) && !pending && !feedback?.heardAnswer) return // the answer: only via "Hear it"
     else if (step.audio[0]) play(step.audio[0])
-  }, [step])
+  }, [step, pending, feedback])
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true)
@@ -143,12 +138,34 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     run(async () => {
       const { step: next } = await api.skip(step)
       setFeedback({
-        verdict: 'wrong', heard: '', expected: step.es, note: '', differing: [], retry: false,
+        verdict: 'wrong', heard: '', expected: step.es,
+        note: step.kind === 'hear' ? `“${step.es}” means “${step.en}”.` : '', differing: [], retry: false,
         revealed: true, rating: 'again', pron: null,
       })
       setPending(next)
       if (step.audio[0]) play(step.audio[0])
     })
+
+  // After a try on a recall step: hear the answer, then say it (counts as not remembered).
+  const canHear = isRecall(step.kind) && !pending && !!feedback?.retry && feedback.verdict !== 'unclear'
+  const hearAnswer = () =>
+    run(async () => {
+      await api.hearAnswer(step)
+      setFeedback((f) => (f ? { ...f, note: 'Listen, then say it.', heardAnswer: true } : f))
+      if (step.audio[0]) await play(step.audio[0])
+      promptEnd.current = performance.now()
+    })
+
+  const choose = (i: number) => {
+    if (step.kind !== 'hear' || pending || busy) return
+    const latency = Math.max(0, performance.now() - promptEnd.current)
+    run(async () => {
+      const r = await api.choose(step, i, latency)
+      setFeedback(r.feedback)
+      setPending(r.step)
+      if (step.audio[0]) play(step.audio[0])
+    })
+  }
 
   const proceed = () => {
     if (!pending) return
@@ -158,7 +175,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   }
 
   // --- recording -------------------------------------------------------------------
-  const answering = (step.kind === 'say' || step.kind === 'recall') && !pending && !busy
+  const speakable = step.kind === 'say' || isRecall(step.kind)
+  const answering = speakable && !busy // after an answer (pending), speaking is practice
   const pressStart = useRef(0)
 
   const startRecording = () => {
@@ -178,6 +196,11 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       setError('Hold the button down while you speak.')
       return
     }
+    if (pending) {
+      // "Say it again": checked and scored, but changes nothing.
+      await run(async () => setFeedback({ ...(await api.practice(step, blob)).feedback, practice: true }))
+      return
+    }
     const latency = Math.max(0, pressStart.current - promptEnd.current)
     await run(async () => {
       const r = await api.answer(step, blob, latency)
@@ -188,7 +211,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       }
       setPending(r.step)
       // Hear the model again after a recall answer or when the answer was shown.
-      if ((step.kind === 'recall' || r.feedback.revealed) && step.audio[0]) play(step.audio[0])
+      if ((isRecall(step.kind) || r.feedback.revealed) && step.audio[0]) play(step.audio[0])
     })
   }
 
@@ -200,9 +223,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         e.preventDefault()
         startRecording()
       } else if (e.code === 'Enter') {
-        if (pending) proceed()
+        if (pending && !recording && !busy) proceed()
         else if (step.kind === 'listen' && !busy) advance()
-      } else if (e.code === 'KeyR') replay()
+      } else if (e.code === 'KeyR') {
+        if (canHear) hearAnswer()
+        else replay()
+      }
+      else if (/^Digit[1-9]$/.test(e.code) && step.kind === 'hear') {
+        const i = Number(e.code.slice(5)) - 1
+        if (i < step.choices.length) choose(i)
+      }
     }
     const up = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
@@ -232,8 +262,13 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             Repeated correctly: {s.said_correctly} of {s.said_total}
           </li>
           <li>
-            Remembered on the first try: {s.first_try} of {s.recalled}
+            Remembered on the first try in the mixed review: {s.first_try} of {s.recalled}
           </li>
+          {s.heard_total > 0 && (
+            <li>
+              Understood by ear on the first try: {s.understood} of {s.heard_total}
+            </li>
+          )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
         </ul>
         <button className="primary big" onClick={onExit}>
@@ -243,7 +278,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     )
   }
 
-  const hideSpanish = step.kind === 'recall' && !feedback?.revealed && !pending
+  const hideSpanish = isRecall(step.kind) && !feedback?.revealed && !pending
   return (
     <main className="lesson">
       <header>
@@ -255,14 +290,31 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         </span>
       </header>
 
+      {step.kind === 'hear' ? (
+        <section className="card">
+          <p className="instruction">What does this mean?</p>
+          {pending ? (
+            <>
+              <h2 className="es big">{step.es}</h2>
+              <p className="en">{step.en}</p>
+            </>
+          ) : (
+            <h2 className="big">🔊</h2>
+          )}
+        </section>
+      ) : (
       <section className="card">
-        {step.kind === 'recall' && <p className="instruction">Say it in Spanish:</p>}
-        {step.kind === 'recall' ? <h2 className="en big">{step.en}</h2> : <h2 className="es big">{step.es}</h2>}
-        {step.kind !== 'recall' && <p className="en">{step.en}</p>}
-        {!hideSpanish && step.kind === 'recall' && <p className="es">{step.es}</p>}
-        {step.notes && step.kind !== 'recall' && <p className="notes">{step.notes}</p>}
-        {step.kind === 'say' && <p className="instruction">Listen, then say it.</p>}
+        {isRecall(step.kind) && <p className="instruction">Say it in Spanish:</p>}
+        {isRecall(step.kind) ? <h2 className="en big">{step.en}</h2> : <h2 className="es big">{step.es}</h2>}
+        {!isRecall(step.kind) && <p className="en">{step.en}</p>}
+        {!hideSpanish && isRecall(step.kind) && <p className="es">{step.es}</p>}
+        {step.notes && !isRecall(step.kind) && <p className="notes">{step.notes}</p>}
+        {step.kind === 'listen' && (
+          <p className="instruction">Just listen: no need to speak yet. You'll hear it in three voices.</p>
+        )}
+        {step.kind === 'say' && <p className="instruction">Listen, then hold the button and say it.</p>}
       </section>
+      )}
 
       {feedback && <FeedbackPanel fb={feedback} />}
       {error && <p className="error">{error}</p>}
@@ -277,30 +329,57 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </>
         )}
 
+        {step.kind === 'hear' && !pending && (
+          <>
+            <div className="choices">
+              {step.choices.map((c, i) => (
+                <button key={i} className="choice" disabled={busy || !ready} onClick={() => choose(i)}>
+                  <span className="muted">{i + 1}</span> {c}
+                </button>
+              ))}
+            </div>
+            <div className="row">
+              <button onClick={replay}>Play again</button>
+              <button disabled={busy} onClick={giveUp}>
+                I don't know
+              </button>
+            </div>
+          </>
+        )}
+
+        {pending && speakable && (
+          <TalkButton
+            label="Say it again"
+            secondary
+            busy={busy}
+            recording={recording}
+            onStart={startRecording}
+            onStop={stopRecording}
+          />
+        )}
         {pending && (
-          <button className="primary big" onClick={proceed}>
+          <button className="primary big" disabled={busy || recording} onClick={proceed}>
             Continue
           </button>
         )}
 
-        {(step.kind === 'say' || step.kind === 'recall') && !pending && (
+        {(step.kind === 'say' || isRecall(step.kind)) && !pending && (
           <>
-            <button
-              className={`talk ${recording ? 'on' : ''}`}
-              disabled={busy}
-              onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId)
-                startRecording()
-              }}
-              onPointerUp={stopRecording}
-              onPointerCancel={stopRecording}
-              onContextMenu={(e) => e.preventDefault()}
-            >
-              {busy ? 'Checking…' : recording ? 'Listening… release when done' : 'Hold to speak'}
-            </button>
+            <TalkButton
+              label="Hold to speak"
+              busy={busy}
+              recording={recording}
+              onStart={startRecording}
+              onStop={stopRecording}
+            />
             <div className="row">
               {step.kind === 'say' && <button onClick={replay}>Hear it again</button>}
-              {step.kind === 'recall' && (
+              {canHear && (
+                <button disabled={busy} onClick={hearAnswer}>
+                  {feedback?.heardAnswer ? 'Hear it again' : 'Hear it'}
+                </button>
+              )}
+              {isRecall(step.kind) && (
                 <button disabled={busy} onClick={giveUp}>
                   Show me
                 </button>
@@ -309,8 +388,43 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </>
         )}
       </div>
-      <p className="keys muted">Keys: hold Space to speak · Enter to continue · R to replay</p>
+      <p className="keys muted">
+        {pending && speakable
+          ? 'Keys: Enter to continue · hold Space to say it again · R to replay'
+          : pending
+          ? 'Keys: Enter to continue · R to replay'
+          : step.kind === 'listen'
+            ? 'Keys: Enter for next · R to replay'
+            : step.kind === 'hear'
+            ? 'Keys: 1-4 to choose · R to replay'
+            : 'Keys: hold Space to speak · R to replay'}
+      </p>
     </main>
+  )
+}
+
+function TalkButton(props: {
+  label: string
+  secondary?: boolean
+  busy: boolean
+  recording: boolean
+  onStart: () => void
+  onStop: () => void
+}) {
+  return (
+    <button
+      className={`talk ${props.secondary ? 'secondary' : ''} ${props.recording ? 'on' : ''}`}
+      disabled={props.busy}
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId)
+        props.onStart()
+      }}
+      onPointerUp={props.onStop}
+      onPointerCancel={props.onStop}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      {props.busy ? 'Checking…' : props.recording ? 'Listening… release when done' : props.label}
+    </button>
   )
 }
 
@@ -321,14 +435,16 @@ const VERDICT_TEXT: Record<Feedback['verdict'], string> = {
   near_miss: 'Almost.',
   wrong: 'Not quite.',
   unclear: "I didn't catch that.",
+  alternative: 'Also right!',
 }
 
 function FeedbackPanel({ fb }: { fb: Feedback }) {
-  const ok = fb.verdict === 'correct'
+  const ok = fb.verdict === 'correct' || fb.verdict === 'alternative'
   return (
     <section className={`feedback ${fb.verdict}`}>
+      {fb.practice && <span className="muted">Practice (doesn't count) · </span>}
       <strong>{fb.revealed && !ok ? 'Here it is:' : VERDICT_TEXT[fb.verdict]}</strong>
-      {fb.revealed && !ok && <p className="es big">{fb.expected}</p>}
+      {fb.revealed && <p className="es big">{fb.expected}</p>}
       {fb.heard && (
         <p>
           I heard: <span className="es">“{fb.heard}”</span>

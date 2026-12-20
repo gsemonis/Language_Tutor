@@ -1,7 +1,9 @@
 # Language Tutor
 
-A personal, voice-first tutor for learning to **understand and speak spoken
-Spanish**: **Venezuelan** first, then Mexican and other Latin American Spanish.
+A personal, voice-first tutor that teaches a beginner to **understand, speak, read
+and write** everyday Spanish: **Venezuelan** first, then Mexican and other Latin
+American Spanish. Listening and speaking lead; reading and writing follow with the
+same phrases, mostly as texting.
 
 It runs a structured course like a class: 30 minutes a day over 90 days. Each
 lesson introduces a few words and phrases with real voices, has you say them
@@ -10,10 +12,10 @@ remember them. An LLM tutor handles feedback, questions and conversation.
 Spanish comes first, but languages are pluggable: a new language needs only a
 language profile and a course.
 
-> **Status:** early. Speech recognition, voices and pronunciation scoring work
-> from the command line, and the course is drafted through unit 1. The lesson
-> engine is being built. The LLM tutor and web app come next. See
-> [OPEN_QUESTIONS.md](OPEN_QUESTIONS.md).
+> **Status:** early. Lessons run in the browser (listen, repeat, recall, with
+> pronunciation scores and spaced review), and unit 1 is written. Reading, writing,
+> dialogues and the LLM tutor come next. [CLAUDE.md](CLAUDE.md) has the goal, the
+> current state and the order of work.
 
 ## Requirements
 
@@ -65,6 +67,13 @@ Run these from the project folder with the `langtutor` env active.
 
 Ctrl+C stops it. `./start.sh` works from any terminal; the env doesn't need to be
 active. (Underneath it runs `python -m langtutor.server`, on http://127.0.0.1:8000.)
+
+**On your phone or tablet:** install [Tailscale](https://tailscale.com/) on this
+computer and on the device, signed in to the same account; enable MagicDNS and
+HTTPS certificates in its admin console; then run `tailscale serve --bg 8000` once.
+`start.sh` prints the address. Only your own devices can reach it; don't use
+`tailscale funnel`, which would put it on the public internet (the tutor has no
+login of its own).
 
 Allow the microphone when asked. Hold the button (or Space) while you speak.
 Progress is saved in `data/langtutor.db`; your answers are kept in

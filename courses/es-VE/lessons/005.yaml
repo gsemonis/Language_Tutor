@@ -11,13 +11,13 @@ pronunciation_focus: >
 
 new_items:
   - {id: "chamo-chama", es: "chamo / chama", en: "dude, guy / girl (friendly)", tier: culture, notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}
-  - {id: "pana", es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'."}
+  - {id: "pana", es: "pana", en: "buddy / friend", notes: "Same for men and women: 'mi pana'.", same_as: ["amigo", "chamo-chama"]}
   - {id: "amigo", es: "amigo", en: "friend (male)"}
   - {id: "amiga", es: "amiga", en: "friend (female)"}
-  - {id: "epale", es: "¡épale!", en: "hey! (friendly greeting)", tier: culture, notes: "Also just ¡epa!"}
-  - {id: "que-hubo", es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'."}
+  - {id: "epale", es: "¡épale!", en: "hey! (friendly greeting)", tier: culture, notes: "Also just ¡epa!", same_as: ["hola", "buenas"]}
+  - {id: "que-hubo", es: "¿qué hubo?", en: "what's up?", notes: "Often said fast: '¿quiubo?'.", same_as: ["que-mas"]}
   - {id: "todo-bien", es: "¿todo bien?", en: "all good?", notes: "todo = all, everything. Very common word."}
-  - {id: "todo-fino", es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice."}
+  - {id: "todo-fino", es: "todo fino", en: "all good / everything's great", notes: "fino = great, nice.", same_as: ["chevere"]}
   - {id: "senor", es: "señor", en: "sir / Mr."}
   - {id: "senora", es: "señora", en: "ma'am / Mrs."}
 

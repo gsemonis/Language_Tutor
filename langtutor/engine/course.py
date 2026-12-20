@@ -25,6 +25,7 @@ class Item:
     tier: str = "core"  # core | culture
     accept: tuple[str, ...] = ()  # other correct answers
     say: str = ""  # optional respelled text for audio (e.g. Venezuelan "ehtoy"); display uses `es`
+    same_as: tuple[str, ...] = ()  # ids of items with nearly the same meaning (also-right answers)
 
 
 @dataclass(frozen=True)
@@ -72,6 +73,12 @@ class Course:
     def item(self, item_id: str) -> Item:
         return self.items[item_id]
 
+    def same_meaning(self, item_id: str) -> list[str]:
+        """Items that mean nearly the same as item_id (`same_as`, read both ways)."""
+        out = list(self.items[item_id].same_as)
+        out += [i for i, it in self.items.items() if item_id in it.same_as and i not in out]
+        return out
+
     def items_up_to(self, lesson_id: int) -> list[Item]:
         """All items introduced in lessons before and including `lesson_id`."""
         return [it for lid in sorted(self.lessons) if lid <= lesson_id for it in self.lessons[lid].new_items]
@@ -87,6 +94,7 @@ def _item(d: dict[str, Any], lesson_id: int) -> Item:
         tier=d.get("tier", "core"),
         accept=tuple(d.get("accept", ())),
         say=d.get("say", ""),
+        same_as=tuple(d.get("same_as", ())),
     )
 
 
@@ -138,6 +146,9 @@ def validate(course: Course) -> list[str]:
                 problems.append(f"{where}: duplicate id {it.id!r} (first used in lesson {seen[it.id]})")
             else:
                 seen[it.id] = lesson.id
+            for other in it.same_as:
+                if other not in course.items:
+                    problems.append(f"{where}: same_as refers to unknown item {other!r}")
             if it.tier not in ("core", "culture"):
                 problems.append(f"{where}: unknown tier {it.tier!r}")
         for lid in lesson.review_lessons:

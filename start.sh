@@ -11,9 +11,18 @@ cd "$(dirname "$(readlink -f "$0")")"
 PORT="${PORT:-8000}"
 URL="http://127.0.0.1:${PORT}"
 
+# Address for your phone or tablet, if Tailscale serves this port
+# (one-time setup: tailscale serve --bg 8000).
+phone_url() {
+    command -v tailscale >/dev/null || return 0
+    tailscale serve status 2>/dev/null | grep -q "proxy http://127.0.0.1:${PORT}$" || return 0
+    tailscale serve status 2>/dev/null | grep -oE "^https://[^ ]+" | head -1
+}
+
 # Already running? Just open it.
 if curl -sf "${URL}/api/lessons" >/dev/null 2>&1; then
     echo "The tutor is already running at ${URL}"
+    P="$(phone_url)"; [[ -n "${P}" ]] && echo "Phone or tablet:  ${P}"
     [[ -z "${NO_BROWSER:-}" ]] && xdg-open "${URL}" >/dev/null 2>&1 &
     exit 0
 fi
@@ -43,6 +52,7 @@ echo "Starting (loading the speech model takes a few seconds) ..."
 for _ in $(seq 1 120); do
     if curl -sf "${URL}/api/lessons" >/dev/null 2>&1; then
         echo "Ready: ${URL}   (Ctrl+C to stop)"
+        P="$(phone_url)"; [[ -n "${P}" ]] && echo "Phone or tablet:  ${P}"
         [[ -z "${NO_BROWSER:-}" ]] && { xdg-open "${URL}" >/dev/null 2>&1 & }
         break
     fi

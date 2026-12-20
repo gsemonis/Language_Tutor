@@ -3,12 +3,25 @@
 The session hands the UI one step at a time; the UI shows it and sends back either
 "next" (listen steps) or a spoken answer. Phases in this first version:
 
-  listen   each new item played in three rotating voices, with text and meaning
-  say      hear the teacher, repeat; checked and pronunciation-scored (not rated)
-  recall   English shown, say the Spanish (produce facet, FSRS-rated), mixed with due
-           produce cards from earlier lessons. A missed card comes back later in the
-           session until it is recalled once (successive relearning).
+New items are taught in small groups (GROUP_SIZE), then everything is mixed:
+
+  for each group of ~4 new items:
+    listen   each item played in three rotating voices, with text and meaning
+    say      hear the teacher, repeat; checked and pronunciation-scored (not rated)
+    hear     audio only in a new voice, no text: pick the meaning (recognize facet)
+    recall   English shown, say the Spanish (produce facet, FSRS-rated)
+  mix      all of today's items shuffled, plus due cards from earlier lessons
+           (produce as recall, recognize as hear), at most MAX_DUE of them, most
+           at risk first (FSRS-rated again: the second, harder retrieval)
   done     summary; lesson marked complete
+
+In recall, an answer that means nearly the same (chao for "goodbye", see `same_as` in
+the lesson files) is "also right": not a miss, and the learner is asked for the other one.
+
+Small groups keep new material within working memory and put the first recall a
+minute or two after learning; the mixed round spaces a second recall and makes
+look-alikes (buenos días / buenas tardes) compete. A missed recall comes back later
+in the session until it is recalled once (successive relearning).
 
 Connected speech, typing/texting, the dialogue and the LLM tutor come later
 (docs/engine_design.md, section 4).
@@ -27,7 +40,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
-from langtutor.engine.checking import Verdict
+from langtutor.engine.checking import Verdict, check
 from langtutor.engine.course import Course, Item, personalise
 from langtutor.engine.listening import hear_and_check
 from langtutor.engine.rating import Attempt, pron_close_to_native
@@ -38,6 +51,13 @@ from langtutor.speech.base import Audio, SpeechToText
 log = logging.getLogger(__name__)
 
 LISTEN_VOICES = 3  # each new item heard in this many voices
+GROUP_SIZE = 4  # new items taught together before moving on
+RECALL_KINDS = ("recall", "mix")  # English shown, say the Spanish (produce facet)
+RATED_KINDS = (*RECALL_KINDS, "hear")  # steps rated with FSRS
+FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize"}
+CHOICES = 4  # meanings offered in a hear step
+MAX_DUE = 30  # due cards from earlier lessons per session (keeps the review inside the slot)
+STATE_VERSION = 2  # saved sessions from older versions aren't resumed
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
 RELEARN_GAP = 3  # steps before a missed card comes back
@@ -63,7 +83,7 @@ PronScorer = Callable[[Audio, str], "tuple[float, list[dict[str, Any]], list[lis
 @dataclass
 class Step:
     id: int
-    kind: str  # listen | say | recall | done
+    kind: str  # listen | say | hear | recall | mix | done
     item_id: str = ""
     es: str = ""
     en: str = ""
@@ -73,12 +93,13 @@ class Step:
     position: int = 0  # 1-based, for "3 of 12"
     total: int = 0
     phase_title: str = ""
+    choices: list[str] = field(default_factory=list)  # hear: meanings to pick from
     summary: dict[str, Any] | None = None
 
 
 @dataclass
 class Feedback:
-    verdict: str  # correct | near_miss | wrong | unclear
+    verdict: str  # correct | near_miss | wrong | unclear | alternative
     heard: str
     expected: str
     note: str = ""
@@ -95,7 +116,9 @@ class Feedback:
 PHASE_TITLES = {
     "listen": "Listen",
     "say": "Say it",
+    "hear": "What does it mean?",
     "recall": "Remember it",
+    "mix": "Mixed review",
 }
 
 
@@ -110,7 +133,9 @@ class LessonSession:
         pron: PronScorer | None = None,
         language: str = "es",
         rng: random.Random | None = None,
+        state: dict[str, Any] | None = None,
     ) -> None:
+        """Start a new session, or with `state` (from `state()`), pick up a saved one."""
         self.course = course
         self.lesson = course.lessons[lesson_id]
         self.store = store
@@ -121,19 +146,71 @@ class LessonSession:
         self.language = language
         self.rng = rng or random.Random()
         self.name = store.get_setting("learner_name")
+        self._native: dict[str, tuple[float, list[list[float]]] | None] = {}
+        self._alternatives_given = 0
+        self._answer_heard = False
+        self._shown_at = time.monotonic()
+
+        if state is not None:
+            self.session_id = int(state["session_id"])
+            self.started = datetime.fromisoformat(state["started"])
+            self._queue = [tuple(q) for q in state["queue"]]
+            self._relearns = dict(state["relearns"])
+            self._tries = int(state["tries"])
+            self._hint_used = bool(state["hint_used"])
+            self._alternatives_given = int(state.get("alternatives_given", 0))
+            self._answer_heard = bool(state.get("answer_heard", False))
+            self._step_counter = int(state["step_counter"])
+            self.results = list(state["results"])
+            self.finished = bool(state["finished"])
+            self.current = self._build_step()
+            return
+
         self.session_id = store.start_session(lesson_id)
         self.started = datetime.now()
-
-        self._native: dict[str, tuple[float, list[list[float]]] | None] = {}
         self._queue: list[tuple[str, str]] = self._plan()  # (kind, item_id)
         self._relearns: dict[str, int] = {}
         self._tries = 0
         self._hint_used = False
-        self._shown_at = time.monotonic()
         self._step_counter = 0
         self.results: list[dict[str, Any]] = []
         self.finished = False
         self.current: Step = self._next_step()
+        self._save()
+
+    # --- saving and resuming --------------------------------------------------------
+    def state(self) -> dict[str, Any]:
+        """Everything needed to pick this session up later (JSON-safe)."""
+        return {
+            "version": STATE_VERSION,
+            "lesson_id": self.lesson.id,
+            "session_id": self.session_id,
+            "started": self.started.isoformat(),
+            "queue": [list(q) for q in self._queue],
+            "relearns": self._relearns,
+            "tries": self._tries,
+            "hint_used": self._hint_used,
+            "alternatives_given": self._alternatives_given,
+            "answer_heard": self._answer_heard,
+            "step_counter": self._step_counter,
+            "results": self.results,
+            "finished": self.finished,
+        }
+
+    def _save(self) -> None:
+        self.store.save_session_state(self.session_id, json.dumps(self.state()))
+
+    @classmethod
+    def resume(cls, session_id: int, course: Course, store: Store, stt: SpeechToText, voice: Voice,
+               pron: PronScorer | None = None, language: str = "es") -> "LessonSession | None":
+        """Load a saved session, or None if there's no saved state for it."""
+        raw = store.session_state(session_id)
+        if not raw:
+            return None
+        state = json.loads(raw)
+        if state.get("version") != STATE_VERSION or state.get("lesson_id") not in course.lessons:
+            return None
+        return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state)
 
     # --- plan ---------------------------------------------------------------------
     def _plan(self) -> list[tuple[str, str]]:
@@ -141,14 +218,23 @@ class LessonSession:
         for item_id in new:
             self.scheduler.introduce(item_id)
         known = set(self.course.items)
+        kind_of = {"produce": "mix", "recognize": "hear"}
         due = [
-            d.item_id
-            for d in self.scheduler.due()
-            if d.facet == "produce" and d.item_id in known and d.item_id not in new
-        ]
-        recall = new + due
-        self.rng.shuffle(recall)
-        return [("listen", i) for i in new] + [("say", i) for i in new] + [("recall", i) for i in recall]
+            (kind_of[d.facet], d.item_id)
+            for d in self.scheduler.due()  # most at risk first
+            if d.facet in kind_of and d.item_id in known and d.item_id not in new
+        ][:MAX_DUE]
+        plan: list[tuple[str, str]] = []
+        for start in range(0, len(new), GROUP_SIZE):
+            group = new[start : start + GROUP_SIZE]
+            plan += [("listen", i) for i in group] + [("say", i) for i in group]
+            for kind in ("hear", "recall"):
+                order = list(group)
+                self.rng.shuffle(order)
+                plan += [(kind, i) for i in order]
+        mix = [("mix", i) for i in new] + due
+        self.rng.shuffle(mix)
+        return plan + mix
 
     def _item(self, item_id: str) -> Item:
         return self.course.item(item_id)
@@ -163,18 +249,36 @@ class LessonSession:
     def _next_step(self) -> Step:
         self._tries = 0
         self._hint_used = False
+        self._alternatives_given = 0
+        self._answer_heard = False
         self._step_counter += 1
+        return self._build_step()
+
+    def _build_step(self) -> Step:
+        """The step at the front of the queue (or the summary), without advancing."""
         if not self._queue:
             return self._finish()
         kind, item_id = self._queue[0]
         item = self._item(item_id)
-        same_kind = [k for k, _ in self._queue if k == kind]
-        done_kind = sum(1 for r in self.results if r["kind"] == kind and r["final"])
+        if self._in_mix():
+            # The mixed round counts as one phase across the lesson.
+            remaining = len(self._queue)
+            done = sum(1 for r in self.results if r.get("mixed") and r["final"])
+        else:
+            # Count within the item's group.
+            members = set(self._group_of(item.id))
+            remaining = sum(1 for k, i in self._queue if k == kind and i in members)
+            done = sum(1 for r in self.results
+                       if r["kind"] == kind and r["final"] and not r.get("mixed") and r["item_id"] in members)
+        choices: list[str] = []
         if kind == "listen":
             audio = [
                 self.voice.say(self._audio_text(item), role="listening", variant=self._variant(item, v))
                 for v in range(LISTEN_VOICES)
             ]
+        elif kind == "hear":
+            audio = [self.voice.say(self._audio_text(item), role="listening", variant=self._hear_variant(item))]
+            choices = self._choices(item)
         else:
             audio = [self.voice.say(self._audio_text(item), role="teacher")]
         step = Step(
@@ -185,13 +289,35 @@ class LessonSession:
             en=item.en,
             notes=item.notes,
             audio=audio,
-            prompt_audio=kind != "recall",
-            position=done_kind + 1,
-            total=done_kind + len(same_kind),
-            phase_title=PHASE_TITLES[kind],
+            prompt_audio=kind not in RECALL_KINDS,
+            position=done + 1,
+            total=done + remaining,
+            phase_title=self._phase_title(kind, item),
+            choices=choices,
         )
         self._shown_at = time.monotonic()
         return step
+
+    def _in_mix(self) -> bool:
+        """True once only the mixed round is left."""
+        return not any(k in ("listen", "say", "recall") for k, _ in self._queue)
+
+    def _group_of(self, item_id: str) -> list[str]:
+        """Today's group containing item_id ([] for older items)."""
+        new = [it.id for it in self.lesson.new_items]
+        if item_id not in new:
+            return []
+        start = new.index(item_id) // GROUP_SIZE * GROUP_SIZE
+        return new[start : start + GROUP_SIZE]
+
+    def _phase_title(self, kind: str, item: Item) -> str:
+        new = [it.id for it in self.lesson.new_items]
+        groups = -(-len(new) // GROUP_SIZE)
+        if self._in_mix():
+            return PHASE_TITLES["mix"]
+        if item.id not in new or groups < 2:
+            return PHASE_TITLES[kind]
+        return f"Group {new.index(item.id) // GROUP_SIZE + 1} of {groups} · {PHASE_TITLES[kind]}"
 
     def _variant(self, item: Item, v: int) -> int:
         # The first voice in the pool (the teacher) first, then two more from the pool,
@@ -201,25 +327,50 @@ class LessonSession:
         index = [it.id for it in self.lesson.new_items].index(item.id)
         return 1 + index * (LISTEN_VOICES - 1) + (v - 1)
 
+    def _hear_variant(self, item: Item) -> int:
+        # A voice not used for this item in the listen step, so recognition isn't tied to one speaker.
+        return 1 + (sum(map(ord, item.id)) + self._step_counter) % 40 + LISTEN_VOICES
+
+    def _choices(self, item: Item) -> list[str]:
+        """The item's meaning and CHOICES-1 others, in a fixed order for this step
+        (rebuilt identically after a restart)."""
+        rng = random.Random(f"{self.session_id}-{self._step_counter}-{item.id}")
+        avoid = {item.id, *self.course.same_meaning(item.id)}
+        today = [it for it in self.lesson.new_items if it.id not in avoid]
+        older = [it for it in self.course.items_up_to(self.lesson.id) if it.id not in avoid and it not in today]
+        rng.shuffle(today)
+        rng.shuffle(older)
+        out = [item.en]
+        for it in today + older:
+            if len(out) == CHOICES:
+                break
+            if it.en not in out:
+                out.append(it.en)
+        rng.shuffle(out)
+        return out
+
     def advance(self) -> Step:
         """Move past a listen step."""
         if self.current.kind != "listen":
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
-        self.results.append({"kind": "listen", "item_id": self.current.item_id, "final": True})
+        self.results.append({"kind": "listen", "item_id": self.current.item_id, "final": True, "mixed": False})
         self._queue.pop(0)
         self.current = self._next_step()
+        self._save()
         return self.current
 
     def skip(self) -> Step:
         """Give up on the current step (counts as not remembered for recall)."""
-        if self.current.kind == "recall":
+        if self.current.kind in RATED_KINDS:
             self._rate(correct=False, revealed=True, heard="", verdict="skipped")
             self._requeue()
         elif self.current.kind != "done":
-            self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "correct": False})
+            self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True,
+                                 "correct": False, "mixed": False})
         if self._queue:
             self._queue.pop(0)
         self.current = self._next_step()
+        self._save()
         return self.current
 
     # --- answers ------------------------------------------------------------------
@@ -228,8 +379,17 @@ class LessonSession:
 
         Returns feedback and the step to show next (the same step on a retry).
         """
+        fb, step = self._answer(audio, latency_ms)
+        self._save()
+        return fb, step
+
+    def _answer(self, audio: Audio, latency_ms: int | None = None) -> tuple[Feedback, Step]:
+        """Check a spoken answer to the current say/recall step.
+
+        Returns feedback and the step to show next (the same step on a retry).
+        """
         step = self.current
-        if step.kind not in ("say", "recall"):
+        if step.kind not in ("say", *RECALL_KINDS):
             raise ValueError(f"step {step.kind!r} takes no answer")
         item = self._item(step.item_id)
         expected = self._text(item.es)
@@ -250,12 +410,43 @@ class LessonSession:
             fb.note = fb.note or "I didn't catch that. Try again."
             return fb, step
 
+        if step.kind in RECALL_KINDS and not result.correct:
+            other = self._same_meaning_answer(item, [heard.first_text, heard.transcript.text])
+            if other is not None:
+                fb.verdict = "alternative"
+                fb.heard = heard.first_text
+                if self._alternatives_given == 0:
+                    # Not a miss: ask for the phrase this card is about, with a small hint.
+                    self._alternatives_given += 1
+                    self._hint_used = True
+                    fb.retry = True
+                    fb.note = (f"Also right: {self._text(other.es)} means that too. "
+                               f"Here I'm after another way to say it. It starts with “{_first_letters(expected)}…”.")
+                    return fb, step
+                # Second time: show the one wanted, without counting a miss.
+                fb.revealed = True
+                fb.note = f"Also right: {self._text(other.es)} means that too. The one I was after:"
+                self._tries = max(self._tries, 1) + 1
+                fb.rating = self._rate(True, heard=fb.heard, verdict="alternative", latency_ms=latency_ms)
+                self._queue.pop(0)
+                self.current = self._next_step()
+                return fb, self.current
+
         self._tries += 1
         if result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
             fb.pron = self._score(audio, item)
 
+        if result.correct and step.kind in RECALL_KINDS and self._answer_heard:
+            fb.note = fb.note or "Good. You heard it first, so it will come back later."
+            fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict="after_hearing",
+                                   latency_ms=latency_ms, pron=fb.pron)
+            self._requeue()
+            self._queue.pop(0)
+            self.current = self._next_step()
+            return fb, self.current
+
         if result.correct:
-            if step.kind == "recall":
+            if step.kind in RECALL_KINDS:
                 fb.rating = self._rate(True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms, pron=fb.pron)
             else:
                 self._log_say(item, fb)
@@ -270,7 +461,7 @@ class LessonSession:
             return fb, step
 
         fb.revealed = True
-        if step.kind == "recall":
+        if step.kind in RECALL_KINDS:
             fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms)
             self._requeue()
         else:
@@ -279,12 +470,87 @@ class LessonSession:
         self.current = self._next_step()
         return fb, self.current
 
+    def choose(self, choice: int, latency_ms: int | None = None) -> tuple[Feedback, Step]:
+        """Answer a hear step by picking one of its meanings. One try: a second guess
+        out of four says little. A wrong pick shows the answer and comes back later."""
+        step = self.current
+        if step.kind != "hear":
+            raise ValueError(f"step {step.kind!r} isn't a choice")
+        if not 0 <= choice < len(step.choices):
+            raise ValueError("no such choice")
+        if latency_ms is None:
+            latency_ms = int((time.monotonic() - self._shown_at) * 1000)
+        self._tries = 1
+        picked = step.choices[choice]
+        correct = picked == step.en
+        fb = Feedback(
+            verdict="correct" if correct else "wrong",
+            heard="",  # the pick is logged; the card shows the Spanish and its meaning
+            expected=step.es,
+            note=f"“{step.es}” means “{step.en}”.",
+            revealed=not correct,
+        )
+        fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
+        if not correct:
+            self._requeue()
+        self._queue.pop(0)
+        self.current = self._next_step()
+        self._save()
+        return fb, self.current
+
+    def hear_answer(self) -> None:
+        """The learner asked to hear the answer during a recall step (after a try).
+        They still say it, but it counts as not remembered and comes back later."""
+        if self.current.kind not in RECALL_KINDS:
+            raise ValueError(f"step {self.current.kind!r} has no answer to hear")
+        self._answer_heard = True
+        self._save()
+
+    def practice(self, item_id: str, audio: Audio) -> Feedback:
+        """Check and score an extra try at an item already answered ("say it again").
+        Changes nothing: no tries, ratings or schedule."""
+        item = self._item(item_id)
+        expected = self._text(item.es)
+        heard = hear_and_check(self.stt, audio, expected, accept=item.accept, language=self.language)
+        result = heard.result
+        fb = Feedback(
+            verdict=result.verdict.value,
+            heard=heard.transcript.text,
+            expected=expected,
+            note=result.note,
+            differing=result.differing,
+        )
+        if result.verdict is Verdict.UNCLEAR:
+            fb.note = fb.note or "I didn't catch that. Try again."
+        elif result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+            fb.pron = self._score(audio, item)
+        if result.verdict is Verdict.NEAR_MISS and not fb.note:
+            fb.note = _retry_note(result.verdict, result.differing).replace(" Try again.", "")
+        return fb
+
+    def _same_meaning_answer(self, item: Item, heard: list[str]) -> Item | None:
+        """Another introduced item, meaning nearly the same, that the learner said instead."""
+        for other_id in self.course.same_meaning(item.id):
+            if not self._taught(other_id):
+                continue
+            other = self._item(other_id)
+            for text in heard:
+                if check(self._text(other.es), text, accept=other.accept, spoken=True).correct:
+                    return other
+        return None
+
+    def _taught(self, item_id: str) -> bool:
+        """Taught in an earlier lesson, or already practised (say step) in this one."""
+        if self._item(item_id).lesson_id < self.lesson.id:
+            return self.store.get_card(item_id, "produce") is not None
+        return any(r["kind"] == "say" and r["item_id"] == item_id for r in self.results)
+
     def _requeue(self) -> None:
         item_id = self.current.item_id
         n = self._relearns.get(item_id, 0)
         if n < MAX_RELEARN:
             self._relearns[item_id] = n + 1
-            self._queue.insert(min(len(self._queue), 1 + RELEARN_GAP), ("recall", item_id))
+            self._queue.insert(min(len(self._queue), 1 + RELEARN_GAP), (self.current.kind, item_id))
 
     def _rate(
         self,
@@ -303,15 +569,15 @@ class LessonSession:
             hint_used=self._hint_used,
             answer_revealed=revealed,
             latency_ms=latency_ms,
-            spoken=True,
+            spoken=step.kind != "hear",
             pron_close=pron.close if pron else None,
         )
         outcome = self.scheduler.review(
             step.item_id,
-            "produce",
+            FACET_OF[step.kind],
             attempt,
             session_id=self.session_id,
-            phase="recall",
+            phase=step.kind,
             prompt=step.en,
             expected=step.es,
             response=heard,
@@ -320,14 +586,15 @@ class LessonSession:
         )
         rating = outcome.rating.name.lower()
         self.results.append(
-            {"kind": "recall", "item_id": step.item_id, "final": correct or self._relearns.get(step.item_id, 0) >= MAX_RELEARN,
-             "correct": correct, "first_try": correct and self._tries == 1, "rating": rating}
+            {"kind": step.kind, "item_id": step.item_id, "final": correct or self._relearns.get(step.item_id, 0) >= MAX_RELEARN,
+             "correct": correct, "first_try": correct and self._tries == 1, "rating": rating,
+             "mixed": self._in_mix()}
         )
         return rating
 
     def _log_say(self, item: Item, fb: Feedback) -> None:
         self.results.append(
-            {"kind": "say", "item_id": item.id, "final": True, "correct": fb.verdict == "correct",
+            {"kind": "say", "item_id": item.id, "final": True, "correct": fb.verdict == "correct", "mixed": False,
              "pron": fb.pron.overall if fb.pron else None, "native": fb.pron.native if fb.pron else None}
         )
 
@@ -357,14 +624,20 @@ class LessonSession:
 
     # --- end ----------------------------------------------------------------------
     def _finish(self) -> Step:
-        recall = [r for r in self.results if r["kind"] == "recall"]
+        recall = [r for r in self.results if r["kind"] in RECALL_KINDS]
         items = {r["item_id"] for r in recall}
+        # "First try" is judged in the mixed round (the harder, spaced recall); items
+        # without a mixed-round result fall back to their first recall.
         first_result: dict[str, dict[str, Any]] = {}
-        for r in recall:
+        for r in [r for r in recall if r["kind"] == "mix"] + recall:
             first_result.setdefault(r["item_id"], r)
         first_try = {i for i, r in first_result.items() if r.get("first_try")}
         missed = sorted({r["item_id"] for r in recall if not r.get("correct")})
         said = [r for r in self.results if r["kind"] == "say"]
+        heard: dict[str, bool] = {}
+        for r in self.results:
+            if r["kind"] == "hear":
+                heard.setdefault(r["item_id"], bool(r.get("first_try")))
         summary = {
             "lesson_id": self.lesson.id,
             "title": self.lesson.title,
@@ -374,12 +647,20 @@ class LessonSession:
             "practise_more": [self._text(self._item(i).es) for i in missed],
             "said_correctly": sum(1 for r in said if r.get("correct")),
             "said_total": len(said),
+            "understood": sum(heard.values()),
+            "heard_total": len(heard),
         }
         if not self.finished:
             self.finished = True
             self.store.end_session(self.session_id, summary=json.dumps(summary))
             self.store.complete_lesson(self.lesson.id)
         return Step(id=self._step_counter, kind="done", summary=summary, phase_title="Done")
+
+
+def _first_letters(text: str) -> str:
+    """The first letters of a phrase, as a hint: "adiós" -> "a", "hasta luego" -> "has"."""
+    word = text.lstrip("¡¿").split(" ")[0]
+    return word[:1] if len(word) <= 4 else word[:3]
 
 
 def _retry_note(verdict: Verdict, differing: list[str]) -> str:

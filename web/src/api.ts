@@ -1,6 +1,9 @@
 // Types and calls for the Python server (langtutor/server/app.py).
 
-export type StepKind = 'listen' | 'say' | 'recall' | 'done'
+export type StepKind = 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'done'
+
+/** Steps where the learner sees English and says the Spanish. */
+export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
 
 export interface Summary {
   lesson_id: number
@@ -11,6 +14,8 @@ export interface Summary {
   practise_more: string[]
   said_correctly: number
   said_total: number
+  understood: number
+  heard_total: number
 }
 
 export interface Step {
@@ -26,6 +31,7 @@ export interface Step {
   position: number
   total: number
   phase_title: string
+  choices: string[]
   summary: Summary | null
 }
 
@@ -36,7 +42,7 @@ export interface WordScore {
 }
 
 export interface Feedback {
-  verdict: 'correct' | 'near_miss' | 'wrong' | 'unclear'
+  verdict: 'correct' | 'near_miss' | 'wrong' | 'unclear' | 'alternative'
   heard: string
   expected: string
   note: string
@@ -45,6 +51,8 @@ export interface Feedback {
   revealed: boolean
   rating: string
   pron: { overall: number; native: number | null; close: boolean | null; words: WordScore[] } | null
+  practice?: boolean // set by the app for "say it again" tries
+  heardAnswer?: boolean // set by the app after "Hear it" on a recall step
 }
 
 export interface LessonInfo {
@@ -80,8 +88,22 @@ export const api = {
   lessons: () => call<LessonInfo[]>('/api/lessons'),
   start: (lessonId: number) => call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId })),
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
+  open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string }) | null }>('/api/sessions/open'),
   next: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/next`, json({ step_id: step.id })),
   skip: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/skip`, json({ step_id: step.id })),
+  hearAnswer: (step: Step) =>
+    call<{ ok: boolean }>(`/api/sessions/${step.session_id}/hear-answer`, json({ step_id: step.id })),
+  choose: (step: Step, choice: number, latencyMs: number | null) =>
+    call<{ feedback: Feedback; step: Step }>(
+      `/api/sessions/${step.session_id}/choose`,
+      json({ step_id: step.id, choice, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
+    ),
+  practice: (step: Step, audio: Blob) => {
+    const form = new FormData()
+    form.append('item_id', step.item_id)
+    form.append('audio', audio, 'practice.webm')
+    return call<{ feedback: Feedback }>(`/api/sessions/${step.session_id}/practice`, { method: 'POST', body: form })
+  },
   answer: (step: Step, audio: Blob, latencyMs: number | null) => {
     const form = new FormData()
     form.append('step_id', String(step.id))

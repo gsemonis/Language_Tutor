@@ -49,7 +49,8 @@ CREATE TABLE IF NOT EXISTS sessions (
     lesson_id   INTEGER,
     started     TEXT NOT NULL,
     ended       TEXT,
-    summary     TEXT
+    summary     TEXT,
+    state       TEXT                    -- saved LessonSession.state() JSON, for resuming
 );
 CREATE TABLE IF NOT EXISTS settings (
     key         TEXT PRIMARY KEY,       -- e.g. learner_name
@@ -88,6 +89,13 @@ class Store:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        cols = {r[1] for r in self.db.execute("PRAGMA table_info(sessions)")}
+        if "state" not in cols:
+            self.db.execute("ALTER TABLE sessions ADD COLUMN state TEXT")
+            self.db.commit()
 
     def close(self) -> None:
         self.db.close()
@@ -154,6 +162,21 @@ class Store:
     def end_session(self, session_id: int, summary: str = "") -> None:
         self.db.execute("UPDATE sessions SET ended=?, summary=? WHERE id=?", (iso(now_utc()), summary, session_id))
         self.db.commit()
+
+    def save_session_state(self, session_id: int, state: str) -> None:
+        self.db.execute("UPDATE sessions SET state=? WHERE id=?", (state, session_id))
+        self.db.commit()
+
+    def session_state(self, session_id: int) -> str | None:
+        row = self.db.execute("SELECT state FROM sessions WHERE id=?", (session_id,)).fetchone()
+        return row[0] if row else None
+
+    def open_session_id(self) -> int | None:
+        """The most recent session that was started but not finished, if any."""
+        row = self.db.execute(
+            "SELECT id FROM sessions WHERE ended IS NULL AND state IS NOT NULL ORDER BY id DESC LIMIT 1"
+        ).fetchone()
+        return int(row[0]) if row else None
 
     def complete_lesson(self, lesson_id: int) -> None:
         self.db.execute(

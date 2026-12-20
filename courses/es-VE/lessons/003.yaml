@@ -13,9 +13,9 @@ pronunciation_focus: >
 new_items:
   - {id: "como-te-llamas", es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}
   - {id: "me-llamo", es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}
-  - {id: "soy", es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'"}
+  - {id: "soy", es: "soy...", en: "I'm...", notes: "Also used for names: 'Soy Ana.'", same_as: ["me-llamo"]}
   - {id: "mucho-gusto", es: "mucho gusto", en: "nice to meet you"}
-  - {id: "encantado-encantada", es: "encantado / encantada", en: "pleased to meet you", notes: "Men say encantado, women say encantada."}
+  - {id: "encantado-encantada", es: "encantado / encantada", en: "pleased to meet you", notes: "Men say encantado, women say encantada.", same_as: ["mucho-gusto"]}
   - {id: "igualmente", es: "igualmente", en: "likewise"}
   - {id: "este-es", es: "este es...", en: "this is... (a man)", notes: "Este es mi amigo Luis."}
   - {id: "esta-es", es: "esta es...", en: "this is... (a woman)", notes: "Esta es mi amiga Daniela."}

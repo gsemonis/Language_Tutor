@@ -38,12 +38,19 @@ def make(rng_seed=0, pron=None):
     return s, store
 
 
+def act(s, answer_for=lambda step: step.es):
+    """Do the current step: next for listen, the right meaning for hear, else speak."""
+    if s.current.kind == "listen":
+        s.advance()
+    elif s.current.kind == "hear":
+        s.choose(s.current.choices.index(s.current.en))
+    else:
+        s.answer(answer_for(s.current))
+
+
 def run_through(s, answer_for=lambda step: step.es):
     while s.current.kind != "done":
-        if s.current.kind == "listen":
-            s.advance()
-        else:
-            s.answer(answer_for(s.current))
+        act(s, answer_for)
     return s.current
 
 
@@ -54,11 +61,10 @@ def test_lesson_1_phases_in_order():
         kinds.append(s.current.kind)
         if s.current.kind == "listen":
             assert len(s.current.audio) == 3
-            s.advance()
-        else:
-            s.answer(s.current.es)
+        act(s)
     n = len(COURSE.lessons[1].new_items)
-    assert kinds == ["listen"] * n + ["say"] * n + ["recall"] * n
+    group = ["listen"] * 4 + ["say"] * 4 + ["hear"] * 4 + ["recall"] * 4
+    assert kinds == group * (n // 4) + ["mix"] * n
 
 
 def test_listen_voices_rotate():
@@ -82,7 +88,7 @@ def test_all_correct_completes_lesson_and_schedules():
 def test_wrong_twice_reveals_and_comes_back():
     s, store = make()
     while s.current.kind != "recall":
-        s.advance() if s.current.kind == "listen" else s.answer(s.current.es)
+        act(s)
     target = s.current.item_id
     fb, nxt = s.answer("pizza")
     assert fb.retry and nxt.item_id == target
@@ -90,17 +96,17 @@ def test_wrong_twice_reveals_and_comes_back():
     assert fb.revealed and fb.rating == "again" and nxt.item_id != target
     seen_again = False
     while s.current.kind != "done":
-        if s.current.item_id == target:
+        if s.current.item_id == target and s.current.kind == "recall":
             seen_again = True
-        s.answer(s.current.es)
-    assert seen_again
-    assert s.current.summary["first_try"] == s.current.summary["recalled"] - 1
+        act(s)
+    assert seen_again  # came back within its group's round, before the mixed review
+    assert COURSE.item(target).es in s.current.summary["practise_more"]
 
 
 def test_near_miss_gets_a_hint():
     s, _ = make()
     while not (s.current.kind == "say" and s.current.item_id == "buenas-tardes"):
-        s.advance() if s.current.kind == "listen" else s.answer(s.current.es)
+        act(s)
     fb, nxt = s.answer("buenos tardes")
     assert fb.verdict == "near_miss" and fb.retry and "buenas" in fb.note
 
@@ -134,5 +140,153 @@ def test_due_cards_from_earlier_lessons_join_recall():
     for c in list(store.cards()):
         store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
     s2 = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
-    recall_items = [i for k, i in s2._queue if k == "recall"]
+    recall_items = [i for k, i in s2._queue if k == "mix"]
     assert "hola" in recall_items
+
+
+def test_practice_after_answer_changes_nothing():
+    s, store = make(pron=fake_pron)
+    while s.current.kind == "listen":
+        s.advance()
+    answered = s.current.item_id
+    s.answer(s.current.es)
+    before = (s.current.id, len(s.results), store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0])
+    fb = s.practice(answered, COURSE.item(answered).es)
+    assert fb.verdict == "correct" and fb.pron is not None
+    fb = s.practice("buenas-tardes", "buenos tardes")
+    assert fb.verdict == "near_miss" and "buenas" in fb.note and not fb.retry
+    after = (s.current.id, len(s.results), store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0])
+    assert before == after
+
+
+def test_resume_after_restart_picks_up_the_same_step():
+    store = Store(":memory:")
+    s = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    while s.current.kind == "listen":
+        s.advance()
+    s.answer(s.current.es)  # one say step done
+    s.answer("pizza")  # wrong once: a retry is pending on this step
+    before = (s.current.id, s.current.item_id, s._tries)
+    assert store.open_session_id() == s.session_id
+
+    r = LessonSession.resume(s.session_id, COURSE, store, FakeSTT(), FakeVoice())
+    assert (r.current.id, r.current.item_id, r._tries) == before
+    run_through(r)
+    assert r.current.kind == "done" and store.open_session_id() is None
+    assert store.lesson_status(1) == "done"
+
+
+def test_old_database_gets_the_state_column(tmp_path):
+    import sqlite3
+
+    db = tmp_path / "old.db"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY, lesson_id INTEGER, started TEXT NOT NULL, ended TEXT, summary TEXT)")
+    con.commit()
+    con.close()
+    store = Store(db)
+    assert "state" in {r[1] for r in store.db.execute("PRAGMA table_info(sessions)")}
+
+
+def test_groups_keep_items_together_and_titles_say_which():
+    s, _ = make()
+    plan = s._queue
+    first_group = [i for k, i in plan[:16]]
+    new = [it.id for it in COURSE.lessons[1].new_items]
+    assert set(first_group) == set(new[:4])
+    assert s.current.phase_title == "Group 1 of 3 · Listen"
+    assert (s.current.position, s.current.total) == (1, 4)
+    s.advance()
+    assert (s.current.position, s.current.total) == (2, 4)
+    assert {i for k, i in plan if k == "mix"} == set(new)
+
+
+def test_both_recalls_are_rated():
+    s, store = make()
+    run_through(s)
+    phases = [r[0] for r in store.db.execute("SELECT phase FROM review_log WHERE item_id='hola' AND facet='produce'")]
+    assert sorted(phases) == ["mix", "recall"]
+
+
+def test_hear_step_hides_text_and_offers_the_meaning():
+    s, store = make()
+    while s.current.kind != "hear":
+        act(s)
+    step = s.current
+    assert len(step.choices) == 4 and step.en in step.choices and len(set(step.choices)) == 4
+    assert not set(step.choices) & {COURSE.item(i).en for i in COURSE.same_meaning(step.item_id)}
+    assert step.audio and s.voice.calls[-1][1] == "listening"
+    # Same choices, same order, after a restart.
+    r = LessonSession.resume(s.session_id, COURSE, store, FakeSTT(), FakeVoice())
+    assert r.current.choices == step.choices
+    wrong = next(i for i, c in enumerate(step.choices) if c != step.en)
+    fb, nxt = s.choose(wrong)
+    assert fb.verdict == "wrong" and fb.revealed and fb.rating == "again" and nxt.item_id != step.item_id
+    assert store.db.execute("SELECT facet FROM review_log WHERE item_id=?", (step.item_id,)).fetchone()[0] == "recognize"
+    assert ("hear", step.item_id) in s._queue  # comes back later
+
+
+def test_same_meaning_answer_is_also_right_not_a_miss():
+    s, store = make()
+    while not (s.current.kind == "recall" and s.current.item_id in ("adios", "chao")):
+        act(s)
+    target = s.current.item_id
+    other = COURSE.item("chao" if target == "adios" else "adios").es  # same group: already practised
+    fb, nxt = s.answer(other)
+    assert fb.verdict == "alternative" and fb.retry and nxt.item_id == target and "Also right" in fb.note
+    fb, nxt = s.answer(COURSE.item(target).es)
+    assert fb.verdict == "correct" and fb.rating == "hard"  # got it after the hint
+
+
+def test_same_meaning_twice_shows_the_wanted_one_without_a_miss():
+    s, _ = make()
+    while not (s.current.kind == "recall" and s.current.item_id == "chao"):
+        act(s)
+    s.answer("adiós")
+    fb, nxt = s.answer("adiós")
+    assert fb.verdict == "alternative" and fb.revealed and fb.rating == "hard" and nxt.item_id != "chao"
+
+
+def test_untaught_same_meaning_word_is_an_ordinary_miss():
+    s, _ = make()
+    while not (s.current.kind == "recall" and s.current.item_id == "hola"):
+        act(s)
+    fb, _ = s.answer("buenas")  # buenas is in the second group: not taught yet
+    assert fb.verdict == "wrong"
+
+
+def test_due_reviews_are_capped():
+    from datetime import timedelta
+    from langtutor.engine import session as session_mod
+    from langtutor.engine.store import now_utc
+
+    store = Store(":memory:")
+    for lid in (1, 2, 3, 4):
+        run_through(LessonSession(COURSE, lid, store, FakeSTT(), FakeVoice(), rng=random.Random(0)))
+    for c in list(store.cards()):
+        store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
+    s5 = LessonSession(COURSE, 5, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    new = {it.id for it in COURSE.lessons[5].new_items}
+    older = [(k, i) for k, i in s5._queue if i not in new]
+    assert len(older) == session_mod.MAX_DUE
+    assert {k for k, _ in older} == {"mix", "hear"}
+
+
+def test_chao_heard_as_italian_ciao_counts():
+    s, _ = make()
+    while not (s.current.kind == "recall" and s.current.item_id == "adios"):
+        act(s)
+    fb, _ = s.answer("Ciao.")  # how Whisper spelled it in a real lesson
+    assert fb.verdict == "alternative"
+
+
+def test_hearing_the_answer_counts_as_not_remembered():
+    s, store = make()
+    while s.current.kind != "recall":
+        act(s)
+    target = s.current.item_id
+    s.answer("pizza")
+    s.hear_answer()
+    fb, nxt = s.answer(COURSE.item(target).es)
+    assert fb.verdict == "correct" and fb.rating == "again" and "come back" in fb.note
+    assert ("recall", target) in s._queue and nxt.item_id != target

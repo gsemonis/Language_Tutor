@@ -18,7 +18,7 @@ new_items:
   - {id: "como-esta-usted", es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}
   - {id: "que-mas", es: "¿qué más?", en: "what's up? / how's it going?", notes: "Very Venezuelan. Literally 'what else?'."}
   - {id: "estoy-bien", es: "estoy bien", en: "I'm fine / I'm well", notes: "estoy = I am (how you are right now)."}
-  - {id: "muy-bien", es: "muy bien", en: "very well", notes: "muy = very."}
+  - {id: "muy-bien", es: "muy bien", en: "very well", notes: "muy = very.", same_as: ["estoy-bien"]}
   - {id: "mas-o-menos", es: "más o menos", en: "so-so"}
   - {id: "mal", es: "mal", en: "bad / not well"}
   - {id: "gracias", es: "gracias", en: "thank you"}

@@ -16,12 +16,12 @@ new_items:
   - {id: "buenos-dias", es: "buenos días", en: "good morning", notes: "Until about noon."}
   - {id: "buenas-tardes", es: "buenas tardes", en: "good afternoon", notes: "Noon until dark."}
   - {id: "buenas-noches", es: "buenas noches", en: "good evening / good night", notes: "After dark, both hello and goodbye."}
-  - {id: "buenas", es: "¡buenas!", en: "hi! (any time of day)", notes: "Very common short greeting in Venezuela."}
+  - {id: "buenas", es: "¡buenas!", en: "hi! (any time of day)", notes: "Very common short greeting in Venezuela.", same_as: ["hola"]}
   - {id: "adios", es: "adiós", en: "goodbye", notes: "Sounds a little final. For everyday use, chao is more common."}
-  - {id: "chao", es: "chao", en: "bye", notes: "The everyday Venezuelan goodbye (from Italian ciao)."}
+  - {id: "chao", es: "chao", en: "bye", notes: "The everyday Venezuelan goodbye (from Italian ciao).", same_as: ["adios"], accept: ["ciao", "chau"]}
   - {id: "hasta-luego", es: "hasta luego", en: "see you later"}
   - {id: "hasta-manana", es: "hasta mañana", en: "see you tomorrow"}
-  - {id: "nos-vemos", es: "nos vemos", en: "see you", notes: "Literally 'we see each other'."}
+  - {id: "nos-vemos", es: "nos vemos", en: "see you", notes: "Literally 'we see each other'.", same_as: ["hasta-luego"]}
   - {id: "si-yes", es: "sí", en: "yes", notes: "With an accent mark. Without one, si means 'if'."}
   - {id: "no", es: "no", en: "no"}
 

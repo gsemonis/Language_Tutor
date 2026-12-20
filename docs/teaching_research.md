@@ -48,7 +48,31 @@ are well-known findings that this search didn't re-verify.
 - **Session length:** no proven ideal number of minutes. Spaced, daily practice beats massed practice. The "10–15 minute attention span" is a myth with weak sources, though attention lapses do increase over a session and vary a lot between people. Duolingo targets at least 15 min a day. One small study found moderate users gained more than very heavy users.
   → Course: 30 minutes, logged, reviewed after 1–2 weeks of real use.
 
+## 9. Course review (added 2026-12-20)
+
+- **Alphabet first?** Spanish spelling is regular, so letter *sounds* are worth teaching early (small studies, suggestive). No good evidence found on letter *names* for adult beginners.
+- **Related words together:** mixed. More mix-ups between related words, but no clear difference in final scores (Nakata & Suzuki 2019).
+- **Heard vs. read vocabulary:** learners know fewer words by ear than in writing, and aural knowledge predicts listening better, especially for weaker listeners. Disputed: one dissertation (Iizuka 2024) found the two highly related. Correlational.
+  → Test listening with no text on screen.
+- **Level in 90 days:** Instituto Cervantes Los Angeles lists three 30-hour courses for A1 and four for A2, so about 90 hours for A1. This course is 45 hours.
+- **Vocabulary pace:** one summary of Webb & Nation puts a dedicated student at about 400 word families a year (secondhand, not checked). This course plans about 700 items in 90 days; phrases share words, so the two aren't directly comparable.
+- **Review load, our own simulation** (FSRS defaults, 90% retention, 5 new-item days in 6, learner forgets as FSRS predicts; same-day repeats not counted). Average due cards a day in days 60-90:
+
+  | New items per lesson | 1 facet | 2 facets | 4 facets |
+  |---|---|---|---|
+  | 12 | 45 | 87 | 177 |
+  | 10 | 37 | 72 | 146 |
+  | 8 | 30 | 59 | 116 |
+
+  At about 10 s a card (an assumption), the 6-minute review slot holds about 36.
+
 ## Sources
+- Nakata & Suzuki (2019), related and unrelated words: https://www.cambridge.org/core/product/F58BA8D70385603B9C42E408BFCB8A10
+- Word learning in English and Spanish spelling systems: https://pubmed.ncbi.nlm.nih.gov/27609455/
+- Letter-sound teaching with English pupils learning Spanish: https://ora.ox.ac.uk/objects/uuid:4d61924b-5951-4010-b1db-8ba5f3224fa7/files/r47429c45t
+- Vocabulary and listening among L1-Spanish learners (longitudinal): https://portalcientifico.unav.edu/documentos/66fae61b39f11b4c6fbea9df?lang=fr
+- Iizuka (2024), Does modality matter?: https://drum.lib.umd.edu/items/13e1da9b-6f9a-43fd-966a-9710bd7a6809
+- Instituto Cervantes Los Angeles, course structure: https://cervantes.org/us/los-angeles/en/learning-teaching/frequently-asked-questions-about-our-spanish-courses
 - Kim & Webb (2022), spaced practice meta-analysis: https://www.researchgate.net/publication/358406370_The_Effects_of_Spaced_Practice_on_Second_Language_Learning_A_Meta-Analysis
 - Spacing out retrieval practice, meta-analysis: https://www.researchgate.net/publication/339735899_A_meta-analytic_review_of_the_benefit_of_spacing_out_retrieval_practice_episodes_on_retention
 - Repetition, retrieval and spaced practice (Wiley encyclopedia): https://onlinelibrary.wiley.com/doi/abs/10.1002/9781405198431.wbeal20349

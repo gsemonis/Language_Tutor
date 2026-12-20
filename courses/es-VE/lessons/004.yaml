@@ -12,11 +12,11 @@ pronunciation_focus: >
 
 new_items:
   - {id: "por-favor", es: "por favor", en: "please"}
-  - {id: "muchas-gracias", es: "muchas gracias", en: "thank you very much"}
+  - {id: "muchas-gracias", es: "muchas gracias", en: "thank you very much", same_as: ["gracias"]}
   - {id: "de-nada", es: "de nada", en: "you're welcome"}
-  - {id: "con-permiso", es: "con permiso", en: "excuse me (to pass by or leave)"}
+  - {id: "con-permiso", es: "con permiso", en: "excuse me (to pass by or leave)", same_as: ["disculpa"]}
   - {id: "disculpa", es: "disculpa", en: "excuse me / sorry (informal)", notes: "To get attention or apologise. Formal: disculpe."}
-  - {id: "perdon", es: "perdón", en: "sorry / pardon"}
+  - {id: "perdon", es: "perdón", en: "sorry / pardon", same_as: ["disculpa", "lo-siento", "como-what"]}
   - {id: "lo-siento", es: "lo siento", en: "I'm sorry", notes: "A real apology, e.g. for bad news or a mistake."}
   - {id: "como-what", es: "¿cómo?", en: "pardon? / what?", notes: "Politely asks someone to repeat."}
   - {id: "no-entiendo", es: "no entiendo", en: "I don't understand"}

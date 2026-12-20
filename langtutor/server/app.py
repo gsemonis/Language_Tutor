@@ -153,9 +153,18 @@ class Tutor:
         return d
 
     def session(self, sid: int) -> LessonSession:
+        """The open session, loading it from the database if the server restarted."""
         s = self.sessions.get(sid)
         if s is None:
-            raise HTTPException(404, "No such session (the server may have restarted). Start the lesson again.")
+            s = LessonSession.resume(
+                sid, self.course, self.store, self.stt, self.speaker,
+                pron=self.pron, language=self.profile.language,
+            )
+            if s is None:
+                raise HTTPException(404, "That lesson can't be resumed. Start it again from the lesson list.")
+            self.sessions = {sid: s}
+            if not s.finished:
+                self.prewarm(s)
         return s
 
     @staticmethod
@@ -165,6 +174,18 @@ class Tutor:
 
 
 tutor: Tutor | None = None
+
+
+def _save_upload(s: LessonSession, sid: int, stem: str, audio: UploadFile) -> Path:
+    """Keep the learner's recording (for tuning checks later) as 16 kHz wav."""
+    folder = RECORDINGS / f"{s.started:%Y%m%d-%H%M}-session-{sid}"
+    folder.mkdir(parents=True, exist_ok=True)
+    n = len(list(folder.glob(f"{stem}-*.wav"))) + 1
+    raw = folder / f"{stem}-{n}.upload"
+    raw.write_bytes(audio.file.read())
+    wav = to_16k_wav(raw, raw.with_suffix(".wav"))
+    raw.unlink()
+    return wav
 
 
 @asynccontextmanager
@@ -217,6 +238,25 @@ def start(body: StartBody) -> dict[str, Any]:
         return {"step": tutor.step_json(s)}
 
 
+@app.get("/api/sessions/open")
+def open_session() -> dict[str, Any]:
+    """The unfinished lesson to pick up, if any (survives server restarts)."""
+    with tutor.lock:
+        sid = tutor.store.open_session_id()
+        if sid is None:
+            return {"step": None}
+        try:
+            s = tutor.session(sid)
+        except HTTPException:
+            return {"step": None}
+        if s.finished:
+            return {"step": None}
+        d = tutor.step_json(s)
+        d["lesson_title"] = s.lesson.title
+        d["lesson_id"] = s.lesson.id
+        return {"step": d}
+
+
 @app.get("/api/sessions/{sid}")
 def current(sid: int) -> dict[str, Any]:
     with tutor.lock:
@@ -251,15 +291,50 @@ def answer(
     with tutor.lock:
         s = tutor.session(sid)
         tutor.check_step(s, step_id)
-        folder = RECORDINGS / f"{s.started:%Y%m%d-%H%M}-session-{sid}"
-        folder.mkdir(parents=True, exist_ok=True)
-        n = len(list(folder.glob(f"step-{step_id:03d}-*.wav"))) + 1
-        raw = folder / f"step-{step_id:03d}-{n}.upload"
-        raw.write_bytes(audio.file.read())
-        wav = to_16k_wav(raw, raw.with_suffix(".wav"))
-        raw.unlink()
+        wav = _save_upload(s, sid, f"step-{step_id:03d}", audio)
         fb, _ = s.answer(wav, latency_ms=latency_ms)
         return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/hear-answer")
+def hear_answer(sid: int, body: StepBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            s.hear_answer()
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"ok": True}
+
+
+class ChooseBody(BaseModel):
+    step_id: int
+    choice: int
+    latency_ms: int | None = None
+
+
+@app.post("/api/sessions/{sid}/choose")
+def choose(sid: int, body: ChooseBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            fb, _ = s.choose(body.choice, latency_ms=body.latency_ms)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/practice")
+def practice(sid: int, item_id: str = Form(...), audio: UploadFile = File(...)) -> dict[str, Any]:
+    """An extra try at an item already answered; checked and scored, not recorded."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        if item_id not in tutor.course.items:
+            raise HTTPException(404, f"No item {item_id!r}")
+        wav = _save_upload(s, sid, f"practice-{item_id}", audio)
+        return {"feedback": s.practice(item_id, wav).to_dict()}
 
 
 @app.get("/api/audio/{key}")
