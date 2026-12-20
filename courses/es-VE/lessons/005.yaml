@@ -31,6 +31,7 @@ connected_speech:
 dialogue:
   setting: Two friends bump into each other at a bakery; the owner (C) is behind the counter.
   learner_role: B
+  speakers: {C: female}
   lines:
     - {speaker: A, es: "¡Épale, chamo! ¿Quiubo?", en: "Hey, dude! What's up?"}
     - {speaker: B, es: "¡Epa, mi pana! Todo fino. ¿Y tú?", en: "Hey, buddy! All good. And you?"}

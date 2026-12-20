@@ -293,3 +293,53 @@ button.link {
 header .link {
   white-space: nowrap;
 }
+
+/* Conversation */
+.dialogue {
+  text-align: left;
+}
+.lines {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.lines li,
+.partner {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  column-gap: 0.5rem;
+}
+.lines .en,
+.partner .en {
+  grid-column: 2;
+  color: var(--muted, #6b7280);
+  font-size: 0.95rem;
+}
+.lines li.you .es {
+  font-weight: 700;
+}
+.speaker {
+  font-weight: 700;
+  color: var(--muted, #6b7280);
+}
+.partner {
+  margin: 0.5rem 0 1rem;
+}
+.partner br {
+  display: none;
+}
+
+/* First-run name box */
+.name-form {
+  text-align: left;
+  margin-bottom: 1rem;
+}
+.name-form input {
+  flex: 1;
+  font-size: 1.1rem;
+  padding: 0.6rem;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}

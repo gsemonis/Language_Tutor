@@ -224,6 +224,27 @@ def lessons() -> list[dict[str, Any]]:
     ]
 
 
+class NameBody(BaseModel):
+    name: str
+
+
+@app.get("/api/settings")
+def settings() -> dict[str, Any]:
+    with tutor.lock:
+        return {"name": tutor.store.get_setting("learner_name") or ""}
+
+
+@app.post("/api/settings/name")
+def set_name(body: NameBody) -> dict[str, Any]:
+    """The learner's first name, for dialogues. Kept only in the local progress store."""
+    name = " ".join(body.name.split())[:40]
+    if not name:
+        raise HTTPException(400, "Type a name.")
+    with tutor.lock:
+        tutor.store.set_setting("learner_name", name)
+        return {"name": name}
+
+
 @app.post("/api/sessions")
 def start(body: StartBody) -> dict[str, Any]:
     if body.lesson_id not in tutor.course.lessons:

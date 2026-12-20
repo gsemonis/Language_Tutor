@@ -42,9 +42,9 @@ def make(rng_seed=0, pron=None, skip_intro=True):
 
 def act(s, answer_for=lambda step: step.es):
     """Do the current step: next for intro/listen, the right meaning for hear, else speak."""
-    if s.current.kind in ("intro", "listen"):
+    if s.current.kind in ("intro", "listen", "dialogue"):
         s.advance()
-    elif s.current.kind == "hear":
+    elif s.current.choices:
         s.choose(s.current.choices.index(s.current.en))
     else:
         s.answer(answer_for(s.current))
@@ -66,7 +66,10 @@ def test_lesson_1_phases_in_order():
         act(s)
     n = len(COURSE.lessons[1].new_items)
     group = ["listen"] * 4 + ["say"] * 4 + ["hear"] * 4 + ["recall"] * 4
-    assert kinds == ["intro"] + group * (n // 4) + ["mix"] * n
+    lesson = COURSE.lessons[1]
+    turns = sum(1 for ln in lesson.dialogue if ln.speaker == lesson.learner_role)
+    extra = ["speech"] * len(lesson.connected_speech) + ["dialogue"] + ["turn"] * turns
+    assert kinds == ["intro"] + group * (n // 4) + ["mix"] * n + extra
 
 
 def test_listen_voices_rotate():
@@ -269,7 +272,7 @@ def test_due_reviews_are_capped():
         store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
     s5 = LessonSession(COURSE, 5, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     new = {it.id for it in COURSE.lessons[5].new_items}
-    older = [(k, i) for k, i in s5._queue if k != "intro" and i not in new]
+    older = [(k, i) for k, i in s5._queue if k in ("mix", "hear") and i not in new]
     assert len(older) == session_mod.MAX_DUE
     assert {k for k, _ in older} == {"mix", "hear"}
 
@@ -301,3 +304,62 @@ def test_intro_shows_goals_and_sound_tip_and_done_shows_culture():
     assert len(step.audio) == len(step.examples) == 5
     done = run_through(s)
     assert "greet" in done.summary["culture_note"]
+
+
+def _to(s, kind):
+    while s.current.kind != kind:
+        act(s)
+    return s.current
+
+
+def test_natural_speed_steps():
+    s, _ = make()
+    step = _to(s, "speech")
+    assert step.task == "count_words" and step.es == "Hola, buenos días."
+    assert step.en == "3" and "3" in step.choices and len(step.choices) == 4
+    fb, nxt = s.choose(step.choices.index("3"))
+    assert fb.verdict == "correct" and fb.rating == ""
+    assert nxt.task == "repeat"
+    s2, _ = make()
+    step2 = _to(s2, "speech")
+    fb2, _ = s2.choose(next(i for i, c in enumerate(step2.choices) if c != "3"))
+    assert fb2.verdict == "wrong" and fb2.note == "It's 3 words." and not fb2.revealed
+    fb, nxt = s.answer("Buenas tardes, hasta luego.")
+    assert fb.verdict == "correct" and nxt.task == "spot"
+    assert "nos vemos" in nxt.choices and not any(c in ("sí", "hasta mañana") for c in nxt.choices if c != "nos vemos")
+
+
+def test_dialogue_then_turns_with_partner_line_and_model_last():
+    s, store = make()
+    step = _to(s, "dialogue")
+    assert len(step.lines) == len(step.audio) == 4 and [ln["you"] for ln in step.lines] == [False, True, False, True]
+    s.advance()
+    turn = s.current
+    assert turn.kind == "turn" and turn.en == "Hi! Good morning." and turn.lines[0]["es"] == "¡Buenos días!"
+    assert len(turn.audio) == 2 and s.voice.calls[-1][1] == "teacher"  # partner line, then the model
+    before = store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0]
+    s.hear_answer()
+    fb, nxt = s.answer("hola buenos días")
+    assert fb.verdict == "correct" and nxt.kind == "turn"
+    assert store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0] == before  # not rated
+    done = run_through(s)
+    assert done.summary["turns_total"] == 2 and done.summary["speech_total"] == 4
+
+
+def test_name_in_dialogue_with_and_without_a_name():
+    store = Store(":memory:")
+    s = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    step = _to(s, "turn")
+    assert step.es == "Hola, Andrés. Me llamo (your name)." and "(your name)" in step.en
+    fb, _ = s.answer("hola andrés me llamo Sam")
+    assert fb.verdict == "correct"
+    store.set_setting("learner_name", "Sam")
+    s2 = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    assert _to(s2, "turn").es == "Hola, Andrés. Me llamo Sam."
+
+
+def test_dialogue_voices_follow_speaker_gender():
+    store = Store(":memory:")
+    s = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    a, c = s._speaker_variant("A"), s._speaker_variant("C")
+    assert a % 2 == 1 and c % 2 == 0 and a != c  # Andrés a man's voice, Daniela a woman's

@@ -1,6 +1,7 @@
 // Types and calls for the Python server (langtutor/server/app.py).
 
-export type StepKind = 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'done'
+export type StepKind =
+  | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'speech' | 'dialogue' | 'turn' | 'done'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -17,6 +18,10 @@ export interface Summary {
   understood: number
   heard_total: number
   culture_note: string
+  speech_ok: number
+  speech_total: number
+  turns_ok: number
+  turns_total: number
 }
 
 export interface Step {
@@ -35,6 +40,8 @@ export interface Step {
   choices: string[]
   goals: string[]
   examples: string[]
+  task: '' | 'count_words' | 'spot' | 'repeat'
+  lines: { speaker: string; es: string; en: string; you: boolean }[]
   summary: Summary | null
 }
 
@@ -89,6 +96,8 @@ const json = (body: unknown): RequestInit => ({
 
 export const api = {
   lessons: () => call<LessonInfo[]>('/api/lessons'),
+  settings: () => call<{ name: string }>('/api/settings'),
+  setName: (name: string) => call<{ name: string }>('/api/settings/name', json({ name })),
   start: (lessonId: number) => call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId })),
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
   open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string }) | null }>('/api/sessions/open'),

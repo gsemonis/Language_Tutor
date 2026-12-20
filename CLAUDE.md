@@ -34,17 +34,16 @@ more from it? If not, it goes under "Parked".
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
-cards); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+cards); natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
 **Lesson 1 taken (2026-12-20):** 13 minutes, since the later lesson parts aren't built yet.
 
 **Next, in order:**
-1. Natural-speed listening and the scripted dialogue.
-2. Typing and reading steps, then the texting exercise.
-3. The LLM tutor: feedback, questions, role-plays, wrap-up.
-4. Write unit 2 before the learner finishes unit 1.
-5. Before each review lesson: a short report from the learner's data (times, misses, scores).
+1. Typing and reading steps, then the texting exercise.
+2. The LLM tutor: feedback, questions, role-plays, wrap-up.
+3. Write unit 2 before the learner finishes unit 1.
+4. Before each review lesson: a short report from the learner's data (times, misses, scores).
 
 **Parked:** an English course for Spanish speakers; a native phone app; starting the tutor
 automatically at login; a "practice more" round; a lesson timer.

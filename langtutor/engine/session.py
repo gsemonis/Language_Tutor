@@ -14,6 +14,11 @@ New items are taught in small groups (GROUP_SIZE), then everything is mixed:
   mix      all of today's items shuffled, plus due cards from earlier lessons
            (produce as recall, recognize as hear), at most MAX_DUE of them, most
            at risk first (FSRS-rated again: the second, harder retrieval)
+  speech   natural-speed lines in rotating voices: count the words, pick the phrase
+           heard, or say it back (not rated)
+  dialogue the lesson's conversation: heard first without text, then with it
+  turn     the learner's lines in the conversation: hear the other speaker, see the
+           English, say the Spanish (checked, not rated)
   done     summary and the lesson's culture note; lesson marked complete
 
 In recall, an answer that means nearly the same (chao for "goodbye", see `same_as` in
@@ -35,6 +40,7 @@ from __future__ import annotations
 import json
 import logging
 import random
+import re
 import time
 from datetime import datetime
 from dataclasses import asdict, dataclass, field
@@ -56,6 +62,8 @@ GROUP_SIZE = 4  # new items taught together before moving on
 RECALL_KINDS = ("recall", "mix")  # English shown, say the Spanish (produce facet)
 RATED_KINDS = (*RECALL_KINDS, "hear")  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize"}
+EXTRA_KINDS = ("speech", "dialogue", "turn")  # after the mixed round; not rated
+SPOKEN_KINDS = ("say", *RECALL_KINDS, "speech", "turn")  # steps answered by speaking
 CHOICES = 4  # meanings offered in a hear step
 MAX_DUE = 30  # due cards from earlier lessons per session (keeps the review inside the slot)
 STATE_VERSION = 2  # saved sessions from older versions aren't resumed
@@ -84,7 +92,7 @@ PronScorer = Callable[[Audio, str], "tuple[float, list[dict[str, Any]], list[lis
 @dataclass
 class Step:
     id: int
-    kind: str  # intro | listen | say | hear | recall | mix | done
+    kind: str  # intro | listen | say | hear | recall | mix | speech | dialogue | turn | done
     item_id: str = ""
     es: str = ""
     en: str = ""
@@ -97,7 +105,18 @@ class Step:
     choices: list[str] = field(default_factory=list)  # hear: meanings to pick from
     goals: list[str] = field(default_factory=list)  # intro
     examples: list[str] = field(default_factory=list)  # intro: example words, one clip each in audio
+    task: str = ""  # speech: count_words | spot | repeat
+    lines: list[dict[str, Any]] = field(default_factory=list)  # dialogue: all lines; turn: the line before
     summary: dict[str, Any] | None = None
+
+
+@dataclass
+class Target:
+    """What a spoken answer is checked against."""
+    expected: str
+    accept: tuple[str, ...]
+    audio_text: str  # what the model clip says
+    item: Item | None = None  # None for connected speech and dialogue lines
 
 
 @dataclass
@@ -120,6 +139,9 @@ PHASE_TITLES = {
     "listen": "Listen",
     "say": "Say it",
     "hear": "What does it mean?",
+    "speech": "Natural speed",
+    "dialogue": "Conversation",
+    "turn": "Your turn",
     "recall": "Remember it",
     "mix": "Mixed review",
 }
@@ -237,7 +259,12 @@ class LessonSession:
                 plan += [(kind, i) for i in order]
         mix = [("mix", i) for i in new] + due
         self.rng.shuffle(mix)
-        return [("intro", "")] + plan + mix
+        extra = [("speech", str(n)) for n in range(len(self.lesson.connected_speech))]
+        if self.lesson.dialogue:
+            extra.append(("dialogue", ""))
+            extra += [("turn", str(n)) for n, line in enumerate(self.lesson.dialogue)
+                      if line.speaker == self.lesson.learner_role]
+        return [("intro", "")] + plan + mix + extra
 
     def _item(self, item_id: str) -> Item:
         return self.course.item(item_id)
@@ -264,10 +291,12 @@ class LessonSession:
         kind, item_id = self._queue[0]
         if kind == "intro":
             return self._intro_step()
+        if kind in EXTRA_KINDS:
+            return self._extra_step(kind, item_id)
         item = self._item(item_id)
         if self._in_mix():
             # The mixed round counts as one phase across the lesson.
-            remaining = len(self._queue)
+            remaining = sum(1 for k, _ in self._queue if k not in EXTRA_KINDS)
             done = sum(1 for r in self.results if r.get("mixed") and r["final"])
         else:
             # Count within the item's group.
@@ -318,6 +347,97 @@ class LessonSession:
         )
         self._shown_at = time.monotonic()
         return step
+
+    # --- natural speed and the conversation ----------------------------------------
+    def _extra_step(self, kind: str, key: str) -> Step:
+        lesson = self.lesson
+        remaining = sum(1 for k, _ in self._queue if k == kind)
+        done = sum(1 for r in self.results if r["kind"] == kind and r["final"])
+        step = Step(id=self._step_counter, kind=kind, item_id=f"{kind}:{key}", position=done + 1,
+                    total=done + remaining, phase_title=PHASE_TITLES[kind], prompt_audio=True)
+        if kind == "speech":
+            n = int(key)
+            cs = lesson.connected_speech[n]
+            text = self._fill(cs.es)
+            step.es, step.notes, step.task = text, cs.notes, cs.task
+            step.audio = [self.voice.say(self._fill(cs.es, audio=True), role="listening",
+                                         variant=(lesson.id * 5 + n * 3) % 13 + 1)]
+            rng = random.Random(f"{self.session_id}-{step.item_id}")
+            if cs.task == "count_words":
+                count = len(_words(text))
+                low = max(1, min(count - 1, count - rng.randint(0, 2)))
+                step.choices = [str(c) for c in range(low, low + 4)]
+                step.en = str(count)
+            elif cs.task == "spot":
+                step.en = cs.target
+                said = _normal(text)
+                others = [self._fill(it.es.split(" / ")[0].replace("...", "").strip())
+                          for it in lesson.new_items]
+                others = [o for o in dict.fromkeys(others)
+                          if o and _normal(o) not in said and _normal(cs.target) not in _normal(o)]
+                rng.shuffle(others)
+                step.choices = [cs.target, *others[: CHOICES - 1]]
+                rng.shuffle(step.choices)
+        elif kind == "dialogue":
+            step.notes = lesson.dialogue_setting
+            step.lines = [{"speaker": ln.speaker, "es": self._fill(ln.es), "en": self._fill(ln.en, english=True),
+                           "you": ln.speaker == lesson.learner_role} for ln in lesson.dialogue]
+            step.audio = [self._line_audio(ln) for ln in lesson.dialogue]
+            step.prompt_audio = False  # the learner presses play
+        else:  # turn
+            n = int(key)
+            line = lesson.dialogue[n]
+            step.es, step.en, step.notes = self._fill(line.es), self._fill(line.en, english=True), lesson.dialogue_setting
+            before = lesson.dialogue[n - 1] if n > 0 and lesson.dialogue[n - 1].speaker != line.speaker else None
+            if before is not None:
+                step.lines = [{"speaker": before.speaker, "es": self._fill(before.es),
+                               "en": self._fill(before.en, english=True), "you": False}]
+                step.audio.append(self._line_audio(before))
+            step.audio.append(self._line_audio(line))  # the model answer is always last
+        self._shown_at = time.monotonic()
+        return step
+
+    def _line_audio(self, line: Any) -> Path:
+        """A dialogue line in its speaker's voice; the learner's lines use the teacher."""
+        text = self._fill(line.es, audio=True)
+        if line.speaker == self.lesson.learner_role:
+            return self.voice.say(text, role="teacher")
+        return self.voice.say(text, role="listening", variant=self._speaker_variant(line.speaker))
+
+    def _speaker_variant(self, speaker: str) -> int:
+        # The listening pool alternates women's (even) and men's (odd) voices; index 0 is
+        # the teacher, kept for the learner's lines. Speakers without a set gender alternate.
+        others = sorted({ln.speaker for ln in self.lesson.dialogue if ln.speaker != self.lesson.learner_role})
+        base = 2 * (self.lesson.id % 5 + 1)  # 2..10: a different pair each lesson
+        used: list[int] = []
+        for sp in others:
+            want = self.lesson.speakers.get(sp) or ("female" if len(used) % 2 == 0 else "male")
+            v = base + (1 if want == "male" else 0)
+            while v in used:
+                v += 2
+            used.append(v)
+            if sp == speaker:
+                return v
+        return base
+
+    def _fill(self, text: str, audio: bool = False, check: bool = False, english: bool = False) -> str:
+        """Put the learner's name into {name}. Without a name: "..." (anything) for
+        checking, nothing for audio, "(your name)" for display."""
+        if self.name:
+            return personalise(text, self.name)
+        if audio:
+            return re.sub(r",?\s*\{name\}", "", text)
+        return text.replace("{name}", "..." if check else "(your name)")
+
+    def _target(self, kind: str, key: str) -> Target:
+        if kind == "speech":
+            cs = self.lesson.connected_speech[int(key)]
+            return Target(self._fill(cs.es), (), self._fill(cs.es, audio=True))
+        if kind == "turn":
+            line = self.lesson.dialogue[int(key)]
+            return Target(self._fill(line.es, check=True), (), self._fill(line.es, audio=True))
+        item = self._item(key)
+        return Target(self._text(item.es), item.accept, self._audio_text(item), item)
 
     def _in_mix(self) -> bool:
         """True once only the mixed round is left."""
@@ -372,7 +492,7 @@ class LessonSession:
 
     def advance(self) -> Step:
         """Move past an intro or listen step."""
-        if self.current.kind not in ("intro", "listen"):
+        if self.current.kind not in ("intro", "listen", "dialogue"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
         self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
         self._queue.pop(0)
@@ -410,14 +530,14 @@ class LessonSession:
         Returns feedback and the step to show next (the same step on a retry).
         """
         step = self.current
-        if step.kind not in ("say", *RECALL_KINDS):
-            raise ValueError(f"step {step.kind!r} takes no answer")
-        item = self._item(step.item_id)
-        expected = self._text(item.es)
+        if step.kind not in SPOKEN_KINDS or (step.kind == "speech" and step.task != "repeat"):
+            raise ValueError(f"step {step.kind!r} takes no spoken answer")
+        target = self._target(step.kind, step.item_id.split(":", 1)[-1])
+        item, expected = target.item, target.expected
         if latency_ms is None:
             latency_ms = int((time.monotonic() - self._shown_at) * 1000)
 
-        heard = hear_and_check(self.stt, audio, expected, accept=item.accept, language=self.language)
+        heard = hear_and_check(self.stt, audio, expected, accept=target.accept, language=self.language)
         result = heard.result
         fb = Feedback(
             verdict=result.verdict.value,
@@ -431,7 +551,7 @@ class LessonSession:
             fb.note = fb.note or "I didn't catch that. Try again."
             return fb, step
 
-        if step.kind in RECALL_KINDS and not result.correct:
+        if step.kind in RECALL_KINDS and item is not None and not result.correct:
             other = self._same_meaning_answer(item, [heard.first_text, heard.transcript.text])
             if other is not None:
                 fb.verdict = "alternative"
@@ -455,7 +575,7 @@ class LessonSession:
 
         self._tries += 1
         if result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
-            fb.pron = self._score(audio, item)
+            fb.pron = self._score(audio, target)
 
         if result.correct and step.kind in RECALL_KINDS and self._answer_heard:
             fb.note = fb.note or "Good. You heard it first, so it will come back later."
@@ -469,8 +589,10 @@ class LessonSession:
         if result.correct:
             if step.kind in RECALL_KINDS:
                 fb.rating = self._rate(True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms, pron=fb.pron)
-            else:
+            elif step.kind == "say":
                 self._log_say(item, fb)
+            else:
+                self._log_extra(True, fb.heard)
             self._queue.pop(0)
             self.current = self._next_step()
             return fb, self.current
@@ -485,8 +607,10 @@ class LessonSession:
         if step.kind in RECALL_KINDS:
             fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms)
             self._requeue()
-        else:
+        elif step.kind == "say":
             self._log_say(item, fb)
+        else:
+            self._log_extra(False, fb.heard)
         self._queue.pop(0)
         self.current = self._next_step()
         return fb, self.current
@@ -495,7 +619,7 @@ class LessonSession:
         """Answer a hear step by picking one of its meanings. One try: a second guess
         out of four says little. A wrong pick shows the answer and comes back later."""
         step = self.current
-        if step.kind != "hear":
+        if not step.choices:
             raise ValueError(f"step {step.kind!r} isn't a choice")
         if not 0 <= choice < len(step.choices):
             raise ValueError("no such choice")
@@ -510,9 +634,15 @@ class LessonSession:
             expected=step.es,
             revealed=not correct,
         )
-        fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
-        if not correct:
-            self._requeue()
+        if step.kind == "hear":
+            fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
+            if not correct:
+                self._requeue()
+        else:  # natural-speed line: the card shows the sentence afterwards either way
+            fb.revealed = False
+            if not correct:
+                fb.note = f"It's {step.en} words." if step.task == "count_words" else f"The phrase was “{step.en}”."
+            self._log_extra(correct, picked)
         self._queue.pop(0)
         self.current = self._next_step()
         self._save()
@@ -521,7 +651,7 @@ class LessonSession:
     def hear_answer(self) -> None:
         """The learner asked to hear the answer during a recall step (after a try).
         They still say it, but it counts as not remembered and comes back later."""
-        if self.current.kind not in RECALL_KINDS:
+        if self.current.kind not in (*RECALL_KINDS, "turn"):
             raise ValueError(f"step {self.current.kind!r} has no answer to hear")
         self._answer_heard = True
         self._save()
@@ -529,9 +659,10 @@ class LessonSession:
     def practice(self, item_id: str, audio: Audio) -> Feedback:
         """Check and score an extra try at an item already answered ("say it again").
         Changes nothing: no tries, ratings or schedule."""
-        item = self._item(item_id)
-        expected = self._text(item.es)
-        heard = hear_and_check(self.stt, audio, expected, accept=item.accept, language=self.language)
+        kind, _, key = item_id.rpartition(":")
+        target = self._target(kind, key)
+        expected = target.expected
+        heard = hear_and_check(self.stt, audio, expected, accept=target.accept, language=self.language)
         result = heard.result
         fb = Feedback(
             verdict=result.verdict.value,
@@ -543,7 +674,7 @@ class LessonSession:
         if result.verdict is Verdict.UNCLEAR:
             fb.note = fb.note or "I didn't catch that. Try again."
         elif result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
-            fb.pron = self._score(audio, item)
+            fb.pron = self._score(audio, target)
         if result.verdict is Verdict.NEAR_MISS and not fb.note:
             fb.note = _retry_note(result.verdict, result.differing).replace(" Try again.", "")
         return fb
@@ -570,7 +701,9 @@ class LessonSession:
         n = self._relearns.get(item_id, 0)
         if n < MAX_RELEARN:
             self._relearns[item_id] = n + 1
-            self._queue.insert(min(len(self._queue), 1 + RELEARN_GAP), (self.current.kind, item_id))
+            # Not past the start of the conversation part: missed cards stay in their round.
+            limit = next((n for n, (k, _) in enumerate(self._queue) if k in EXTRA_KINDS), len(self._queue))
+            self._queue.insert(min(limit, 1 + RELEARN_GAP), (self.current.kind, item_id))
 
     def _rate(
         self,
@@ -612,6 +745,11 @@ class LessonSession:
         )
         return rating
 
+    def _log_extra(self, correct: bool, response: str) -> None:
+        step = self.current
+        self.results.append({"kind": step.kind, "item_id": step.item_id, "final": True, "correct": correct,
+                             "first_try": correct and self._tries <= 1, "mixed": False, "response": response})
+
     def _log_say(self, item: Item, fb: Feedback) -> None:
         self.results.append(
             {"kind": "say", "item_id": item.id, "final": True, "correct": fb.verdict == "correct", "mixed": False,
@@ -619,15 +757,15 @@ class LessonSession:
         )
 
     # --- pronunciation ------------------------------------------------------------
-    def _score(self, audio: Audio, item: Item) -> PronScore | None:
-        if self.pron is None:
-            return None
-        text = self._text(item.es)
+    def _score(self, audio: Audio, target: Target) -> PronScore | None:
+        if self.pron is None or "…" in target.expected or "..." in target.expected:
+            return None  # placeholders ("me llamo ...") can't be scored word by word
+        text = target.expected
         try:
             got = self.pron(audio, text)
             if got is None:
                 return None
-            native = self._native_score(item)
+            native = self._native_score(target)
         except Exception as e:  # scoring is a bonus; never break the lesson over it
             log.warning("pronunciation scoring failed for %r: %s", text, e)
             return None
@@ -635,12 +773,13 @@ class LessonSession:
         close = pron_close_to_native(overall, native[0], sounds, native[1]) if native else None
         return PronScore(overall, native[0] if native else None, close, words)
 
-    def _native_score(self, item: Item) -> tuple[float, list[list[float]]] | None:
-        if item.id not in self._native:
-            clip = self.voice.say(self._audio_text(item), role="teacher")
-            got = self.pron(clip, self._text(item.es)) if self.pron else None
-            self._native[item.id] = (got[0], got[2]) if got else None
-        return self._native[item.id]
+    def _native_score(self, target: Target) -> tuple[float, list[list[float]]] | None:
+        key = target.expected
+        if key not in self._native:
+            clip = self.voice.say(target.audio_text, role="teacher")
+            got = self.pron(clip, target.expected) if self.pron else None
+            self._native[key] = (got[0], got[2]) if got else None
+        return self._native[key]
 
     # --- end ----------------------------------------------------------------------
     def _finish(self) -> Step:
@@ -670,12 +809,24 @@ class LessonSession:
             "understood": sum(heard.values()),
             "heard_total": len(heard),
             "culture_note": self.lesson.culture_note,
+            "speech_ok": sum(1 for r in self.results if r["kind"] == "speech" and r.get("first_try")),
+            "speech_total": sum(1 for r in self.results if r["kind"] == "speech"),
+            "turns_ok": sum(1 for r in self.results if r["kind"] == "turn" and r.get("first_try")),
+            "turns_total": sum(1 for r in self.results if r["kind"] == "turn"),
         }
         if not self.finished:
             self.finished = True
             self.store.end_session(self.session_id, summary=json.dumps(summary))
             self.store.complete_lesson(self.lesson.id)
         return Step(id=self._step_counter, kind="done", summary=summary, phase_title="Done")
+
+
+def _words(text: str) -> list[str]:
+    return re.findall(r"[^\W\d_]+", text)
+
+
+def _normal(text: str) -> str:
+    return " ".join(w.lower() for w in _words(text))
 
 
 def _first_letters(text: str) -> str:

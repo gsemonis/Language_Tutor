@@ -34,6 +34,7 @@ connected_speech:
 dialogue:
   setting: At a friend's party, Andrés (A) introduces himself and his friend Daniela (C). ({name} = the learner's name.)
   learner_role: B
+  speakers: {A: male, C: female}
   lines:
     - {speaker: A, es: "¡Hola! Me llamo Andrés. ¿Cómo te llamas?", en: "Hi! My name is Andrés. What's your name?"}
     - {speaker: B, es: "Hola, Andrés. Me llamo {name}.", en: "Hi, Andrés. My name is {name}."}

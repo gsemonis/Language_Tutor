@@ -53,6 +53,7 @@ class Lesson:
     connected_speech: list[ConnectedSpeech]
     dialogue_setting: str = ""
     learner_role: str = ""
+    speakers: dict[str, str] = field(default_factory=dict)  # speaker -> "male" | "female" (voice choice)
     dialogue: list[DialogueLine] = field(default_factory=list)
     review: bool = False
     review_lessons: list[int] = field(default_factory=list)
@@ -117,6 +118,7 @@ def load_lesson(path: Path) -> Lesson:
         ],
         dialogue_setting=dlg.get("setting", ""),
         learner_role=dlg.get("learner_role", ""),
+        speakers={str(k): str(v) for k, v in (dlg.get("speakers") or {}).items()},
         dialogue=[DialogueLine(x["speaker"], x["es"], x.get("en", "")) for x in dlg.get("lines") or []],
         review=bool(d.get("review", False)),
         review_lessons=list(d.get("review_items") or []),
