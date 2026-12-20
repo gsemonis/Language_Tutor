@@ -10,6 +10,7 @@ pronunciation_focus: >
   Spanish has five vowels: a, e, i, o, u. They are always short and pure and
   never glide like English "oh-oo" or "ay-ee". The letter h is always silent:
   hola sounds like "OH-lah", hasta like "AHS-tah".
+sound_examples: ["hola", "hasta luego", "buenos días", "adiós", "nos vemos"]
 
 new_items:
   - {id: "hola", es: "hola", en: "hello / hi", notes: "The h is silent."}

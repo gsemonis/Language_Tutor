@@ -32,15 +32,17 @@ def fake_pron(audio, text):
     return (80.0, [{"word": w, "accuracy": 80.0, "error": "None"} for w in text.split()], [[80.0]])
 
 
-def make(rng_seed=0, pron=None):
+def make(rng_seed=0, pron=None, skip_intro=True):
     store = Store(":memory:")
     s = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(rng_seed))
+    if skip_intro:
+        s.advance()
     return s, store
 
 
 def act(s, answer_for=lambda step: step.es):
-    """Do the current step: next for listen, the right meaning for hear, else speak."""
-    if s.current.kind == "listen":
+    """Do the current step: next for intro/listen, the right meaning for hear, else speak."""
+    if s.current.kind in ("intro", "listen"):
         s.advance()
     elif s.current.kind == "hear":
         s.choose(s.current.choices.index(s.current.en))
@@ -55,7 +57,7 @@ def run_through(s, answer_for=lambda step: step.es):
 
 
 def test_lesson_1_phases_in_order():
-    s, _ = make()
+    s, _ = make(skip_intro=False)
     kinds = []
     while s.current.kind != "done":
         kinds.append(s.current.kind)
@@ -64,14 +66,14 @@ def test_lesson_1_phases_in_order():
         act(s)
     n = len(COURSE.lessons[1].new_items)
     group = ["listen"] * 4 + ["say"] * 4 + ["hear"] * 4 + ["recall"] * 4
-    assert kinds == group * (n // 4) + ["mix"] * n
+    assert kinds == ["intro"] + group * (n // 4) + ["mix"] * n
 
 
 def test_listen_voices_rotate():
     s, _ = make()
-    first = [v for _, _, v in s.voice.calls[:3]]
+    first = [v for _, _, v in s.voice.calls[-3:]]
     s.advance()
-    second = [v for _, _, v in s.voice.calls[3:6]]
+    second = [v for _, _, v in s.voice.calls[-3:]]
     assert first[0] == second[0] == 0  # teacher voice first every time
     assert set(first[1:]).isdisjoint(second[1:])
 
@@ -162,7 +164,7 @@ def test_practice_after_answer_changes_nothing():
 def test_resume_after_restart_picks_up_the_same_step():
     store = Store(":memory:")
     s = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
-    while s.current.kind == "listen":
+    while s.current.kind in ("intro", "listen"):
         s.advance()
     s.answer(s.current.es)  # one say step done
     s.answer("pizza")  # wrong once: a retry is pending on this step
@@ -267,7 +269,7 @@ def test_due_reviews_are_capped():
         store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
     s5 = LessonSession(COURSE, 5, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     new = {it.id for it in COURSE.lessons[5].new_items}
-    older = [(k, i) for k, i in s5._queue if i not in new]
+    older = [(k, i) for k, i in s5._queue if k != "intro" and i not in new]
     assert len(older) == session_mod.MAX_DUE
     assert {k for k, _ in older} == {"mix", "hear"}
 
@@ -290,3 +292,12 @@ def test_hearing_the_answer_counts_as_not_remembered():
     fb, nxt = s.answer(COURSE.item(target).es)
     assert fb.verdict == "correct" and fb.rating == "again" and "come back" in fb.note
     assert ("recall", target) in s._queue and nxt.item_id != target
+
+
+def test_intro_shows_goals_and_sound_tip_and_done_shows_culture():
+    s, _ = make(skip_intro=False)
+    step = s.current
+    assert step.kind == "intro" and step.goals and "vowels" in step.notes
+    assert len(step.audio) == len(step.examples) == 5
+    done = run_through(s)
+    assert "greet" in done.summary["culture_note"]

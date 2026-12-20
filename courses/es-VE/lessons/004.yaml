@@ -9,6 +9,7 @@ pronunciation_focus: >
   c before e or i, and z, sound like s in Latin America: despacio =
   "des-PA-sio", gracias = "GRA-sias". Spain uses a "th" sound here; Venezuela
   and Mexico don't.
+sound_examples: ["despacio", "gracias", "dice"]
 
 new_items:
   - {id: "por-favor", es: "por favor", en: "please"}

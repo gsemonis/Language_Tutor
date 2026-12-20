@@ -5,6 +5,7 @@ The session hands the UI one step at a time; the UI shows it and sends back eith
 
 New items are taught in small groups (GROUP_SIZE), then everything is mixed:
 
+  intro    title, goals and the lesson's sound tip with example words to hear
   for each group of ~4 new items:
     listen   each item played in three rotating voices, with text and meaning
     say      hear the teacher, repeat; checked and pronunciation-scored (not rated)
@@ -13,7 +14,7 @@ New items are taught in small groups (GROUP_SIZE), then everything is mixed:
   mix      all of today's items shuffled, plus due cards from earlier lessons
            (produce as recall, recognize as hear), at most MAX_DUE of them, most
            at risk first (FSRS-rated again: the second, harder retrieval)
-  done     summary; lesson marked complete
+  done     summary and the lesson's culture note; lesson marked complete
 
 In recall, an answer that means nearly the same (chao for "goodbye", see `same_as` in
 the lesson files) is "also right": not a miss, and the learner is asked for the other one.
@@ -83,7 +84,7 @@ PronScorer = Callable[[Audio, str], "tuple[float, list[dict[str, Any]], list[lis
 @dataclass
 class Step:
     id: int
-    kind: str  # listen | say | hear | recall | mix | done
+    kind: str  # intro | listen | say | hear | recall | mix | done
     item_id: str = ""
     es: str = ""
     en: str = ""
@@ -94,6 +95,8 @@ class Step:
     total: int = 0
     phase_title: str = ""
     choices: list[str] = field(default_factory=list)  # hear: meanings to pick from
+    goals: list[str] = field(default_factory=list)  # intro
+    examples: list[str] = field(default_factory=list)  # intro: example words, one clip each in audio
     summary: dict[str, Any] | None = None
 
 
@@ -234,7 +237,7 @@ class LessonSession:
                 plan += [(kind, i) for i in order]
         mix = [("mix", i) for i in new] + due
         self.rng.shuffle(mix)
-        return plan + mix
+        return [("intro", "")] + plan + mix
 
     def _item(self, item_id: str) -> Item:
         return self.course.item(item_id)
@@ -259,6 +262,8 @@ class LessonSession:
         if not self._queue:
             return self._finish()
         kind, item_id = self._queue[0]
+        if kind == "intro":
+            return self._intro_step()
         item = self._item(item_id)
         if self._in_mix():
             # The mixed round counts as one phase across the lesson.
@@ -294,6 +299,22 @@ class LessonSession:
             total=done + remaining,
             phase_title=self._phase_title(kind, item),
             choices=choices,
+        )
+        self._shown_at = time.monotonic()
+        return step
+
+    def _intro_step(self) -> Step:
+        lesson = self.lesson
+        step = Step(
+            id=self._step_counter,
+            kind="intro",
+            en=lesson.title,
+            notes=lesson.pronunciation_focus,
+            goals=list(lesson.goals),
+            examples=list(lesson.sound_examples),
+            audio=[self.voice.say(w, role="teacher") for w in lesson.sound_examples],
+            prompt_audio=False,
+            phase_title=f"Lesson {lesson.id}",
         )
         self._shown_at = time.monotonic()
         return step
@@ -350,10 +371,10 @@ class LessonSession:
         return out
 
     def advance(self) -> Step:
-        """Move past a listen step."""
-        if self.current.kind != "listen":
+        """Move past an intro or listen step."""
+        if self.current.kind not in ("intro", "listen"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
-        self.results.append({"kind": "listen", "item_id": self.current.item_id, "final": True, "mixed": False})
+        self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
         self._queue.pop(0)
         self.current = self._next_step()
         self._save()
@@ -487,7 +508,6 @@ class LessonSession:
             verdict="correct" if correct else "wrong",
             heard="",  # the pick is logged; the card shows the Spanish and its meaning
             expected=step.es,
-            note=f"“{step.es}” means “{step.en}”.",
             revealed=not correct,
         )
         fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
@@ -649,6 +669,7 @@ class LessonSession:
             "said_total": len(said),
             "understood": sum(heard.values()),
             "heard_total": len(heard),
+            "culture_note": self.lesson.culture_note,
         }
         if not self.finished:
             self.finished = True

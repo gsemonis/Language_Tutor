@@ -56,6 +56,9 @@ class Lesson:
     dialogue: list[DialogueLine] = field(default_factory=list)
     review: bool = False
     review_lessons: list[int] = field(default_factory=list)
+    pronunciation_focus: str = ""  # the lesson's sound tip, shown at the start
+    sound_examples: list[str] = field(default_factory=list)  # words to hear with the tip
+    culture_note: str = ""  # shown at the end
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -117,6 +120,9 @@ def load_lesson(path: Path) -> Lesson:
         dialogue=[DialogueLine(x["speaker"], x["es"], x.get("en", "")) for x in dlg.get("lines") or []],
         review=bool(d.get("review", False)),
         review_lessons=list(d.get("review_items") or []),
+        pronunciation_focus=" ".join(str(d.get("pronunciation_focus", "")).split()),
+        sound_examples=[str(x) for x in d.get("sound_examples") or []],
+        culture_note=" ".join(str(d.get("culture_note", "")).split()),
         raw=d,
     )
 

@@ -23,8 +23,9 @@ more from it? If not, it goes under "Parked".
 
 - **Push back.** If an idea looks wrong or there's a better way, say so plainly, with the
   reason. Don't agree just to be agreeable.
-- **Check the research** on teaching questions before recommending, and say how strong the
-  evidence is. Notes: docs/teaching_research.md.
+- **Research first, then the learner's data.** On teaching questions, go with what the
+  research suggests (say how strong the evidence is; notes: docs/teaching_research.md).
+  At each review lesson, look at how the learner actually did and adjust from that.
 - **Side tracks are fine, but name them.** Say when a request is one, finish or park it,
   then say what the next step on the main path is.
 - One topic at a time; discuss design before building.
@@ -33,17 +34,17 @@ more from it? If not, it goes under "Parked".
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
-cards); "also right" for same-meaning answers; pronunciation scores; review schedule;
+cards); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
 **Lesson 1 taken (2026-12-20):** 13 minutes, since the later lesson parts aren't built yet.
 
 **Next, in order:**
-1. Show each lesson's pronunciation and culture notes (written, but not displayed yet).
+1. Natural-speed listening and the scripted dialogue.
 2. Typing and reading steps, then the texting exercise.
-3. Natural-speed listening and the scripted dialogue.
-4. The LLM tutor: feedback, questions, role-plays, wrap-up.
-5. Write unit 2 before the learner finishes unit 1.
+3. The LLM tutor: feedback, questions, role-plays, wrap-up.
+4. Write unit 2 before the learner finishes unit 1.
+5. Before each review lesson: a short report from the learner's data (times, misses, scores).
 
 **Parked:** an English course for Spanish speakers; a native phone app; starting the tutor
 automatically at login; a "practice more" round; a lesson timer.

@@ -12,6 +12,7 @@ pronunciation_focus: >
   are stressed on the second-to-last syllable (BIEN is one syllable;
   GRA-cias; CHÉ-ve-re has an accent because it breaks the rule).
   The single r in gracias is a quick tap, like the tt in American "butter".
+sound_examples: ["estás", "más", "gracias", "chévere", "bien"]
 
 new_items:
   - {id: "como-estas", es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}

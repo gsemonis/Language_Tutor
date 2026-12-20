@@ -1,6 +1,6 @@
 // Types and calls for the Python server (langtutor/server/app.py).
 
-export type StepKind = 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'done'
+export type StepKind = 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'done'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -16,6 +16,7 @@ export interface Summary {
   said_total: number
   understood: number
   heard_total: number
+  culture_note: string
 }
 
 export interface Step {
@@ -32,6 +33,8 @@ export interface Step {
   total: number
   phase_title: string
   choices: string[]
+  goals: string[]
+  examples: string[]
   summary: Summary | null
 }
 

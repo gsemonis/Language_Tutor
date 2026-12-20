@@ -270,3 +270,26 @@ button.link {
 .choice .muted {
   margin-right: 0.5rem;
 }
+
+/* Lesson start: goals and sound of the day */
+.intro {
+  text-align: left;
+}
+.goals-list {
+  margin: 0.25rem 0 1rem;
+  padding-left: 1.2rem;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.culture {
+  text-align: left;
+  margin: 1rem 0;
+}
+
+header .link {
+  white-space: nowrap;
+}

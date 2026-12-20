@@ -9,6 +9,7 @@ goals:
 pronunciation_focus: >
   ll sounds like English y in Latin America: llamo = "YAH-mo". In Venezuela,
   ll and y sound the same. Keep the a in "llamo" short and open, like "ah".
+sound_examples: ["me llamo", "ella", "yo"]
 
 new_items:
   - {id: "como-te-llamas", es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}

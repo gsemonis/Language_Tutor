@@ -8,6 +8,7 @@ goals:
 pronunciation_focus: >
   ñ is like the ny in "canyon": señor = "se-NYOR", señora = "se-NYO-ra".
   ch is like English ch in "church": chamo, chama, chévere.
+sound_examples: ["señor", "señora", "chamo", "chévere"]
 
 new_items:
   - {id: "chamo-chama", es: "chamo / chama", en: "dude, guy / girl (friendly)", tier: culture, notes: "Very Venezuelan; for friends or young people. 'Epa, chamo.'"}

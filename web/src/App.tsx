@@ -52,8 +52,8 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
       {(props.error || loadError) && <p className="error">{props.error || loadError}</p>}
       {resume && (
         <button className="primary big" onClick={() => props.onResume(resume.session_id)}>
-          Continue lesson {resume.lesson_id}, {resume.lesson_title}: {resume.phase_title}, {resume.position} of{' '}
-          {resume.total}
+          Continue lesson {resume.lesson_id}, {resume.lesson_title}
+          {resume.kind !== 'intro' && `: ${resume.phase_title}, ${resume.position} of ${resume.total}`}
         </button>
       )}
       <ol className="lessons">
@@ -139,7 +139,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       const { step: next } = await api.skip(step)
       setFeedback({
         verdict: 'wrong', heard: '', expected: step.es,
-        note: step.kind === 'hear' ? `“${step.es}” means “${step.en}”.` : '', differing: [], retry: false,
+        note: '', differing: [], retry: false,
         revealed: true, rating: 'again', pron: null,
       })
       setPending(next)
@@ -224,7 +224,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
-        else if (step.kind === 'listen' && !busy) advance()
+        else if ((step.kind === 'listen' || step.kind === 'intro') && !busy) advance()
       } else if (e.code === 'KeyR') {
         if (canHear) hearAnswer()
         else replay()
@@ -271,9 +271,61 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
         </ul>
+        {s.culture_note && (
+          <section className="card culture">
+            <p className="instruction">Venezuela note</p>
+            <p>{s.culture_note}</p>
+          </section>
+        )}
         <button className="primary big" onClick={onExit}>
           Back to lessons
         </button>
+      </main>
+    )
+  }
+
+  if (step.kind === 'intro') {
+    return (
+      <main className="lesson">
+        <header>
+          <button className="link" onClick={onExit}>
+            ← Lessons
+          </button>
+          <span className="phase">{step.phase_title}</span>
+        </header>
+        <section className="card intro">
+          <h1>{step.en}</h1>
+          {step.goals.length > 0 && (
+            <>
+              <p className="instruction">Today you'll learn to:</p>
+              <ul className="goals-list">
+                {step.goals.map((g) => (
+                  <li key={g}>{g}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {step.notes && (
+            <>
+              <p className="instruction">Sound of the day</p>
+              <p>{step.notes}</p>
+              <div className="examples">
+                {step.examples.map((w, i) => (
+                  <button key={w} onClick={() => step.audio[i] && play(step.audio[i])}>
+                    🔊 <span className="es">{w}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
+        {error && <p className="error">{error}</p>}
+        <div className="controls">
+          <button className="primary big" disabled={busy} onClick={advance}>
+            Start
+          </button>
+        </div>
+        <p className="keys muted">Keys: Enter to start</p>
       </main>
     )
   }
