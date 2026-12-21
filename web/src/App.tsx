@@ -119,6 +119,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [showText, setShowText] = useState(false) // dialogue: text hidden on the first listen
+  const [typed, setTyped] = useState('') // type step: the answer box
+  const typeBox = useRef<HTMLInputElement>(null)
   const recorder = useRef(new Recorder())
   const promptEnd = useRef(0)
   const playToken = useRef(0)
@@ -149,7 +151,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const replay = useCallback(() => {
     const token = ++playToken.current
     if (step.kind === 'listen' || step.kind === 'dialogue') playAll(step.audio, () => playToken.current !== token)
-    else if (isRecall(step.kind) && !pending && !feedback?.heardAnswer) return // the answer: only via "Hear it"
+    else if ((isRecall(step.kind) || step.kind === 'type' || step.kind === 'read') && !pending && !feedback?.heardAnswer)
+      return // the answer: only via "Hear it", or after answering
     else if (step.kind === 'turn' && !pending && !feedback?.heardAnswer) {
       const p = partnerAudio(step) // before answering, replay only the other speaker
       if (p) play(p)
@@ -176,7 +179,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       setFeedback({
         verdict: 'wrong', heard: '', expected: step.es,
         note: '', differing: [], retry: false,
-        revealed: true, rating: ['hear', 'recall', 'mix'].includes(step.kind) ? 'again' : '', pron: null,
+        revealed: true, rating: ['hear', 'read', 'recall', 'mix', 'type'].includes(step.kind) ? 'again' : '', pron: null,
       })
       setPending(next)
       if (modelAudio(step)) play(modelAudio(step))
@@ -198,9 +201,36 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     const latency = Math.max(0, performance.now() - promptEnd.current)
     run(async () => {
       const r = await api.choose(step, i, latency)
-      setFeedback(r.feedback)
+      setFeedback({ ...r.feedback, canUndo: r.can_undo })
       setPending(r.step)
       if (step.audio[0]) play(step.audio[0])
+    })
+  }
+
+  // "Oops, wrong button": take back a wrong pick and choose again.
+  const undo = () => {
+    if (!pending || !feedback?.canUndo || busy) return
+    run(async () => {
+      const { step: again } = await api.undo(pending)
+      setFeedback(null)
+      setPending(null)
+      setStep(again)
+    })
+  }
+
+  const submitTyped = () => {
+    if (step.kind !== 'type' || pending || busy) return
+    const latency = Math.max(0, performance.now() - promptEnd.current)
+    run(async () => {
+      const r = await api.type(step, typed, latency)
+      setFeedback(r.feedback)
+      if (r.feedback.retry) {
+        promptEnd.current = performance.now()
+        requestAnimationFrame(() => typeBox.current?.select())
+        return
+      }
+      setPending(r.step)
+      if (modelAudio(step)) play(modelAudio(step))
     })
   }
 
@@ -210,7 +240,12 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     setStep(pending)
     setPending(null)
     setShowText(false)
+    setTyped('')
   }
+
+  useEffect(() => {
+    if (step.kind === 'type') typeBox.current?.focus()
+  }, [step])
 
   // --- recording -------------------------------------------------------------------
   const speakable =
@@ -259,12 +294,15 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (e.repeat) return
+      if (e.target instanceof HTMLInputElement && !e.target.disabled) return // typing an answer
       if (e.code === 'Space') {
         e.preventDefault()
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
         else if (['listen', 'intro', 'dialogue'].includes(step.kind) && !busy) advance()
+      } else if (e.code === 'KeyU') {
+        undo()
       } else if (e.code === 'KeyR') {
         if (canHear) hearAnswer()
         else replay()
@@ -317,6 +355,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {s.turns_total > 0 && (
             <li>
               Your lines in the conversation, first try: {s.turns_ok} of {s.turns_total}
+            </li>
+          )}
+          {!!s.typed_total && (
+            <li>
+              Typed right on the first try: {s.typed_ok} of {s.typed_total}
+            </li>
+          )}
+          {!!s.read_total && (
+            <li>
+              Read and understood on the first try: {s.read_ok} of {s.read_total}
             </li>
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
@@ -380,7 +428,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     )
   }
 
-  const hideSpanish = isRecall(step.kind) && !feedback?.revealed && !pending
+  const hideSpanish = (isRecall(step.kind) || step.kind === 'type') && !feedback?.revealed && !pending
   return (
     <main className="lesson">
       <header>
@@ -435,6 +483,46 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           <h2 className="en big">{step.en}</h2>
           {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
         </section>
+      ) : step.kind === 'type' ? (
+        <section className="card">
+          <p className="instruction">Type it in Spanish, the way you'd text it:</p>
+          <h2 className="en big">{step.en}</h2>
+          {!hideSpanish && <p className="es">{step.es}</p>}
+          <form
+            className="type-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submitTyped()
+            }}
+          >
+            <input
+              ref={typeBox}
+              className="es"
+              lang="es"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              disabled={!!pending || busy}
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              enterKeyHint="done"
+              aria-label="Your answer in Spanish"
+            />
+            {!pending && (
+              <button className="primary" disabled={busy || !typed.trim()}>
+                Check
+              </button>
+            )}
+          </form>
+          {!pending && <p className="muted">Accents are optional: you'll see where they go.</p>}
+        </section>
+      ) : step.kind === 'read' ? (
+        <section className="card">
+          <p className="instruction">What does this mean?</p>
+          <h2 className="es big">{step.es}</h2>
+          {pending && <p className="en">{step.en}</p>}
+        </section>
       ) : step.kind === 'hear' ? (
         <section className="card">
           <p className="instruction">What does this mean?</p>
@@ -461,7 +549,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       </section>
       )}
 
-      {feedback && <FeedbackPanel fb={feedback} />}
+      {feedback && <FeedbackPanel fb={feedback} typed={step.kind === 'type'} />}
       {error && <p className="error">{error}</p>}
 
       <div className="controls">
@@ -496,12 +584,26 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
               ))}
             </div>
             <div className="row">
-              <button onClick={replay}>Play again</button>
+              {step.kind !== 'read' && <button onClick={replay}>Play again</button>}
               <button disabled={busy} onClick={giveUp}>
                 I don't know
               </button>
             </div>
           </>
+        )}
+
+        {step.kind === 'type' && !pending && (
+          <div className="row">
+            <button disabled={busy} onClick={giveUp}>
+              I don't know
+            </button>
+          </div>
+        )}
+
+        {pending && feedback?.canUndo && (
+          <button className="link oops" disabled={busy} onClick={undo}>
+            Oops, wrong button: let me choose again
+          </button>
         )}
 
         {pending && speakable && (
@@ -551,12 +653,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       <p className="keys muted">
         {pending && speakable
           ? 'Keys: Enter to continue · hold Space to say it again · R to replay'
+          : pending && feedback?.canUndo
+          ? 'Keys: Enter to continue · U for wrong button · R to replay'
           : pending
           ? 'Keys: Enter to continue · R to replay'
+          : step.kind === 'type'
+          ? 'Keys: Enter to check'
           : step.kind === 'listen' || step.kind === 'dialogue'
             ? 'Keys: Enter for next · R to replay'
             : step.choices.length
-            ? 'Keys: 1-4 to choose · R to replay'
+            ? step.kind === 'read' ? 'Keys: 1-4 to choose' : 'Keys: 1-4 to choose · R to replay'
             : 'Keys: hold Space to speak · R to replay'}
       </p>
     </main>
@@ -598,7 +704,7 @@ const VERDICT_TEXT: Record<Feedback['verdict'], string> = {
   alternative: 'Also right!',
 }
 
-function FeedbackPanel({ fb }: { fb: Feedback }) {
+function FeedbackPanel({ fb, typed = false }: { fb: Feedback; typed?: boolean }) {
   const ok = fb.verdict === 'correct' || fb.verdict === 'alternative'
   return (
     <section className={`feedback ${fb.verdict}`}>
@@ -607,7 +713,7 @@ function FeedbackPanel({ fb }: { fb: Feedback }) {
       {fb.revealed && <p className="es big">{fb.expected}</p>}
       {fb.heard && (
         <p>
-          I heard: <span className="es">“{fb.heard}”</span>
+          {typed ? 'You typed' : 'I heard'}: <span className="es">“{fb.heard}”</span>
         </p>
       )}
       {fb.note && <p>{fb.note}</p>}

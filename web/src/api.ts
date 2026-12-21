@@ -1,7 +1,8 @@
 // Types and calls for the Python server (langtutor/server/app.py).
 
 export type StepKind =
-  | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'speech' | 'dialogue' | 'turn' | 'done'
+  | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
+  | 'done'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -22,6 +23,11 @@ export interface Summary {
   speech_total: number
   turns_ok: number
   turns_total: number
+  typed_ok?: number
+  typed_total?: number
+  read_ok?: number
+  read_total?: number
+  undos?: number
 }
 
 export interface Step {
@@ -63,6 +69,7 @@ export interface Feedback {
   pron: { overall: number; native: number | null; close: boolean | null; words: WordScore[] } | null
   practice?: boolean // set by the app for "say it again" tries
   heardAnswer?: boolean // set by the app after "Hear it" on a recall step
+  canUndo?: boolean // set by the app: a wrong pick that can be taken back
 }
 
 export interface LessonInfo {
@@ -106,9 +113,15 @@ export const api = {
   hearAnswer: (step: Step) =>
     call<{ ok: boolean }>(`/api/sessions/${step.session_id}/hear-answer`, json({ step_id: step.id })),
   choose: (step: Step, choice: number, latencyMs: number | null) =>
-    call<{ feedback: Feedback; step: Step }>(
+    call<{ feedback: Feedback; step: Step; can_undo: boolean }>(
       `/api/sessions/${step.session_id}/choose`,
       json({ step_id: step.id, choice, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
+    ),
+  undo: (next: Step) => call<{ step: Step }>(`/api/sessions/${next.session_id}/undo`, json({ step_id: next.id })),
+  type: (step: Step, text: string, latencyMs: number | null) =>
+    call<{ feedback: Feedback; step: Step }>(
+      `/api/sessions/${step.session_id}/type`,
+      json({ step_id: step.id, text, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
     ),
   practice: (step: Step, audio: Blob) => {
     const form = new FormData()

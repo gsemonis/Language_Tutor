@@ -136,6 +136,10 @@ class Store:
         self.db.commit()
         return int(cur.lastrowid)
 
+    def delete_review(self, log_id: int) -> None:
+        self.db.execute("DELETE FROM review_log WHERE id=?", (log_id,))
+        self.db.commit()
+
     def median_latency_ms(self, facet: str, last_n: int = 200) -> float | None:
         rows = self.db.execute(
             """SELECT latency_ms FROM review_log

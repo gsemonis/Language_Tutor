@@ -40,6 +40,7 @@ class ReviewOutcome:
     rating: Rating
     due: datetime
     unlocked: str | None  # facet newly unlocked by this review, if any
+    log_id: int | None = None  # the review_log row written
 
 
 class ReviewScheduler:
@@ -98,7 +99,7 @@ class ReviewScheduler:
 
         card, _ = self.fsrs.review_card(Card.from_dict(stored.fsrs), rating, at)
         self.store.put_card(item_id, facet, card.to_dict(), card.due)
-        self.store.log_review(
+        log_id = self.store.log_review(
             session_id=session_id,
             item_id=item_id,
             facet=facet,
@@ -116,7 +117,12 @@ class ReviewScheduler:
         if nxt and rating != Rating.Again and self.store.get_card(item_id, nxt) is None:
             self._create(item_id, nxt, at)
             unlocked = nxt
-        return ReviewOutcome(rating, card.due, unlocked)
+        return ReviewOutcome(rating, card.due, unlocked, log_id)
+
+    def is_new(self, item_id: str, facet: str) -> bool:
+        """True if the card exists but has never been reviewed."""
+        stored = self.store.get_card(item_id, facet)
+        return stored is not None and stored.fsrs.get("last_review") is None
 
     def _latency_samples(self, facet: str) -> int:
         row = self.store.db.execute(

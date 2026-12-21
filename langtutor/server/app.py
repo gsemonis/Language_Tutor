@@ -344,6 +344,37 @@ def choose(sid: int, body: ChooseBody) -> dict[str, Any]:
             fb, _ = s.choose(body.choice, latency_ms=body.latency_ms)
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
+        return {"feedback": fb.to_dict(), "step": tutor.step_json(s), "can_undo": s.can_undo}
+
+
+@app.post("/api/sessions/{sid}/undo")
+def undo(sid: int, body: StepBody) -> dict[str, Any]:
+    """Take back the last wrong pick ("wrong button"); body.step_id is the step shown after it."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            s.undo()
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from e
+        return {"step": tutor.step_json(s)}
+
+
+class TypeBody(BaseModel):
+    step_id: int
+    text: str
+    latency_ms: int | None = None
+
+
+@app.post("/api/sessions/{sid}/type")
+def type_answer(sid: int, body: TypeBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            fb, _ = s.type_answer(body.text[:200], latency_ms=body.latency_ms)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
         return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
 
 

@@ -60,12 +60,17 @@ log = logging.getLogger(__name__)
 LISTEN_VOICES = 3  # each new item heard in this many voices
 GROUP_SIZE = 4  # new items taught together before moving on
 RECALL_KINDS = ("recall", "mix")  # English shown, say the Spanish (produce facet)
-RATED_KINDS = (*RECALL_KINDS, "hear")  # steps rated with FSRS
-FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize"}
+PRODUCE_KINDS = (*RECALL_KINDS, "type")  # English shown, give the Spanish (said or typed)
+CHOICE_KINDS = ("hear", "read")  # rated steps answered by picking a meaning
+RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
+FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
+KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
 EXTRA_KINDS = ("speech", "dialogue", "turn")  # after the mixed round; not rated
 SPOKEN_KINDS = ("say", *RECALL_KINDS, "speech", "turn")  # steps answered by speaking
+TYPED_KINDS = ("type",)  # steps answered by typing
 CHOICES = 4  # meanings offered in a hear step
 MAX_DUE = 30  # due cards from earlier lessons per session (keeps the review inside the slot)
+MAX_NEW_TEXT = {"write": 8, "read": 4}  # typing / reading cards seen for the first time, per session
 STATE_VERSION = 2  # saved sessions from older versions aren't resumed
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
@@ -92,7 +97,7 @@ PronScorer = Callable[[Audio, str], "tuple[float, list[dict[str, Any]], list[lis
 @dataclass
 class Step:
     id: int
-    kind: str  # intro | listen | say | hear | recall | mix | speech | dialogue | turn | done
+    kind: str  # intro | listen | say | hear | recall | mix | type | read | speech | dialogue | turn | done
     item_id: str = ""
     es: str = ""
     en: str = ""
@@ -144,6 +149,8 @@ PHASE_TITLES = {
     "turn": "Your turn",
     "recall": "Remember it",
     "mix": "Mixed review",
+    "type": "Type it",
+    "read": "Read it",
 }
 
 
@@ -174,6 +181,8 @@ class LessonSession:
         self._native: dict[str, tuple[float, list[list[float]]] | None] = {}
         self._alternatives_given = 0
         self._answer_heard = False
+        self._undo: dict[str, Any] | None = None  # how to take back the last wrong pick
+        self._last_log_id: int | None = None
         self._shown_at = time.monotonic()
 
         if state is not None:
@@ -185,6 +194,7 @@ class LessonSession:
             self._hint_used = bool(state["hint_used"])
             self._alternatives_given = int(state.get("alternatives_given", 0))
             self._answer_heard = bool(state.get("answer_heard", False))
+            self._undo = state.get("undo")
             self._step_counter = int(state["step_counter"])
             self.results = list(state["results"])
             self.finished = bool(state["finished"])
@@ -217,6 +227,7 @@ class LessonSession:
             "hint_used": self._hint_used,
             "alternatives_given": self._alternatives_given,
             "answer_heard": self._answer_heard,
+            "undo": self._undo,
             "step_counter": self._step_counter,
             "results": self.results,
             "finished": self.finished,
@@ -243,12 +254,19 @@ class LessonSession:
         for item_id in new:
             self.scheduler.introduce(item_id)
         known = set(self.course.items)
-        kind_of = {"produce": "mix", "recognize": "hear"}
-        due = [
-            (kind_of[d.facet], d.item_id)
-            for d in self.scheduler.due()  # most at risk first
-            if d.facet in kind_of and d.item_id in known and d.item_id not in new
-        ][:MAX_DUE]
+        due: list[tuple[str, str]] = []
+        new_text = {"write": 0, "read": 0}
+        for d in self.scheduler.due():  # most at risk first
+            if d.facet not in KIND_OF_FACET or d.item_id not in known or d.item_id in new:
+                continue
+            if d.facet in ("write", "read") and self.scheduler.is_new(d.item_id, d.facet):
+                # Unreviewed cards all look most at risk; take a few at a time so they
+                # don't crowd out the reviews that are really due.
+                if new_text[d.facet] >= MAX_NEW_TEXT[d.facet]:
+                    continue
+                new_text[d.facet] += 1
+            due.append((KIND_OF_FACET[d.facet], d.item_id))
+        due = due[:MAX_DUE]
         plan: list[tuple[str, str]] = []
         for start in range(0, len(new), GROUP_SIZE):
             group = new[start : start + GROUP_SIZE]
@@ -313,6 +331,9 @@ class LessonSession:
         elif kind == "hear":
             audio = [self.voice.say(self._audio_text(item), role="listening", variant=self._hear_variant(item))]
             choices = self._choices(item)
+        elif kind == "read":
+            audio = [self.voice.say(self._audio_text(item), role="teacher")]  # played after the answer
+            choices = self._choices(item)
         else:
             audio = [self.voice.say(self._audio_text(item), role="teacher")]
         step = Step(
@@ -323,7 +344,7 @@ class LessonSession:
             en=item.en,
             notes=item.notes,
             audio=audio,
-            prompt_audio=kind not in RECALL_KINDS,
+            prompt_audio=kind not in (*PRODUCE_KINDS, "read"),
             position=done + 1,
             total=done + remaining,
             phase_title=self._phase_title(kind, item),
@@ -494,6 +515,7 @@ class LessonSession:
         """Move past an intro or listen step."""
         if self.current.kind not in ("intro", "listen", "dialogue"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
+        self._undo = None
         self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
         self._queue.pop(0)
         self.current = self._next_step()
@@ -502,6 +524,7 @@ class LessonSession:
 
     def skip(self) -> Step:
         """Give up on the current step (counts as not remembered for recall)."""
+        self._undo = None
         if self.current.kind in RATED_KINDS:
             self._rate(correct=False, revealed=True, heard="", verdict="skipped")
             self._requeue()
@@ -520,9 +543,32 @@ class LessonSession:
 
         Returns feedback and the step to show next (the same step on a retry).
         """
+        self._undo = None
         fb, step = self._answer(audio, latency_ms)
         self._save()
         return fb, step
+
+    def type_answer(self, text: str, latency_ms: int | None = None) -> tuple[Feedback, Step]:
+        """Check a typed answer to the current typing step. Accents and ñ typed as n
+        don't make it wrong; the feedback shows the proper spelling."""
+        self._undo = None
+        step = self.current
+        if step.kind not in TYPED_KINDS:
+            raise ValueError(f"step {step.kind!r} takes no typed answer")
+        target = self._target(step.kind, step.item_id)
+        if latency_ms is None:
+            latency_ms = int((time.monotonic() - self._shown_at) * 1000)
+        result = check(target.expected, text, accept=target.accept, spoken=False)
+        fb = Feedback(verdict=result.verdict.value, heard=text.strip(), expected=target.expected,
+                      note=result.note, differing=result.differing)
+        if result.verdict is Verdict.UNCLEAR:
+            fb.retry = True
+            fb.note = "Type your answer, or press “I don't know”."
+            out = (fb, step)
+        else:
+            out = self._judge(step, target, fb, result, [text], latency_ms, None)
+        self._save()
+        return out
 
     def _answer(self, audio: Audio, latency_ms: int | None = None) -> tuple[Feedback, Step]:
         """Check a spoken answer to the current say/recall step.
@@ -550,12 +596,18 @@ class LessonSession:
             fb.retry = True
             fb.note = fb.note or "I didn't catch that. Try again."
             return fb, step
+        return self._judge(step, target, fb, result, [heard.first_text, heard.transcript.text], latency_ms, audio)
 
-        if step.kind in RECALL_KINDS and item is not None and not result.correct:
-            other = self._same_meaning_answer(item, [heard.first_text, heard.transcript.text])
+    def _judge(self, step: Step, target: Target, fb: Feedback, result: Any, responses: list[str],
+               latency_ms: int, audio: Audio | None) -> tuple[Feedback, Step]:
+        """Rate or retry after a spoken or typed answer has been checked."""
+        item, expected = target.item, target.expected
+        spoken = audio is not None
+        if step.kind in PRODUCE_KINDS and item is not None and not result.correct:
+            other = self._same_meaning_answer(item, responses, spoken=spoken)
             if other is not None:
                 fb.verdict = "alternative"
-                fb.heard = heard.first_text
+                fb.heard = responses[0]
                 if self._alternatives_given == 0:
                     # Not a miss: ask for the phrase this card is about, with a small hint.
                     self._alternatives_given += 1
@@ -574,10 +626,10 @@ class LessonSession:
                 return fb, self.current
 
         self._tries += 1
-        if result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+        if spoken and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
             fb.pron = self._score(audio, target)
 
-        if result.correct and step.kind in RECALL_KINDS and self._answer_heard:
+        if result.correct and step.kind in PRODUCE_KINDS and self._answer_heard:
             fb.note = fb.note or "Good. You heard it first, so it will come back later."
             fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict="after_hearing",
                                    latency_ms=latency_ms, pron=fb.pron)
@@ -587,7 +639,7 @@ class LessonSession:
             return fb, self.current
 
         if result.correct:
-            if step.kind in RECALL_KINDS:
+            if step.kind in PRODUCE_KINDS:
                 fb.rating = self._rate(True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms, pron=fb.pron)
             elif step.kind == "say":
                 self._log_say(item, fb)
@@ -604,7 +656,7 @@ class LessonSession:
             return fb, step
 
         fb.revealed = True
-        if step.kind in RECALL_KINDS:
+        if step.kind in PRODUCE_KINDS:
             fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms)
             self._requeue()
         elif step.kind == "say":
@@ -625,6 +677,12 @@ class LessonSession:
             raise ValueError("no such choice")
         if latency_ms is None:
             latency_ms = int((time.monotonic() - self._shown_at) * 1000)
+        undo = {"queue": [list(q) for q in self._queue], "results": len(self.results),
+                "relearns": dict(self._relearns), "step_counter": self._step_counter, "log_id": None, "card": None}
+        if step.kind in CHOICE_KINDS:
+            stored = self.store.get_card(step.item_id, FACET_OF[step.kind])
+            undo["card"] = {"item_id": step.item_id, "facet": FACET_OF[step.kind],
+                            "fsrs": stored.fsrs, "due": stored.due.isoformat()} if stored else None
         self._tries = 1
         picked = step.choices[choice]
         correct = picked == step.en
@@ -634,24 +692,54 @@ class LessonSession:
             expected=step.es,
             revealed=not correct,
         )
-        if step.kind == "hear":
+        if step.kind in CHOICE_KINDS:
             fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
+            undo["log_id"] = self._last_log_id
             if not correct:
+                fb.note = f"You picked “{picked}”."
                 self._requeue()
         else:  # natural-speed line: the card shows the sentence afterwards either way
             fb.revealed = False
             if not correct:
                 fb.note = f"It's {step.en} words." if step.task == "count_words" else f"The phrase was “{step.en}”."
             self._log_extra(correct, picked)
+        self._undo = None if correct else undo
         self._queue.pop(0)
         self.current = self._next_step()
         self._save()
         return fb, self.current
 
+    @property
+    def can_undo(self) -> bool:
+        return self._undo is not None
+
+    def undo(self) -> Step:
+        """Take back the last wrong pick (a slip of the finger): the card's schedule, the
+        log entry and the queue go back to how they were, and the step is shown again."""
+        u = self._undo
+        if u is None:
+            raise ValueError("nothing to undo")
+        if u["card"]:
+            c = u["card"]
+            self.store.put_card(c["item_id"], c["facet"], c["fsrs"], datetime.fromisoformat(c["due"]))
+        if u["log_id"]:
+            self.store.delete_review(u["log_id"])
+        self._queue = [tuple(q) for q in u["queue"]]
+        del self.results[u["results"]:]
+        self._relearns = dict(u["relearns"])
+        self._step_counter = u["step_counter"]
+        self._undo = None
+        self.results.append({"kind": "undo", "item_id": self._queue[0][1], "final": False, "mixed": False})
+        self._tries = 0
+        self._hint_used = False
+        self.current = self._build_step()
+        self._save()
+        return self.current
+
     def hear_answer(self) -> None:
         """The learner asked to hear the answer during a recall step (after a try).
         They still say it, but it counts as not remembered and comes back later."""
-        if self.current.kind not in (*RECALL_KINDS, "turn"):
+        if self.current.kind not in (*PRODUCE_KINDS, "turn"):
             raise ValueError(f"step {self.current.kind!r} has no answer to hear")
         self._answer_heard = True
         self._save()
@@ -679,14 +767,14 @@ class LessonSession:
             fb.note = _retry_note(result.verdict, result.differing).replace(" Try again.", "")
         return fb
 
-    def _same_meaning_answer(self, item: Item, heard: list[str]) -> Item | None:
+    def _same_meaning_answer(self, item: Item, heard: list[str], spoken: bool = True) -> Item | None:
         """Another introduced item, meaning nearly the same, that the learner said instead."""
         for other_id in self.course.same_meaning(item.id):
             if not self._taught(other_id):
                 continue
             other = self._item(other_id)
             for text in heard:
-                if check(self._text(other.es), text, accept=other.accept, spoken=True).correct:
+                if check(self._text(other.es), text, accept=other.accept, spoken=spoken).correct:
                     return other
         return None
 
@@ -722,7 +810,7 @@ class LessonSession:
             hint_used=self._hint_used,
             answer_revealed=revealed,
             latency_ms=latency_ms,
-            spoken=step.kind != "hear",
+            spoken=step.kind in SPOKEN_KINDS,
             pron_close=pron.close if pron else None,
         )
         outcome = self.scheduler.review(
@@ -737,6 +825,7 @@ class LessonSession:
             verdict=verdict,
             pron=asdict(pron) if pron else None,
         )
+        self._last_log_id = outcome.log_id
         rating = outcome.rating.name.lower()
         self.results.append(
             {"kind": step.kind, "item_id": step.item_id, "final": correct or self._relearns.get(step.item_id, 0) >= MAX_RELEARN,
@@ -813,6 +902,11 @@ class LessonSession:
             "speech_total": sum(1 for r in self.results if r["kind"] == "speech"),
             "turns_ok": sum(1 for r in self.results if r["kind"] == "turn" and r.get("first_try")),
             "turns_total": sum(1 for r in self.results if r["kind"] == "turn"),
+            "typed_ok": sum(1 for r in self.results if r["kind"] == "type" and r.get("first_try")),
+            "typed_total": len({r["item_id"] for r in self.results if r["kind"] == "type"}),
+            "read_ok": sum(1 for r in self.results if r["kind"] == "read" and r.get("first_try")),
+            "read_total": len({r["item_id"] for r in self.results if r["kind"] == "read"}),
+            "undos": sum(1 for r in self.results if r["kind"] == "undo"),
         }
         if not self.finished:
             self.finished = True

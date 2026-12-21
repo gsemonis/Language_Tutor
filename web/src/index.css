@@ -343,3 +343,7 @@ header .link {
   border-radius: 8px;
   border: 1px solid #ccc;
 }
+
+.type-form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
+.type-form input { flex: 1; min-width: 0; font-size: 1.3rem; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid #ccc; }
+.oops { align-self: center; }

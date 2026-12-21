@@ -15,7 +15,8 @@ from langtutor.engine.checking import Verdict, check
         ("¿cómo se dice ... en español?", "como se dice dog en español", True, Verdict.CORRECT, "exact"),
         ("encantado / encantada", "encantada", True, Verdict.CORRECT, "exact"),
         ("buenas tardes", "buenos tardes", True, Verdict.NEAR_MISS, "near"),
-        ("año", "ano", False, Verdict.NEAR_MISS, "near"),  # ñ is a letter, not an accent
+        ("año", "ano", False, Verdict.CORRECT, "enye"),  # typed without ñ: right, with a note
+        ("año", "ano", True, Verdict.NEAR_MISS, "near"),  # said: ñ is a different sound
         ("gracias", "perro", True, Verdict.WRONG, "none"),
         ("no", "sí", True, Verdict.WRONG, "none"),
         ("hola", "", True, Verdict.UNCLEAR, "empty"),

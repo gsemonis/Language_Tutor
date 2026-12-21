@@ -46,6 +46,8 @@ def act(s, answer_for=lambda step: step.es):
         s.advance()
     elif s.current.choices:
         s.choose(s.current.choices.index(s.current.en))
+    elif s.current.kind == "type":
+        s.type_answer(answer_for(s.current))
     else:
         s.answer(answer_for(s.current))
 
@@ -272,9 +274,9 @@ def test_due_reviews_are_capped():
         store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
     s5 = LessonSession(COURSE, 5, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     new = {it.id for it in COURSE.lessons[5].new_items}
-    older = [(k, i) for k, i in s5._queue if k in ("mix", "hear") and i not in new]
+    older = [(k, i) for k, i in s5._queue if k in ("mix", "hear", "type", "read") and i not in new]
     assert len(older) == session_mod.MAX_DUE
-    assert {k for k, _ in older} == {"mix", "hear"}
+    assert {"mix", "hear", "type"} <= {k for k, _ in older}
 
 
 def test_chao_heard_as_italian_ciao_counts():
@@ -363,3 +365,120 @@ def test_dialogue_voices_follow_speaker_gender():
     s = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     a, c = s._speaker_variant("A"), s._speaker_variant("C")
     assert a % 2 == 1 and c % 2 == 0 and a != c  # Andrés a man's voice, Daniela a woman's
+
+
+def lesson_2_with_typing():
+    """Lesson 1 done, every card due: lesson 2's mixed round has typing cards."""
+    from datetime import timedelta
+    from langtutor.engine.store import now_utc
+
+    store = Store(":memory:")
+    run_through(LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0)))
+    for c in list(store.cards()):
+        store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
+    s = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    return s, store
+
+
+def until(s, kind):
+    while s.current.kind != kind:
+        assert s.current.kind != "done", f"no {kind} step"
+        act(s)
+
+
+def test_typing_steps_review_write_cards():
+    s, store = lesson_2_with_typing()
+    assert any(k == "type" for k, _ in s._queue)
+    until(s, "type")
+    step = s.current
+    assert step.en and not step.prompt_audio and not step.choices
+    fb, nxt = s.type_answer(step.es)
+    assert fb.verdict == "correct" and fb.rating == "good"
+    assert store.db.execute("SELECT response_kind FROM review_log WHERE facet='write'").fetchone()[0] == "typed"
+    assert store.get_card(step.item_id, "read") is not None  # reading unlocks after typing
+
+
+def test_typing_ignores_accents_but_shows_them():
+    s, _ = lesson_2_with_typing()
+    while not (s.current.kind == "type" and s.current.item_id == "adios"):
+        if s.current.kind == "done":
+            return  # adiós not due in this order; covered by checking tests
+        act(s)
+    fb, _ = s.type_answer("adios")
+    assert fb.verdict == "correct" and "adiós" in fb.note
+
+
+def test_typing_a_slip_gets_a_second_try_then_the_answer():
+    s, _ = lesson_2_with_typing()
+    until(s, "type")
+    step = s.current
+    fb, same = s.type_answer("zzzz qqqq")
+    assert fb.retry and same.id == step.id
+    fb, _ = s.type_answer("zzzz qqqq")
+    assert fb.revealed and fb.rating == "again"
+
+
+def test_empty_typing_is_not_counted():
+    s, _ = lesson_2_with_typing()
+    until(s, "type")
+    fb, same = s.type_answer("  ")
+    assert fb.retry and same.id == s.current.id and s._tries == 0
+
+
+def test_reading_steps_pick_the_meaning():
+    s, store = lesson_2_with_typing()
+    run_through(s)
+    from datetime import timedelta
+    from langtutor.engine.store import now_utc
+    for c in list(store.cards()):
+        store.put_card(c.item_id, c.facet, c.fsrs, now_utc() - timedelta(minutes=1))
+    s3 = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    until(s3, "read")
+    step = s3.current
+    assert step.en in step.choices and not step.prompt_audio
+    fb, _ = s3.choose(step.choices.index(step.en))
+    assert fb.verdict == "correct"
+
+
+def test_wrong_button_can_be_undone():
+    s, store = make()
+    until(s, "hear")
+    step = s.current
+    card_before = store.get_card(step.item_id, "recognize")
+    logs_before = store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0]
+    wrong = next(i for i, c in enumerate(step.choices) if c != step.en)
+    fb, nxt = s.choose(wrong)
+    assert fb.verdict == "wrong" and s.can_undo
+    back = s.undo()
+    assert back.id == step.id and back.item_id == step.item_id and back.choices == step.choices
+    assert store.get_card(step.item_id, "recognize").fsrs == card_before.fsrs
+    assert store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0] == logs_before
+    assert not s.can_undo
+    fb, _ = s.choose(step.choices.index(step.en))
+    assert fb.verdict == "correct"
+    assert run_through(s).summary["undos"] == 1
+
+
+def test_undo_only_right_after_a_wrong_pick():
+    import pytest
+    s, _ = make()
+    until(s, "hear")
+    s.choose(s.current.choices.index(s.current.en))
+    assert not s.can_undo
+    with pytest.raises(ValueError):
+        s.undo()
+
+
+def test_undo_survives_a_restart():
+    s, store = make()
+    until(s, "hear")
+    step = s.current
+    s.choose(next(i for i, c in enumerate(step.choices) if c != step.en))
+    again = LessonSession.resume(s.session_id, COURSE, store, FakeSTT(), FakeVoice())
+    assert again.can_undo and again.undo().item_id == step.item_id
+
+
+def test_new_typing_cards_are_capped_per_session():
+    from langtutor.engine import session as session_mod
+    s, store = lesson_2_with_typing()  # lesson 1 unlocked 12 typing cards, none typed yet
+    assert sum(1 for k, _ in s._queue if k == "type") == session_mod.MAX_NEW_TEXT["write"]

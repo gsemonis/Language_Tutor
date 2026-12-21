@@ -47,6 +47,10 @@ Spanish text is shown while audio plays in listen_first and say_it (hearing and 
 
 Reading and writing are also practised in context with a **texting exercise** (see section 4).
 
+In a session, due `write` cards are "type it" steps and due `read` cards are "read it" steps, mixed into the review with the others (interleaving). Cards never reviewed all look most at risk, so at most 8 new `write` and 4 new `read` cards are taken per session; the rest wait (built 2026-12-21).
+
+**Wrong button.** After a wrong pick on a "what does it mean?" or "read it" step, the learner can take it back ("Oops, wrong button", or U): the card's schedule, the log entry and the queue go back to how they were and the step is shown again. No confirm step, since it would slow every right answer. Undos are counted in the lesson summary, so the review report shows if they are frequent (decided 2026-12-21).
+
 Pronunciation is scored during `produce` reviews; it isn't a separate card.
 
 ## 3. Spaced repetition: FSRS
@@ -106,7 +110,7 @@ The LLM returns control with `resume()`.
 
 Pipeline from expected text plus learner response (transcript or typed):
 
-1. **Normalise:** lowercase; strip punctuation, ¡¿ and accents. For typed answers, a missing or wrong accent still counts as **correct**, with a short note showing the accented spelling (decided 2026-12-16).
+1. **Normalise:** lowercase; strip punctuation, ¡¿ and accents. For typed answers, a missing or wrong accent still counts as **correct**, with a short note showing the accented spelling (decided 2026-12-16). So does n typed for ñ, since most keyboards lack it ("manana" → correct, note shows "mañana"; decided 2026-12-21). Said aloud, ñ still counts.
 2. **Exact or accepted:** match against `es` and `accept[]` → **correct**.
 3. **Phonetic match** for spoken answers. Spanish normalisations that sound alike: b/v; ll/y; c(e,i)/z/s; silent h; Venezuelan s-aspiration (final or pre-consonant s optional); -ado/-ao. A match here → **correct**.
 4. **Near-miss:** token edit distance ≤ 1, or character similarity ≥ 0.8 → **near_miss**, with the differing tokens marked.

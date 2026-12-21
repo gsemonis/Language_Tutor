@@ -128,6 +128,13 @@ def check(expected: str, response: str, *, accept: tuple[str, ...] = (), spoken:
                     note = f"Correct! With accents it's written: {form}"
             return CheckResult(Verdict.CORRECT, matched=form, note=note, rule=rule)
 
+    if not spoken:
+        # Typed on a keyboard without ñ: "manana" for "mañana" is a spelling slip, not a miss.
+        for form, _ in forms:
+            if _matches(normalise(form).replace("ñ", "n"), resp.replace("ñ", "n")):
+                return CheckResult(Verdict.CORRECT, matched=form, rule="enye",
+                                   note=f"Correct! It's written with ñ: {form}")
+
     for form, _ in forms:
         if _matches(normalise(form).replace(" ", ""), resp.replace(" ", "")):
             return CheckResult(Verdict.CORRECT, matched=form, rule="spaces")

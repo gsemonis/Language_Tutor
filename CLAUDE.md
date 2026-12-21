@@ -34,13 +34,14 @@ more from it? If not, it goes under "Parked".
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
-cards); natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+cards, including typing and reading cards; "Oops, wrong button" undoes a slip); natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
-**Lesson 1 taken (2026-12-20):** 13 minutes, since the later lesson parts aren't built yet.
+**Lessons taken:** 1 (2026-12-20, 13 min), 2 (2026-12-21, 19 min). Under 30 minutes
+because typing, texting and the tutor aren't all in yet.
 
 **Next, in order:**
-1. Typing and reading steps, then the texting exercise.
+1. The texting exercise (a short scripted WhatsApp-style chat per lesson).
 2. The LLM tutor: feedback, questions, role-plays, wrap-up.
 3. Write unit 2 before the learner finishes unit 1.
 4. Before each review lesson: a short report from the learner's data (times, misses, scores).
