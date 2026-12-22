@@ -35,6 +35,7 @@ from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
 from langtutor.tutor.ask import ask as tutor_ask
+from langtutor.tutor.chat import ChatPartner
 from langtutor.tutor.llm import LLM, TutorUnavailable
 
 log = logging.getLogger("langtutor.server")
@@ -72,9 +73,16 @@ class Tutor:
         self.pron = self._make_pron()
         load_dotenv()  # ANTHROPIC_API_KEY for the LLM tutor
         self.llm = LLM(self.store)
+        self.partner = ChatPartner(self.llm, language=self.profile.name, instruction=self.instruction,
+                                   dialect=self.profile.tutor.get("dialect", ""))
         self.lock = threading.Lock()
         self.sessions: dict[int, LessonSession] = {}
         self.audio: dict[str, Path] = {}  # audio id -> file, for /api/audio
+
+    @property
+    def instruction(self) -> str:
+        lang = self.profile.instruction_language
+        return "English" if lang == "en" else lang
 
     def load_stt(self) -> None:
         self.stt = make_stt(self.profile)
@@ -164,7 +172,7 @@ class Tutor:
             s = LessonSession.resume(
                 sid, self.course, self.store, self.stt, self.speaker,
                 pron=self.pron, language=self.profile.language,
-                sound_tips=self.profile.pronunciation.get("tips"),
+                sound_tips=self.profile.pronunciation.get("tips"), partner=self.partner,
             )
             if s is None:
                 raise HTTPException(404, "That lesson can't be resumed. Start it again from the lesson list.")
@@ -237,7 +245,8 @@ class NameBody(BaseModel):
 @app.get("/api/settings")
 def settings() -> dict[str, Any]:
     with tutor.lock:
-        return {"name": tutor.store.get_setting("learner_name") or ""}
+        return {"name": tutor.store.get_setting("learner_name") or "",
+                "gender": tutor.store.get_setting("learner_gender") or ""}
 
 
 @app.post("/api/settings/name")
@@ -251,6 +260,20 @@ def set_name(body: NameBody) -> dict[str, Any]:
         return {"name": name}
 
 
+class GenderBody(BaseModel):
+    gender: str
+
+
+@app.post("/api/settings/gender")
+def set_gender(body: GenderBody) -> dict[str, Any]:
+    """male, female or unspecified: so the tutor says encantado or encantada to you."""
+    if body.gender not in ("male", "female", "unspecified"):
+        raise HTTPException(400, "Pick male, female or unspecified.")
+    with tutor.lock:
+        tutor.store.set_setting("learner_gender", body.gender)
+        return {"gender": body.gender}
+
+
 @app.post("/api/sessions")
 def start(body: StartBody) -> dict[str, Any]:
     if body.lesson_id not in tutor.course.lessons:
@@ -259,7 +282,7 @@ def start(body: StartBody) -> dict[str, Any]:
         s = LessonSession(
             tutor.course, body.lesson_id, tutor.store, tutor.stt, tutor.speaker,
             pron=tutor.pron, language=tutor.profile.language,
-            sound_tips=tutor.profile.pronunciation.get("tips"),
+            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner,
         )
         tutor.sessions = {s.session_id: s}  # one learner, one open lesson
         tutor.prewarm(s)
@@ -404,8 +427,7 @@ def ask(sid: int, body: AskBody) -> dict[str, Any]:
         try:
             a = tutor_ask(
                 tutor.llm, question=s._hide_name(body.question), context=ctx,
-                language=tutor.profile.name, instruction="English" if tutor.profile.instruction_language == "en"
-                else tutor.profile.instruction_language,
+                language=tutor.profile.name, instruction=tutor.instruction,
                 dialect=tutor.profile.tutor.get("dialect", ""), session_id=sid,
             )
         except TutorUnavailable as e:
@@ -420,6 +442,44 @@ def ask(sid: int, body: AskBody) -> dict[str, Any]:
                 url = ""
             examples.append({"es": es, "en": s._fill(ex.en, english=True), "audio": url})
         return {"answer": s._fill(a.answer, english=True), "examples": examples}
+
+
+@app.post("/api/sessions/{sid}/chat")
+def chat(sid: int, step_id: int = Form(...), audio: UploadFile = File(...)) -> dict[str, Any]:
+    """The learner's line in the end-of-lesson conversation; returns the character's reply."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, step_id)
+        wav = _save_upload(s, sid, f"chat-{step_id:03d}", audio)
+        try:
+            fb, _ = s.chat_answer(wav)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/chat/redo")
+def chat_redo(sid: int, body: StepBody) -> dict[str, Any]:
+    """Take back the last line (it was heard wrong) and say it again."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            s.chat_redo()
+        except ValueError as e:
+            raise HTTPException(409, str(e)) from e
+        return {"step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/chat/slow")
+def chat_slow(sid: int, body: StepBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            return {"audio": tutor.audio_url(s.chat_slow_audio())}
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
 
 
 @app.post("/api/sessions/{sid}/practice")

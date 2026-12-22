@@ -54,7 +54,7 @@ class LLM:
         return self.store.tutor_cost_since(now.replace(day=1, hour=0, minute=0, second=0, microsecond=0))
 
     def parse(self, kind: str, system: str, user: str, schema: type[T], *, session_id: int | None = None,
-              request: Any = None, max_tokens: int = 4000, effort: str = "low") -> T:
+              request: Any = None, max_tokens: int = 4000, effort: str = "low", think: bool = True) -> T:
         """One request with a structured reply; returns the validated reply."""
         if self.spent_this_month() >= self.monthly_budget:
             raise TutorUnavailable("The tutor's monthly budget is used up. It starts again next month.")
@@ -68,6 +68,7 @@ class LLM:
                 messages=[{"role": "user", "content": user}],
                 output_format=schema,
                 output_config={"effort": effort},
+                **({} if think else {"thinking": {"type": "disabled"}}),
             )
         except anthropic.AuthenticationError as e:
             log.error("Anthropic API key rejected: %s", e)

@@ -360,3 +360,15 @@ header .ask-link { margin-left: 0.75rem; font-weight: 600; }
 .ask .answer { margin-bottom: 0.5rem; }
 .ask .examples { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
 .ask .examples .en { color: #666; font-size: 0.9em; }
+
+/* end-of-lesson conversation and its takeaways */
+.chat .lines li.you .es { font-style: italic; }
+.chat .thinking { animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.4; } }
+.hint { background: #fff8e1; border-radius: 8px; padding: 0.5rem 0.75rem; }
+.praise { color: #2e7d32; font-weight: 600; }
+s.es { text-decoration-color: #c62828; }
+.chat .lines li { grid-template-columns: 1fr; }
+.chat .lines .en { grid-column: 1; }
+.chat .speaker { font-size: 0.85rem; }
+.row.wrap { flex-wrap: wrap; }

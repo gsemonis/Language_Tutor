@@ -2,7 +2,7 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'done'
+  | 'chat' | 'fix' | 'done'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -28,6 +28,24 @@ export interface Summary {
   read_ok?: number
   read_total?: number
   undos?: number
+  chat_turns?: number
+  well_done?: string
+  fix_ok?: number
+  fix_total?: number
+}
+/** The end-of-lesson conversation (chat steps) or a takeaway to say again (fix steps). */
+export interface ChatInfo {
+  character?: string
+  task?: string
+  hint_en?: string
+  hint_es?: string
+  new_word?: string
+  turn?: number
+  max_turns?: number
+  ended?: boolean
+  can_redo?: boolean
+  said?: string // fix: what the learner said
+  well_done?: string // fix: on the first takeaway
 }
 
 export interface Step {
@@ -48,6 +66,7 @@ export interface Step {
   examples: string[]
   task: '' | 'count_words' | 'spot' | 'repeat'
   lines: { speaker: string; es: string; en: string; you: boolean }[]
+  chat: ChatInfo | null
   summary: Summary | null
 }
 
@@ -67,7 +86,7 @@ export interface WordScore {
 }
 
 export interface Feedback {
-  verdict: 'correct' | 'near_miss' | 'wrong' | 'unclear' | 'alternative'
+  verdict: 'correct' | 'near_miss' | 'wrong' | 'unclear' | 'alternative' | 'chat'
   heard: string
   expected: string
   note: string
@@ -85,6 +104,8 @@ export interface TutorAnswer {
   answer: string
   examples: { es: string; en: string; audio: string }[]
 }
+
+export type Gender = 'male' | 'female' | 'unspecified'
 
 export interface LessonInfo {
   id: number
@@ -117,7 +138,8 @@ const json = (body: unknown): RequestInit => ({
 
 export const api = {
   lessons: () => call<LessonInfo[]>('/api/lessons'),
-  settings: () => call<{ name: string }>('/api/settings'),
+  settings: () => call<{ name: string; gender: Gender | '' }>('/api/settings'),
+  setGender: (gender: Gender) => call<{ gender: Gender }>('/api/settings/gender', json({ gender })),
   setName: (name: string) => call<{ name: string }>('/api/settings/name', json({ name })),
   start: (lessonId: number) => call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId })),
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
@@ -145,6 +167,19 @@ export const api = {
         feedback: feedback ? { heard: feedback.heard, expected: feedback.expected, verdict: feedback.verdict } : null,
       }),
     ),
+  chat: (step: Step, audio: Blob) => {
+    const form = new FormData()
+    form.append('step_id', String(step.id))
+    form.append('audio', audio, 'chat.webm')
+    return call<{ feedback: Feedback; step: Step }>(`/api/sessions/${step.session_id}/chat`, {
+      method: 'POST',
+      body: form,
+    })
+  },
+  chatRedo: (step: Step) =>
+    call<{ step: Step }>(`/api/sessions/${step.session_id}/chat/redo`, json({ step_id: step.id })),
+  chatSlow: (step: Step) =>
+    call<{ audio: string }>(`/api/sessions/${step.session_id}/chat/slow`, json({ step_id: step.id })),
   practice: (step: Step, audio: Blob) => {
     const form = new FormData()
     form.append('item_id', step.item_id)

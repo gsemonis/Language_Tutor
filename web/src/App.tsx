@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, isRecall, type Feedback, type LessonInfo, type Step, type TutorAnswer } from './api'
+import { api, isRecall, type Feedback, type Gender, type LessonInfo, type Step, type TutorAnswer } from './api'
 import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
 
@@ -40,10 +40,18 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
   const [loadError, setLoadError] = useState('')
   const [name, setName] = useState<string | null>(null) // null until loaded
   const [nameDraft, setNameDraft] = useState('')
+  const [gender, setGender] = useState<Gender | '' | null>(null) // null until loaded, '' not set yet
+  const saveGender = (g: Gender) => api.setGender(g).then((r) => setGender(r.gender), (err) => setLoadError(err.message))
 
   useEffect(() => {
     api.lessons().then(setLessons, (e) => setLoadError(`Can't reach the tutor server: ${e.message}`))
-    api.settings().then((s) => setName(s.name), () => setName(null))
+    api.settings().then(
+      (s) => {
+        setName(s.name)
+        setGender(s.gender)
+      },
+      () => setName(null),
+    )
     api.open().then(({ step }) => setResume(step), () => setResume(null))
   }, [])
 
@@ -70,6 +78,16 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
           </div>
         </form>
       )}
+      {gender === '' && (
+        <section className="card name-form">
+          <p>In the conversations, should the tutor talk to you as a man or a woman? (encantado / encantada)</p>
+          <div className="row">
+            <button onClick={() => saveGender('male')}>A man</button>
+            <button onClick={() => saveGender('female')}>A woman</button>
+            <button onClick={() => saveGender('unspecified')}>Rather not say</button>
+          </div>
+        </section>
+      )}
       {resume && (
         <button className="primary big" onClick={() => props.onResume(resume.session_id)}>
           Continue lesson {resume.lesson_id}, {resume.lesson_title}
@@ -93,6 +111,14 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
           </li>
         ))}
       </ol>
+      {gender && (
+        <p className="muted small">
+          The tutor talks to you as {gender === 'male' ? 'a man' : gender === 'female' ? 'a woman' : 'either'}.{' '}
+          <button className="link" onClick={() => setGender('')}>
+            Change
+          </button>
+        </p>
+      )}
     </main>
   )
 }
@@ -121,6 +147,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const [showText, setShowText] = useState(false) // dialogue: text hidden on the first listen
   const [typed, setTyped] = useState('') // type step: the answer box
   const [asking, setAsking] = useState(false) // the Ask panel is open
+  const [help, setHelp] = useState({ step: 0, level: 0 }) // chat: 1 English idea, 2 also the Spanish
+  const hint = help.step === step.id ? help.level : 0
   const typeBox = useRef<HTMLInputElement>(null)
   const recorder = useRef(new Recorder())
   const promptEnd = useRef(0)
@@ -134,7 +162,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     promptEnd.current = performance.now()
     const run = async () => {
       if (step.kind === 'listen' || step.kind === 'dialogue') await playAll(step.audio, cancelled)
-      else if (['say', 'hear', 'speech'].includes(step.kind) && step.audio[0]) await play(step.audio[0])
+      else if (['say', 'hear', 'speech', 'chat', 'fix'].includes(step.kind) && step.audio[0]) await play(step.audio[0])
       else if (partnerAudio(step)) await play(partnerAudio(step)!)
       if (!cancelled()) {
         setReadyFor(step.id)
@@ -248,9 +276,33 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     if (step.kind === 'type') typeBox.current?.focus()
   }, [step])
 
+  // --- the end-of-lesson conversation ---------------------------------------------------
+  const chatOpen = step.kind === 'chat' && !step.chat?.ended
+  const [thinking, setThinking] = useState(false) // chat: waiting for the character's reply
+  const slower = async () => {
+    try {
+      const { audio } = await api.chatSlow(step)
+      playToken.current++
+      await play(audio)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    }
+  }
+  const redo = () =>
+    run(async () => {
+      setFeedback(null)
+      setStep((await api.chatRedo(step)).step)
+    })
+  const skipChat = () =>
+    run(async () => {
+      setFeedback(null)
+      setStep((await api.skip(step)).step)
+    })
+
   // --- recording -------------------------------------------------------------------
   const speakable =
-    step.kind === 'say' || isRecall(step.kind) || step.kind === 'turn' || (step.kind === 'speech' && step.task === 'repeat')
+    step.kind === 'say' || isRecall(step.kind) || step.kind === 'turn' || step.kind === 'fix' || chatOpen ||
+    (step.kind === 'speech' && step.task === 'repeat')
   const answering = speakable && !busy // after an answer (pending), speaking is practice
   const pressStart = useRef(0)
 
@@ -274,6 +326,19 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     if (pending) {
       // "Say it again": checked and scored, but changes nothing.
       await run(async () => setFeedback({ ...(await api.practice(step, blob)).feedback, practice: true }))
+      return
+    }
+    if (step.kind === 'chat') {
+      setThinking(true)
+      await run(async () => {
+        const r = await api.chat(step, blob).finally(() => setThinking(false))
+        if (r.feedback.retry) {
+          setFeedback(r.feedback)
+          return
+        }
+        setFeedback(null)
+        setStep(r.step) // the reply plays as the new step appears
+      })
       return
     }
     const latency = Math.max(0, pressStart.current - promptEnd.current)
@@ -302,7 +367,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
-        else if (['listen', 'intro', 'dialogue'].includes(step.kind) && !busy) advance()
+        else if ((['listen', 'intro', 'dialogue'].includes(step.kind) || (step.kind === 'chat' && step.chat?.ended)) && !busy)
+          advance()
       } else if (e.code === 'Slash' && e.shiftKey) {
         e.preventDefault()
         setAsking(true)
@@ -370,6 +436,12 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {!!s.read_total && (
             <li>
               Read and understood on the first try: {s.read_ok} of {s.read_total}
+            </li>
+          )}
+          {!!s.chat_turns && <li>Talked with the tutor: {s.chat_turns} turns</li>}
+          {!!s.fix_total && (
+            <li>
+              Takeaways said right on the first try: {s.fix_ok} of {s.fix_total}
             </li>
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
@@ -482,6 +554,58 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             <p>Listen to the whole conversation first, without the words. Then show the text and listen again.</p>
           )}
         </section>
+      ) : step.kind === 'chat' && step.chat ? (
+        <section className="card dialogue chat">
+          {step.notes && <p className="muted">{step.notes}</p>}
+          {step.chat.task && (
+            <p className="instruction">
+              Talk with {step.chat.character}. Your goal: {step.chat.task}
+            </p>
+          )}
+          <ol className="lines">
+            {step.lines.map((l, i) => (
+              <li key={i} className={l.you ? 'you' : ''}>
+                <span className="speaker">{l.you ? 'You (as heard)' : l.speaker}</span>
+                {l.you || showText ? (
+                  <>
+                    <span className="es">{l.es}</span>
+                    {!l.you && <span className="en">{l.en}</span>}
+                  </>
+                ) : (
+                  <span className="muted">🔊 {i === step.lines.length - 1 ? 'listen' : '…'}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+          {thinking && chatOpen && <p className="muted thinking">{step.chat.character} is thinking…</p>}
+          {step.chat.new_word && <p className="notes">New word: {step.chat.new_word}</p>}
+          {chatOpen && hint > 0 && (
+            <p className="hint">
+              💡 {step.chat.hint_en}
+              {hint > 1 && step.chat.hint_es && (
+                <>
+                  <br />
+                  <span className="es">{step.chat.hint_es}</span>
+                </>
+              )}
+            </p>
+          )}
+          {step.chat.ended && <p className="instruction">That's the end of the conversation. ¡Chévere!</p>}
+        </section>
+      ) : step.kind === 'fix' && step.chat ? (
+        <section className="card">
+          {step.chat.well_done && <p className="praise">👍 {step.chat.well_done}</p>}
+          {step.chat.said && (
+            <p className="muted">
+              You said: <s className="es">{step.chat.said}</s>
+            </p>
+          )}
+          <p className="instruction">Better:</p>
+          <h2 className="es big">{step.es}</h2>
+          {step.en && <p className="en">{step.en}</p>}
+          {step.notes && <p className="notes">{step.notes}</p>}
+          {!pending && <p className="instruction">Listen, then hold the button and say it.</p>}
+        </section>
       ) : step.kind === 'turn' ? (
         <section className="card dialogue">
           <p className="muted">{step.notes}</p>
@@ -587,6 +711,18 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </>
         )}
 
+        {step.kind === 'chat' && step.chat?.ended && (
+          <>
+            <div className="row">
+              <button onClick={replay}>Play again</button>
+              <button onClick={() => setShowText((v) => !v)}>{showText ? 'Hide text' : 'Show text'}</button>
+            </div>
+            <button className="primary big" disabled={busy} onClick={advance}>
+              {busy ? 'Getting your takeaways…' : 'Continue'}
+            </button>
+          </>
+        )}
+
         {step.choices.length > 0 && !pending && (
           <>
             <div className="choices">
@@ -619,7 +755,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </button>
         )}
 
-        {pending && speakable && (
+        {pending && speakable && step.kind !== 'fix' && (
           <TalkButton
             label="Say it again"
             secondary
@@ -644,8 +780,28 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
               onStart={startRecording}
               onStop={stopRecording}
             />
-            <div className="row">
-              {step.kind === 'say' && <button onClick={replay}>Hear it again</button>}
+            <div className="row wrap">
+              {(step.kind === 'say' || step.kind === 'fix') && <button onClick={replay}>Hear it again</button>}
+              {chatOpen && step.chat && (
+                <>
+                  <button onClick={replay}>Play again</button>
+                  <button onClick={slower}>
+                    Slower
+                  </button>
+                  <button onClick={() => setShowText((v) => !v)}>{showText ? 'Hide text' : 'Show text'}</button>
+                  <button disabled={hint >= (step.chat.hint_es ? 2 : 1)} onClick={() => setHelp({ step: step.id, level: hint + 1 })}>
+                    {hint === 0 ? 'Help' : 'Show the Spanish'}
+                  </button>
+                  {step.chat.can_redo && (
+                    <button disabled={busy} onClick={redo}>
+                      That's not what I said
+                    </button>
+                  )}
+                  <button disabled={busy} onClick={skipChat}>
+                    Skip the conversation
+                  </button>
+                </>
+              )}
               {(step.kind === 'speech' || (step.kind === 'turn' && step.lines.length > 0)) && (
                 <button onClick={replay}>Play again</button>
               )}
@@ -672,6 +828,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           ? 'Keys: Enter to continue · R to replay'
           : step.kind === 'type'
           ? 'Keys: Enter to check'
+          : step.kind === 'chat' && step.chat?.ended
+          ? 'Keys: Enter to continue · R to replay'
           : step.kind === 'listen' || step.kind === 'dialogue'
             ? 'Keys: Enter for next · R to replay'
             : step.choices.length
@@ -804,6 +962,7 @@ const VERDICT_TEXT: Record<Feedback['verdict'], string> = {
   wrong: 'Not quite.',
   unclear: "I didn't catch that.",
   alternative: 'Also right!',
+  chat: '',
 }
 
 function FeedbackPanel({ fb, typed = false }: { fb: Feedback; typed?: boolean }) {
