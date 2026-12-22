@@ -20,6 +20,9 @@ dependencies:
       - fastapi==0.*
       - uvicorn[standard]==0.*
       - python-multipart==0.*
+      # LLM tutor (Claude Haiku): questions, conversation, progress notes
+      - anthropic==1.*
+      - pydantic==2.*
       # Tests (python -m pytest)
       - pytest
       # Speech-to-text (Whisper via CTranslate2)

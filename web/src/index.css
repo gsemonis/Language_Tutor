@@ -352,3 +352,11 @@ header .link {
 .sounds .seg + .seg::before { content: '·'; color: #bbb; margin: 0 0.15em; }
 .sounds .seg.weak { color: #b42318; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
 .tip { margin: 0.3rem 0 0.5rem; }
+
+header .ask-link { margin-left: 0.75rem; font-weight: 600; }
+.ask { text-align: left; }
+.ask textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 0.6rem;
+  border-radius: 8px; border: 1px solid #ccc; resize: vertical; margin: 0.5rem 0; }
+.ask .answer { margin-bottom: 0.5rem; }
+.ask .examples { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; }
+.ask .examples .en { color: #666; font-size: 0.9em; }

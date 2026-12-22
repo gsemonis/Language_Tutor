@@ -8,6 +8,14 @@ language: es               # ISO code passed to speech-to-text
 instruction_language: en   # the tutor explains in English
 course: courses/es-VE
 
+# What the LLM tutor needs to know about this course's variety of the language.
+tutor:
+  dialect: >-
+    Venezuelan Spanish first, then Mexican and other Latin American Spanish. Use Venezuelan
+    words and usage (chévere, chamo, pana, ¿qué más?), mention Mexican or other Latin American
+    differences only when they matter. Never teach Spain-only forms (vosotros, vale, tío) unless
+    asked. Use tú with friends and people your age, usted with elders and in formal situations.
+
 stt:
   engine: whisper
   # Latin American fine-tune (built by env/convert_latam_model.sh): faster and closer to

@@ -23,6 +23,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -33,6 +34,8 @@ from langtutor.engine.session import LessonSession, Step
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
+from langtutor.tutor.ask import ask as tutor_ask
+from langtutor.tutor.llm import LLM, TutorUnavailable
 
 log = logging.getLogger("langtutor.server")
 
@@ -67,6 +70,8 @@ class Tutor:
         self.speaker = Speaker(self.profile)
         self.stt = None  # loaded at startup (takes a few seconds, uses the GPU)
         self.pron = self._make_pron()
+        load_dotenv()  # ANTHROPIC_API_KEY for the LLM tutor
+        self.llm = LLM(self.store)
         self.lock = threading.Lock()
         self.sessions: dict[int, LessonSession] = {}
         self.audio: dict[str, Path] = {}  # audio id -> file, for /api/audio
@@ -378,6 +383,43 @@ def type_answer(sid: int, body: TypeBody) -> dict[str, Any]:
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
         return {"feedback": fb.to_dict(), "step": tutor.step_json(s)}
+
+
+class AskBody(BaseModel):
+    question: str
+    feedback: dict[str, str] | None = None  # the last answer's heard / expected / verdict, if any
+
+
+@app.post("/api/sessions/{sid}/ask")
+def ask(sid: int, body: AskBody) -> dict[str, Any]:
+    """A question for the LLM tutor during a lesson. Doesn't change the lesson."""
+    if not body.question.strip():
+        raise HTTPException(400, "Type a question.")
+    with tutor.lock:
+        s = tutor.session(sid)
+        ctx = s.tutor_context()
+        if body.feedback:
+            ctx["feedback"] = {k: s._hide_name(str(v))[:200] for k, v in body.feedback.items()
+                               if k in ("heard", "expected", "verdict")}
+        try:
+            a = tutor_ask(
+                tutor.llm, question=s._hide_name(body.question), context=ctx,
+                language=tutor.profile.name, instruction="English" if tutor.profile.instruction_language == "en"
+                else tutor.profile.instruction_language,
+                dialect=tutor.profile.tutor.get("dialect", ""), session_id=sid,
+            )
+        except TutorUnavailable as e:
+            raise HTTPException(503, str(e)) from e
+        examples = []
+        for ex in a.examples[:3]:
+            es = s._fill(ex.es)
+            try:
+                url = tutor.audio_url(tutor.speaker.say(s._fill(ex.es, audio=True), role="teacher"))
+            except Exception as e:  # a missing clip shouldn't lose the answer
+                log.warning("no audio for example %r: %s", es, e)
+                url = ""
+            examples.append({"es": es, "en": s._fill(ex.en, english=True), "audio": url})
+        return {"answer": s._fill(a.answer, english=True), "examples": examples}
 
 
 @app.post("/api/sessions/{sid}/practice")

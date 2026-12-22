@@ -81,6 +81,11 @@ export interface Feedback {
   canUndo?: boolean // set by the app: a wrong pick that can be taken back
 }
 
+export interface TutorAnswer {
+  answer: string
+  examples: { es: string; en: string; audio: string }[]
+}
+
 export interface LessonInfo {
   id: number
   unit: number
@@ -131,6 +136,14 @@ export const api = {
     call<{ feedback: Feedback; step: Step }>(
       `/api/sessions/${step.session_id}/type`,
       json({ step_id: step.id, text, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
+    ),
+  ask: (step: Step, question: string, feedback: Feedback | null) =>
+    call<TutorAnswer>(
+      `/api/sessions/${step.session_id}/ask`,
+      json({
+        question,
+        feedback: feedback ? { heard: feedback.heard, expected: feedback.expected, verdict: feedback.verdict } : null,
+      }),
     ),
   practice: (step: Step, audio: Blob) => {
     const form = new FormData()

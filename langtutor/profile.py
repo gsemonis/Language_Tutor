@@ -25,6 +25,7 @@ class LanguageProfile:
     stt: dict[str, Any]
     tts: dict[str, Any]
     pronunciation: dict[str, Any] = field(default_factory=dict)
+    tutor: dict[str, Any] = field(default_factory=dict)  # notes for the LLM tutor (dialect, ...)
 
     @property
     def slow_speed(self) -> float:
@@ -56,4 +57,5 @@ def load_profile(code: str, languages_dir: Path = LANGUAGES_DIR) -> LanguageProf
         stt=data["stt"],
         tts=data["tts"],
         pronunciation=data.get("pronunciation", {}),
+        tutor=data.get("tutor", {}),
     )

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, isRecall, type Feedback, type LessonInfo, type Step } from './api'
+import { api, isRecall, type Feedback, type LessonInfo, type Step, type TutorAnswer } from './api'
 import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
 
@@ -120,6 +120,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const [error, setError] = useState('')
   const [showText, setShowText] = useState(false) // dialogue: text hidden on the first listen
   const [typed, setTyped] = useState('') // type step: the answer box
+  const [asking, setAsking] = useState(false) // the Ask panel is open
   const typeBox = useRef<HTMLInputElement>(null)
   const recorder = useRef(new Recorder())
   const promptEnd = useRef(0)
@@ -293,14 +294,18 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   // Keyboard: hold Space to speak, Enter to go on, R to replay.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.repeat) return
-      if (e.target instanceof HTMLInputElement && !e.target.disabled) return // typing an answer
+      if (e.repeat || asking) return
+      if ((e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && !e.target.disabled)
+        return // typing an answer
       if (e.code === 'Space') {
         e.preventDefault()
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
         else if (['listen', 'intro', 'dialogue'].includes(step.kind) && !busy) advance()
+      } else if (e.code === 'Slash' && e.shiftKey) {
+        e.preventDefault()
+        setAsking(true)
       } else if (e.code === 'KeyU') {
         undo()
       } else if (e.code === 'KeyR') {
@@ -390,7 +395,11 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             ← Lessons
           </button>
           <span className="phase">{step.phase_title}</span>
+          <button className="link ask-link" onClick={() => setAsking(true)}>
+            Ask
+          </button>
         </header>
+        {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
         <section className="card intro">
           <h1>{step.en}</h1>
           {step.goals.length > 0 && (
@@ -438,7 +447,11 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         <span className="phase">
           {step.phase_title} · {step.position} of {step.total}
         </span>
+        <button className="link ask-link" onClick={() => setAsking(true)}>
+          Ask
+        </button>
       </header>
+      {asking && <AskPanel step={step} feedback={feedback} onClose={() => setAsking(false)} />}
 
       {step.kind === 'speech' ? (
         <section className="card">
@@ -666,6 +679,95 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             : 'Keys: hold Space to speak · R to replay'}
       </p>
     </main>
+  )
+}
+
+function AskPanel({ step, feedback, onClose }: { step: Step; feedback: Feedback | null; onClose: () => void }) {
+  const [question, setQuestion] = useState('')
+  const [asked, setAsked] = useState('')
+  const [answer, setAnswer] = useState<TutorAnswer | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const box = useRef<HTMLTextAreaElement>(null)
+  const close = useRef(onClose)
+  useEffect(() => {
+    close.current = onClose
+  })
+
+  useEffect(() => {
+    stopPlayback() // once, on opening
+    box.current?.focus()
+    const esc = (e: KeyboardEvent) => e.code === 'Escape' && close.current()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [])
+
+  const send = async () => {
+    const q = question.trim()
+    if (!q || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      setAnswer(await api.ask(step, q, feedback))
+      setAsked(q)
+      setQuestion('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+      box.current?.focus()
+    }
+  }
+
+  return (
+    <section className="card ask" aria-label="Ask the tutor">
+      <p className="instruction">Ask the tutor anything about this lesson, in English.</p>
+      {answer && (
+        <div className="answer">
+          <p className="muted">“{asked}”</p>
+          <p>{answer.answer}</p>
+          {answer.examples.length > 0 && (
+            <div className="examples">
+              {answer.examples.map((ex, i) => (
+                <button key={i} onClick={() => ex.audio && play(ex.audio)} disabled={!ex.audio}>
+                  🔊 <span className="es">{ex.es}</span> <span className="en">{ex.en}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        <textarea
+          ref={box}
+          rows={2}
+          value={question}
+          maxLength={500}
+          placeholder={answer ? 'Ask something else…' : 'e.g. Why “estás” and not “eres”?'}
+          onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send()
+            }
+          }}
+        />
+        {error && <p className="error">{error}</p>}
+        <div className="row">
+          <button className="primary" disabled={busy || !question.trim()}>
+            {busy ? 'Thinking…' : 'Ask'}
+          </button>
+          <button type="button" onClick={onClose}>
+            Back to the lesson
+          </button>
+        </div>
+      </form>
+    </section>
   )
 }
 

@@ -909,6 +909,37 @@ class LessonSession:
             self._native[key] = (got[0], got[2]) if got else None
         return self._native[key]
 
+    # --- context for the LLM tutor ---------------------------------------------------
+    def tutor_context(self) -> dict[str, Any]:
+        """What the tutor should know when the learner asks a question. The learner's
+        name is left as {name}, so it isn't sent anywhere."""
+        lesson, step = self.lesson, self.current
+        what = {"hear": "listening check: what does it mean?", "read": "reading check: what does it mean?",
+                "recall": "say it from the English", "mix": "say it from the English", "type": "type it from the English",
+                "say": "repeat after the teacher", "listen": "listening to a new phrase",
+                "speech": "natural-speed listening", "dialogue": "the lesson's conversation",
+                "turn": "their line in the conversation", "intro": "lesson start", "done": "lesson finished"}
+        es, en, notes = step.es, step.en, step.notes
+        if step.kind in RATED_KINDS or step.kind in ("listen", "say"):
+            item = self._item(step.item_id)
+            es, en, notes = item.es, item.en, item.notes
+        elif step.kind == "intro":
+            es, en = "", lesson.title
+        missed = sorted({self._item(r["item_id"]).es for r in self.results
+                         if r["kind"] in RATED_KINDS and r.get("correct") is False})
+        return {
+            "lesson_id": lesson.id,
+            "lesson_title": lesson.title,
+            "goals": list(lesson.goals),
+            "step": {"what": what.get(step.kind, step.kind), "es": self._hide_name(es), "en": self._hide_name(en),
+                     "notes": notes},
+            "missed": missed,
+            "known": [f"{it.es} = {it.en}" for it in self.course.items_up_to(lesson.id)],
+        }
+
+    def _hide_name(self, text: str) -> str:
+        return re.sub(rf"\b{re.escape(self.name)}\b", "{name}", text) if self.name else text
+
     # --- end ----------------------------------------------------------------------
     def _finish(self) -> Step:
         recall = [r for r in self.results if r["kind"] in RECALL_KINDS]

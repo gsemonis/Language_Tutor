@@ -61,6 +61,18 @@ CREATE TABLE IF NOT EXISTS lesson_progress (
     status       TEXT NOT NULL,         -- started | done
     completed_at TEXT
 );
+CREATE TABLE IF NOT EXISTS tutor_log (       -- every LLM call: what was asked, what came back, cost
+    id            INTEGER PRIMARY KEY,
+    session_id    INTEGER,
+    at            TEXT NOT NULL,
+    kind          TEXT NOT NULL,        -- ask | conversation | note ...
+    request       TEXT,                 -- the learner's input (JSON)
+    response      TEXT,                 -- the parsed reply (JSON)
+    model         TEXT,
+    input_tokens  INTEGER,
+    output_tokens INTEGER,
+    cost_usd      REAL
+);
 """
 
 
@@ -139,6 +151,18 @@ class Store:
     def delete_review(self, log_id: int) -> None:
         self.db.execute("DELETE FROM review_log WHERE id=?", (log_id,))
         self.db.commit()
+
+    def log_tutor(self, **fields: Any) -> int:
+        fields.setdefault("at", iso(now_utc()))
+        cols = ", ".join(fields)
+        marks = ", ".join("?" for _ in fields)
+        cur = self.db.execute(f"INSERT INTO tutor_log ({cols}) VALUES ({marks})", tuple(fields.values()))
+        self.db.commit()
+        return int(cur.lastrowid)
+
+    def tutor_cost_since(self, since: datetime) -> float:
+        row = self.db.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM tutor_log WHERE at >= ?", (iso(since),)).fetchone()
+        return float(row[0])
 
     def median_latency_ms(self, facet: str, last_n: int = 200) -> float | None:
         rows = self.db.execute(

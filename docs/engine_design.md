@@ -17,6 +17,8 @@ and the research in `docs/teaching_research.md`.
 
 Rule of thumb: **if an answer is fixed, the engine judges it; if judgement is needed, the LLM does, using engine tools.**
 
+**Revised 2026-12-21: single calls, not a tool-using agent.** The engine keeps control of the lesson; it calls the LLM only where judgement is needed, one request at a time, each with a fixed reply shape (structured output, `langtutor/tutor/`). This keeps steps fast and testable; the tool list in section 6 stays as a menu of context the engine can pass in, not tools the LLM calls. Every call is logged with its cost in `tutor_log`, and a monthly budget (default $5, `LANGTUTOR_LLM_BUDGET`) stops calls before it is passed. The learner's name is sent as `{name}` and filled in locally. Built so far: **Ask** (a question from any lesson screen; about 2 s and $0.0002 per question).
+
 ## 2. Data model
 
 ### Course content (read-only, from YAML)
