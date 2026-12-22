@@ -52,3 +52,28 @@ tts:
 pronunciation:
   engine: azure
   locale: es-MX            # Azure has no es-VE assessment; es-MX is closest
+  # Shown under a weak sound. Keys are the sound labels from langtutor/speech/sounds.py.
+  # Sounds a Venezuelan may soften on purpose aren't flagged: s at the end of a syllable.
+  tips:
+    a: "Short and open, like the a in \"father\", but shorter. Same sound wherever it is."
+    e: "Short and pure, like the e in \"bet\". Don't slide into \"ay\" as in English \"day\"."
+    i: "Like the ee in \"see\", but short. No glide at the end."
+    o: "Short and round, like \"oh\" cut short. Don't slide into \"ow\"."
+    u: "Like the oo in \"food\", short, lips rounded."
+    r: "Single r: one quick tap of the tongue tip behind the top teeth, like the tt in American \"butter\"."
+    rr: "Rolled r: several quick taps. Try saying \"butter\" fast over and over, then hold the tap."
+    d: "Between vowels it's soft, like the th in \"this\". At the start, tongue against the top teeth."
+    b: "b and v sound the same. Between vowels the lips barely touch."
+    t: "Tongue tip against the back of the top teeth, with no puff of air."
+    p: "No puff of air after it: hold your hand in front of your mouth, you shouldn't feel one."
+    k: "No puff of air after it, softer than English k."
+    l: "A light l: tongue tip just behind the top teeth. Not the dark l in \"full\"."
+    ñ: "Like the ny in \"canyon\": one sound, tongue flat against the roof of the mouth."
+    y: "Like the y in \"yes\", a bit stronger. (In Venezuela ll and y sound the same.)"
+    ch: "Like the ch in \"church\"."
+    j: "Venezuelans say it as a soft h, as in \"hello\"."
+    g: "Like the g in \"go\"; between vowels it's softer, the back of the tongue barely touching."
+    s: "Like the s in \"see\", never like z."
+    n: "Like English n."
+    m: "Like English m."
+    f: "Like English f."

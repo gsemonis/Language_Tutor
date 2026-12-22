@@ -51,10 +51,19 @@ export interface Step {
   summary: Summary | null
 }
 
+export interface SoundScore {
+  letters: string // how the sound is written ("ch", "ho"); "" for x's second sound
+  sound: string
+  accuracy: number
+  native: number | null // the teacher's score for the same sound
+  weak: boolean
+}
+
 export interface WordScore {
   word: string
   accuracy: number
   error: string
+  sounds?: SoundScore[]
 }
 
 export interface Feedback {
@@ -66,7 +75,7 @@ export interface Feedback {
   retry: boolean
   revealed: boolean
   rating: string
-  pron: { overall: number; native: number | null; close: boolean | null; words: WordScore[] } | null
+  pron: { overall: number; native: number | null; close: boolean | null; words: WordScore[]; tip?: string } | null
   practice?: boolean // set by the app for "say it again" tries
   heardAnswer?: boolean // set by the app after "Hear it" on a recall step
   canUndo?: boolean // set by the app: a wrong pick that can be taken back

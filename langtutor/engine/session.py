@@ -50,10 +50,11 @@ from typing import Any, Callable, Protocol
 from langtutor.engine.checking import Verdict, check
 from langtutor.engine.course import Course, Item, personalise
 from langtutor.engine.listening import hear_and_check
-from langtutor.engine.rating import Attempt, pron_close_to_native
+from langtutor.engine.rating import PRON_SOUND_GAP, Attempt, pron_close_to_native
 from langtutor.engine.scheduler import ReviewScheduler
 from langtutor.engine.store import Store
 from langtutor.speech.base import Audio, SpeechToText
+from langtutor.speech.sounds import is_vowel, segments
 
 log = logging.getLogger(__name__)
 
@@ -72,6 +73,7 @@ CHOICES = 4  # meanings offered in a hear step
 MAX_DUE = 30  # due cards from earlier lessons per session (keeps the review inside the slot)
 MAX_NEW_TEXT = {"write": 8, "read": 4}  # typing / reading cards seen for the first time, per session
 STATE_VERSION = 2  # saved sessions from older versions aren't resumed
+NATIVE_SOUND_TYPICAL = 90.0  # a sound's usual score from native speech, when there's no reference
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
 RELEARN_GAP = 3  # steps before a missed card comes back
@@ -86,7 +88,8 @@ class PronScore:
     overall: float  # learner's pronunciation score, 0-100
     native: float | None  # same text spoken by the teacher voice, for comparison
     close: bool | None  # close enough to native (feeds Easy, later)
-    words: list[dict[str, Any]]  # [{word, accuracy, error}]
+    words: list[dict[str, Any]]  # [{word, accuracy, error, sounds?: [{letters, sound, accuracy, native, weak}]}]
+    tip: str = ""  # how to make the weakest sound, if one stood out
 
 
 # Scores an answer: (audio, reference text) -> (overall, per-word [{word, accuracy, error}],
@@ -166,6 +169,7 @@ class LessonSession:
         language: str = "es",
         rng: random.Random | None = None,
         state: dict[str, Any] | None = None,
+        sound_tips: dict[str, str] | None = None,
     ) -> None:
         """Start a new session, or with `state` (from `state()`), pick up a saved one."""
         self.course = course
@@ -176,6 +180,7 @@ class LessonSession:
         self.voice = voice
         self.pron = pron
         self.language = language
+        self.sound_tips = sound_tips or {}
         self.rng = rng or random.Random()
         self.name = store.get_setting("learner_name")
         self._native: dict[str, tuple[float, list[list[float]]] | None] = {}
@@ -238,7 +243,8 @@ class LessonSession:
 
     @classmethod
     def resume(cls, session_id: int, course: Course, store: Store, stt: SpeechToText, voice: Voice,
-               pron: PronScorer | None = None, language: str = "es") -> "LessonSession | None":
+               pron: PronScorer | None = None, language: str = "es",
+               sound_tips: dict[str, str] | None = None) -> "LessonSession | None":
         """Load a saved session, or None if there's no saved state for it."""
         raw = store.session_state(session_id)
         if not raw:
@@ -246,7 +252,8 @@ class LessonSession:
         state = json.loads(raw)
         if state.get("version") != STATE_VERSION or state.get("lesson_id") not in course.lessons:
             return None
-        return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state)
+        return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state,
+                   sound_tips=sound_tips)
 
     # --- plan ---------------------------------------------------------------------
     def _plan(self) -> list[tuple[str, str]]:
@@ -842,7 +849,9 @@ class LessonSession:
     def _log_say(self, item: Item, fb: Feedback) -> None:
         self.results.append(
             {"kind": "say", "item_id": item.id, "final": True, "correct": fb.verdict == "correct", "mixed": False,
-             "pron": fb.pron.overall if fb.pron else None, "native": fb.pron.native if fb.pron else None}
+             "pron": fb.pron.overall if fb.pron else None, "native": fb.pron.native if fb.pron else None,
+             "weak_sounds": [x["sound"] for w in (fb.pron.words if fb.pron else []) for x in w.get("sounds", [])
+                             if x["weak"]]}
         )
 
     # --- pronunciation ------------------------------------------------------------
@@ -860,7 +869,37 @@ class LessonSession:
             return None
         overall, words, sounds = got
         close = pron_close_to_native(overall, native[0], sounds, native[1]) if native else None
-        return PronScore(overall, native[0] if native else None, close, words)
+        words = [dict(w) for w in words]
+        tip = self._label_sounds(words, sounds, native[1] if native else None)
+        return PronScore(overall, native[0] if native else None, close, words, tip)
+
+    def _label_sounds(self, words: list[dict[str, Any]], sounds: list[list[float]],
+                      native: list[list[float]] | None) -> str:
+        """Name each scored sound (Azure gives Spanish sounds scores but no names) and mark
+        the ones well below the teacher's score for the same sound. Returns a tip for the
+        weakest, or ""."""
+        weakest: tuple[float, str, str, str] | None = None  # (gap, letters, sound, word)
+        for wi, (w, scores) in enumerate(zip(words, sounds)):
+            segs = segments(w["word"], self.language)
+            if not segs or len(segs) != len(scores):
+                continue  # labels wouldn't line up
+            ref = native[wi] if native and wi < len(native) and len(native[wi]) == len(scores) else None
+            out = []
+            for k, (seg, acc) in enumerate(zip(segs, scores)):
+                target = ref[k] if ref else NATIVE_SOUND_TYPICAL
+                gap = target - acc
+                # Venezuelans soften s at the end of a syllable; the es-MX scorer would flag it.
+                soft_s = seg.sound == "s" and (k == len(segs) - 1 or not is_vowel(segs[k + 1].sound))
+                weak = gap >= PRON_SOUND_GAP and not soft_s
+                out.append({"letters": seg.letters, "sound": seg.sound, "accuracy": acc,
+                            "native": ref[k] if ref else None, "weak": weak})
+                if weak and seg.sound in self.sound_tips and (weakest is None or gap > weakest[0]):
+                    weakest = (gap, seg.letters or seg.sound, seg.sound, w["word"])
+            w["sounds"] = out
+        if weakest is None:
+            return ""
+        _, letters, sound, word = weakest
+        return f"“{letters}” in {word.lower()}: {self.sound_tips[sound]}"
 
     def _native_score(self, target: Target) -> tuple[float, list[list[float]]] | None:
         key = target.expected

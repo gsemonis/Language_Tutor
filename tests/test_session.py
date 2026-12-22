@@ -482,3 +482,42 @@ def test_new_typing_cards_are_capped_per_session():
     from langtutor.engine import session as session_mod
     s, store = lesson_2_with_typing()  # lesson 1 unlocked 12 typing cards, none typed yet
     assert sum(1 for k, _ in s._queue if k == "type") == session_mod.MAX_NEW_TEXT["write"]
+
+
+def test_weak_sounds_are_labelled_with_a_tip():
+    """Azure scores each sound without naming it; the engine names them and compares
+    with the teacher's score for the same sound."""
+    def pron(audio, text):
+        if str(audio).startswith("/fake/"):  # the teacher's clip
+            return (95.0, [{"word": "Pero", "accuracy": 95.0, "error": "None"}], [[95.0, 95.0, 90.0, 95.0]])
+        return (70.0, [{"word": "Pero", "accuracy": 70.0, "error": "None"}], [[95.0, 90.0, 40.0, 95.0]])
+
+    s = LessonSession(COURSE, 2, Store(":memory:"), FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0),
+                      sound_tips={"r": "one quick tap"})
+    s.advance()
+    until(s, "say")
+    while not (s.current.kind == "say" and s.current.item_id == "pero"):
+        act(s)
+    fb, _ = s.answer("pero")
+    sounds = fb.pron.words[0]["sounds"]
+    assert [x["letters"] for x in sounds] == ["p", "e", "r", "o"]
+    assert [x["weak"] for x in sounds] == [False, False, True, False]
+    assert sounds[2]["native"] == 90.0
+    assert fb.pron.tip == "“r” in pero: one quick tap"
+
+
+def test_soft_final_s_is_not_flagged():
+    def pron(audio, text):
+        if str(audio).startswith("/fake/"):
+            return (95.0, [{"word": "estás", "accuracy": 95.0, "error": "None"}], [[95.0] * 5])
+        return (80.0, [{"word": "estás", "accuracy": 80.0, "error": "None"}], [[95.0, 30.0, 95.0, 95.0, 30.0]])
+
+    s = LessonSession(COURSE, 2, Store(":memory:"), FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0),
+                      sound_tips={"s": "like see"})
+    s.advance()
+    until(s, "say")
+    while not (s.current.kind == "say" and s.current.item_id == "como-estas"):
+        act(s)
+    fb, _ = s.answer(s.current.es)
+    weak = [x for w in fb.pron.words for x in w.get("sounds", []) if x["weak"]]
+    assert weak == [] and fb.pron.tip == ""

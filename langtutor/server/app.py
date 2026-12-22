@@ -159,6 +159,7 @@ class Tutor:
             s = LessonSession.resume(
                 sid, self.course, self.store, self.stt, self.speaker,
                 pron=self.pron, language=self.profile.language,
+                sound_tips=self.profile.pronunciation.get("tips"),
             )
             if s is None:
                 raise HTTPException(404, "That lesson can't be resumed. Start it again from the lesson list.")
@@ -253,6 +254,7 @@ def start(body: StartBody) -> dict[str, Any]:
         s = LessonSession(
             tutor.course, body.lesson_id, tutor.store, tutor.stt, tutor.speaker,
             pron=tutor.pron, language=tutor.profile.language,
+            sound_tips=tutor.profile.pronunciation.get("tips"),
         )
         tutor.sessions = {s.session_id: s}  # one learner, one open lesson
         tutor.prewarm(s)

@@ -727,6 +727,24 @@ function FeedbackPanel({ fb, typed = false }: { fb: Feedback; typed?: boolean })
               </span>
             ))}
           </div>
+          {fb.pron.words
+            .filter((w) => w.sounds?.some((x) => x.weak))
+            .map((w, i) => (
+              <p key={i} className="sounds es" aria-label={`Sounds in ${w.word}`}>
+                {w.sounds!
+                  .filter((x) => x.letters)
+                  .map((x, k) => (
+                    <span
+                      key={k}
+                      className={`seg ${x.weak ? 'weak' : ''}`}
+                      title={`${Math.round(x.accuracy)}${x.native !== null ? ` (Paola ${Math.round(x.native)})` : ''}`}
+                    >
+                      {x.letters}
+                    </span>
+                  ))}
+              </p>
+            ))}
+          {fb.pron.tip && <p className="tip">{fb.pron.tip}</p>}
           <p className="muted">
             Pronunciation {Math.round(fb.pron.overall)}
             {fb.pron.native !== null && ` (Paola scores ${Math.round(fb.pron.native)} on the same words)`}

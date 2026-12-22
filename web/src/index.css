@@ -347,3 +347,8 @@ header .link {
 .type-form { display: flex; gap: 0.5rem; margin-top: 0.75rem; }
 .type-form input { flex: 1; min-width: 0; font-size: 1.3rem; padding: 0.5rem 0.75rem; border-radius: 8px; border: 1px solid #ccc; }
 .oops { align-self: center; }
+
+.sounds { font-size: 1.4rem; margin: 0.4rem 0 0; letter-spacing: 0.02em; }
+.sounds .seg + .seg::before { content: '·'; color: #bbb; margin: 0 0.15em; }
+.sounds .seg.weak { color: #b42318; text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
+.tip { margin: 0.3rem 0 0.5rem; }
