@@ -159,12 +159,24 @@ export const api = {
       `/api/sessions/${step.session_id}/type`,
       json({ step_id: step.id, text, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
     ),
-  ask: (step: Step, question: string, feedback: Feedback | null) =>
+  ask: (step: Step, question: string, feedback: Feedback | null, why = false) =>
     call<TutorAnswer>(
       `/api/sessions/${step.session_id}/ask`,
       json({
         question,
-        feedback: feedback ? { heard: feedback.heard, expected: feedback.expected, verdict: feedback.verdict } : null,
+        why,
+        card: { kind: step.kind, item_id: step.item_id, es: step.es, en: step.en },
+        feedback: feedback
+          ? {
+              heard: feedback.heard,
+              expected: feedback.expected,
+              verdict: feedback.verdict,
+              note: feedback.note,
+              weak: (feedback.pron?.words ?? []).flatMap((w) =>
+                (w.sounds ?? []).filter((x) => x.weak).map((x) => `“${x.letters}” in ${w.word}`),
+              ),
+            }
+          : null,
       }),
     ),
   chat: (step: Step, audio: Blob) => {

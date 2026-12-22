@@ -42,13 +42,30 @@ example as it is said, with normal spelling and accents.
 
 About this course: {dialect}"""
 
+WHY_QUESTION = "Why was my answer wrong, and how do I remember the right one?"
+WHY_RULES = """
+
+This is a "Why?" tap right after a miss. Answer in 2 or 3 sentences, talking to the learner as "you":
+- Say what the difference was between their answer and the right one, then give one way to remember it.
+- If they gave no answer, skip the comparison (don't guess what they might have said): explain \
+the right one and help them remember it.
+- If what speech recognition heard sounds like the right answer (e.g. "Ceveret" for "chévere", \
+"Pedro" for "pero"), say it probably misheard them, and point to the sound that may have caused it \
+(see their weak sounds, if listed). Don't explain a mistake they didn't make.
+- For a wrong pick in a listening or reading check, say what the phrase means, what the one they \
+picked means (if it's a phrase they know), and how to tell them apart.
+- One example: the right answer, or a short phrase using it."""
+
 
 def ask(llm: LLM, *, question: str, context: dict[str, Any], language: str, instruction: str,
-        dialect: str, session_id: int | None = None) -> Answer:
-    question = question.strip()[:MAX_QUESTION]
+        dialect: str, session_id: int | None = None, why: bool = False) -> Answer:
+    """A typed question, or with why=True the one-tap "Why?" after a miss."""
+    question = WHY_QUESTION if why else question.strip()[:MAX_QUESTION]
     system = SYSTEM.format(language=language, instruction=instruction, dialect=dialect)
+    if why:
+        system += WHY_RULES
     user = _render(context) + f"\n\nThe learner's question:\n{question}"
-    return llm.parse("ask", system, user, Answer, session_id=session_id,
+    return llm.parse("why" if why else "ask", system, user, Answer, session_id=session_id,
                      request={"question": question, "context": context})
 
 
@@ -62,8 +79,18 @@ def _render(ctx: dict[str, Any]) -> str:
                      + (f" ({step['notes']})" if step.get("notes") else ""))
     fb = ctx.get("feedback")
     if fb:
-        lines.append(f"Their last answer: they said or typed “{fb.get('heard', '')}”, expected “{fb.get('expected', '')}”"
-                     f" (marked {fb.get('verdict', '')}).")
+        if fb.get("heard"):
+            lines.append(f"Their last answer: they said or typed “{fb['heard']}”, expected “{fb.get('expected', '')}”"
+                         f" (marked {fb.get('verdict', '')}).")
+        elif fb.get("note"):  # a pick in a listening or reading check: the note says what they picked
+            lines.append(f"Their last answer was wrong; the right answer: “{fb.get('expected', '')}”.")
+        else:
+            lines.append(f"No answer given (the learner pressed “Show me” or “I don't know”). "
+                         f"The right answer: “{fb.get('expected', '')}”.")
+        if fb.get("note"):
+            lines.append(f"The app told them: {fb['note']}")
+        if fb.get("weak"):
+            lines.append("Their weakest sounds in that answer: " + "; ".join(fb["weak"]))
     if ctx.get("missed"):
         lines.append("Missed so far today: " + ", ".join(ctx["missed"]))
     if ctx.get("known"):

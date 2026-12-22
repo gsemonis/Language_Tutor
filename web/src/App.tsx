@@ -146,7 +146,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const [error, setError] = useState('')
   const [showText, setShowText] = useState(false) // dialogue: text hidden on the first listen
   const [typed, setTyped] = useState('') // type step: the answer box
-  const [asking, setAsking] = useState(false) // the Ask panel is open
+  const [asking, setAsking] = useState<false | 'ask' | 'why'>(false) // the Ask panel is open (why: after a miss)
   const [help, setHelp] = useState({ step: 0, level: 0 }) // chat: 1 English idea, 2 also the Spanish
   const hint = help.step === step.id ? help.level : 0
   const typeBox = useRef<HTMLInputElement>(null)
@@ -213,6 +213,11 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       setPending(next)
       if (modelAudio(step)) play(modelAudio(step))
     })
+
+  // "Why?" after a miss: once the answer is final (not before a retry, which it would give away).
+  const canWhy =
+    !!feedback && !feedback.practice && !feedback.retry && feedback.verdict !== 'chat' &&
+    (['wrong', 'near_miss', 'alternative'].includes(feedback.verdict) || feedback.revealed)
 
   // After a try on a recall step: hear the answer, then say it (counts as not remembered).
   const canHear =
@@ -371,7 +376,9 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           advance()
       } else if (e.code === 'Slash' && e.shiftKey) {
         e.preventDefault()
-        setAsking(true)
+        setAsking('ask')
+      } else if (e.code === 'KeyW' && canWhy) {
+        setAsking('why')
       } else if (e.code === 'KeyU') {
         undo()
       } else if (e.code === 'KeyR') {
@@ -467,7 +474,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             ← Lessons
           </button>
           <span className="phase">{step.phase_title}</span>
-          <button className="link ask-link" onClick={() => setAsking(true)}>
+          <button className="link ask-link" onClick={() => setAsking('ask')}>
             Ask
           </button>
         </header>
@@ -519,11 +526,13 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         <span className="phase">
           {step.phase_title} · {step.position} of {step.total}
         </span>
-        <button className="link ask-link" onClick={() => setAsking(true)}>
+        <button className="link ask-link" onClick={() => setAsking('ask')}>
           Ask
         </button>
       </header>
-      {asking && <AskPanel step={step} feedback={feedback} onClose={() => setAsking(false)} />}
+      {asking && (
+        <AskPanel step={step} feedback={feedback} why={asking === 'why'} onClose={() => setAsking(false)} />
+      )}
 
       {step.kind === 'speech' ? (
         <section className="card">
@@ -686,7 +695,9 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       </section>
       )}
 
-      {feedback && <FeedbackPanel fb={feedback} typed={step.kind === 'type'} />}
+      {feedback && (
+        <FeedbackPanel fb={feedback} typed={step.kind === 'type'} onWhy={canWhy ? () => setAsking('why') : undefined} />
+      )}
       {error && <p className="error">{error}</p>}
 
       <div className="controls">
@@ -835,12 +846,14 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             : step.choices.length
             ? step.kind === 'read' ? 'Keys: 1-4 to choose' : 'Keys: 1-4 to choose · R to replay'
             : 'Keys: hold Space to speak · R to replay'}
+        {canWhy && ' · W for why'}
       </p>
     </main>
   )
 }
 
-function AskPanel({ step, feedback, onClose }: { step: Step; feedback: Feedback | null; onClose: () => void }) {
+function AskPanel(props: { step: Step; feedback: Feedback | null; why?: boolean; onClose: () => void }) {
+  const { step, feedback, onClose } = props
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState('')
   const [answer, setAnswer] = useState<TutorAnswer | null>(null)
@@ -852,22 +865,12 @@ function AskPanel({ step, feedback, onClose }: { step: Step; feedback: Feedback 
     close.current = onClose
   })
 
-  useEffect(() => {
-    stopPlayback() // once, on opening
-    box.current?.focus()
-    const esc = (e: KeyboardEvent) => e.code === 'Escape' && close.current()
-    window.addEventListener('keydown', esc)
-    return () => window.removeEventListener('keydown', esc)
-  }, [])
-
-  const send = async () => {
-    const q = question.trim()
-    if (!q || busy) return
+  const ask = async (q: string, why = false) => {
     setBusy(true)
     setError('')
     try {
-      setAnswer(await api.ask(step, q, feedback))
-      setAsked(q)
+      setAnswer(await api.ask(step, q, feedback, why))
+      setAsked(why ? 'Why?' : q)
       setQuestion('')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -876,10 +879,31 @@ function AskPanel({ step, feedback, onClose }: { step: Step; feedback: Feedback 
       box.current?.focus()
     }
   }
+  const askRef = useRef(ask)
+  useEffect(() => {
+    askRef.current = ask
+  })
+  const startWithWhy = useRef(!!props.why)
+
+  useEffect(() => {
+    stopPlayback() // once, on opening
+    box.current?.focus()
+    if (startWithWhy.current) askRef.current('', true)
+    const esc = (e: KeyboardEvent) => e.code === 'Escape' && close.current()
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [])
+
+  const send = () => {
+    const q = question.trim()
+    if (!q || busy) return
+    ask(q)
+  }
 
   return (
     <section className="card ask" aria-label="Ask the tutor">
       <p className="instruction">Ask the tutor anything about this lesson, in English.</p>
+      {busy && !answer && <p className="muted thinking">Thinking…</p>}
       {answer && (
         <div className="answer">
           <p className="muted">“{asked}”</p>
@@ -965,7 +989,7 @@ const VERDICT_TEXT: Record<Feedback['verdict'], string> = {
   chat: '',
 }
 
-function FeedbackPanel({ fb, typed = false }: { fb: Feedback; typed?: boolean }) {
+function FeedbackPanel({ fb, typed = false, onWhy }: { fb: Feedback; typed?: boolean; onWhy?: () => void }) {
   const ok = fb.verdict === 'correct' || fb.verdict === 'alternative'
   return (
     <section className={`feedback ${fb.verdict}`}>
@@ -1011,6 +1035,11 @@ function FeedbackPanel({ fb, typed = false }: { fb: Feedback; typed?: boolean })
             {fb.pron.native !== null && ` (Paola scores ${Math.round(fb.pron.native)} on the same words)`}
           </p>
         </div>
+      )}
+      {onWhy && (
+        <button className="why" onClick={onWhy}>
+          Why?
+        </button>
       )}
     </section>
   )

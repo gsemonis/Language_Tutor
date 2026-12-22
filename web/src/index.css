@@ -372,3 +372,4 @@ s.es { text-decoration-color: #c62828; }
 .chat .lines .en { grid-column: 1; }
 .chat .speaker { font-size: 0.85rem; }
 .row.wrap { flex-wrap: wrap; }
+.feedback .why { margin-top: 0.5rem; }

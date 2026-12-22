@@ -114,3 +114,36 @@ def test_out_of_credits_says_to_add_more():
 def test_default_budget_is_five_dollars(monkeypatch):
     monkeypatch.delenv("LANGTUTOR_LLM_BUDGET", raising=False)
     assert LLM(Store(":memory:")).monthly_budget == 5.0
+
+
+def test_why_asks_a_fixed_question_with_the_miss_and_logs_it_as_why():
+    s, store = session_with_name()
+    llm, messages = fake_llm(store)
+    ctx = s.tutor_context()
+    ctx["feedback"] = {"heard": "Ceveret", "expected": "chévere", "verdict": "wrong",
+                       "note": "", "weak": ["“ch” in chévere"]}
+    ask(llm, question="ignored", context=ctx, language="Spanish", instruction="English", dialect="", why=True)
+    call = messages.calls[0]
+    assert "Why?\" tap right after a miss" in call["system"]
+    user = call["messages"][0]["content"]
+    assert "Why was my answer wrong" in user and "ignored" not in user
+    assert "“Ceveret”" in user and "“ch” in chévere" in user
+    assert store.db.execute("SELECT kind FROM tutor_log").fetchone()[0] == "why"
+
+
+def test_context_uses_the_card_on_screen_not_the_next_step():
+    s, _ = session_with_name()
+    item = COURSE.lessons[3].new_items[0]
+    ctx = s.tutor_context({"kind": "mix", "item_id": item.id, "es": "x", "en": "y"})
+    assert ctx["step"]["es"] == item.es and ctx["step"]["what"] == "say it from the English"
+    other = s.tutor_context({"kind": "fix", "item_id": "fix:0", "es": "Estoy bien", "en": "I'm fine"})
+    assert other["step"]["es"] == "Estoy bien"
+
+
+def test_no_answer_is_described_as_such():
+    s, store = session_with_name()
+    llm, messages = fake_llm(store)
+    ctx = s.tutor_context()
+    ctx["feedback"] = {"heard": "", "expected": "chévere", "verdict": "wrong"}
+    ask(llm, question="", context=ctx, language="Spanish", instruction="English", dialect="", why=True)
+    assert "No answer given" in messages.calls[0]["messages"][0]["content"]

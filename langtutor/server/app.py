@@ -409,26 +409,32 @@ def type_answer(sid: int, body: TypeBody) -> dict[str, Any]:
 
 
 class AskBody(BaseModel):
-    question: str
-    feedback: dict[str, str] | None = None  # the last answer's heard / expected / verdict, if any
+    question: str = ""
+    why: bool = False  # the one-tap "Why?" after a miss (question not needed)
+    feedback: dict[str, Any] | None = None  # the last answer: heard, expected, verdict, note, weak sounds
+    card: dict[str, Any] | None = None  # the card on screen: kind, item_id, es, en
 
 
 @app.post("/api/sessions/{sid}/ask")
 def ask(sid: int, body: AskBody) -> dict[str, Any]:
     """A question for the LLM tutor during a lesson. Doesn't change the lesson."""
-    if not body.question.strip():
+    if not body.question.strip() and not body.why:
         raise HTTPException(400, "Type a question.")
     with tutor.lock:
         s = tutor.session(sid)
-        ctx = s.tutor_context()
+        ctx = s.tutor_context(body.card)
         if body.feedback:
-            ctx["feedback"] = {k: s._hide_name(str(v))[:200] for k, v in body.feedback.items()
-                               if k in ("heard", "expected", "verdict")}
+            fb = {k: s._hide_name(str(v))[:200] for k, v in body.feedback.items()
+                  if k in ("heard", "expected", "verdict", "note")}
+            weak = body.feedback.get("weak")
+            if isinstance(weak, list):
+                fb["weak"] = [s._hide_name(str(w))[:80] for w in weak[:6]]
+            ctx["feedback"] = fb
         try:
             a = tutor_ask(
                 tutor.llm, question=s._hide_name(body.question), context=ctx,
                 language=tutor.profile.name, instruction=tutor.instruction,
-                dialect=tutor.profile.tutor.get("dialect", ""), session_id=sid,
+                dialect=tutor.profile.tutor.get("dialect", ""), session_id=sid, why=body.why,
             )
         except TutorUnavailable as e:
             raise HTTPException(503, str(e)) from e

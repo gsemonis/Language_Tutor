@@ -1091,10 +1091,15 @@ class LessonSession:
         return step
 
     # --- context for the LLM tutor ---------------------------------------------------
-    def tutor_context(self) -> dict[str, Any]:
-        """What the tutor should know when the learner asks a question. The learner's
-        name is left as {name}, so it isn't sent anywhere."""
+    def tutor_context(self, card: dict[str, Any] | None = None) -> dict[str, Any]:
+        """What the tutor should know when the learner asks a question. `card` is the
+        step on screen when it differs from the current one (after an answer, the app
+        still shows the card answered: kind, item_id, es, en). The learner's name is
+        left as {name}, so it isn't sent anywhere."""
         lesson, step = self.lesson, self.current
+        if card:
+            step = Step(id=0, kind=str(card.get("kind", "")), item_id=str(card.get("item_id", "")),
+                        es=str(card.get("es", ""))[:300], en=str(card.get("en", ""))[:300])
         what = {"hear": "listening check: what does it mean?", "read": "reading check: what does it mean?",
                 "recall": "say it from the English", "mix": "say it from the English", "type": "type it from the English",
                 "say": "repeat after the teacher", "listen": "listening to a new phrase",
@@ -1102,7 +1107,7 @@ class LessonSession:
                 "turn": "their line in the conversation", "intro": "lesson start", "done": "lesson finished",
                 "chat": "the end-of-lesson conversation with the tutor", "fix": "saying a conversation takeaway better"}
         es, en, notes = step.es, step.en, step.notes
-        if step.kind in RATED_KINDS or step.kind in ("listen", "say"):
+        if (step.kind in RATED_KINDS or step.kind in ("listen", "say")) and step.item_id in self.course.items:
             item = self._item(step.item_id)
             es, en, notes = item.es, item.en, item.notes
         elif step.kind == "intro":
