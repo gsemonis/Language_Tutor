@@ -2,7 +2,7 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'chat' | 'fix' | 'done'
+  | 'chat' | 'fix' | 'drill' | 'done'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -67,7 +67,7 @@ export interface Step {
   task: '' | 'count_words' | 'spot' | 'repeat'
   lines: { speaker: string; es: string; en: string; you: boolean }[]
   chat: ChatInfo | null
-  summary: Summary | null
+  summary: (Summary & { for_today?: string; drill?: string | null }) | null
 }
 
 export interface SoundScore {
@@ -98,6 +98,17 @@ export interface Feedback {
   practice?: boolean // set by the app for "say it again" tries
   heardAnswer?: boolean // set by the app after "Hear it" on a recall step
   canUndo?: boolean // set by the app: a wrong pick that can be taken back
+}
+
+export interface LessonNote {
+  note: string
+  for_tomorrow: string
+  report?: {
+    summary: string
+    sticking: string[]
+    struggling: string[]
+    suggestions: { change: string; why: string }[]
+  }
 }
 
 export interface TutorAnswer {
@@ -188,6 +199,7 @@ export const api = {
       body: form,
     })
   },
+  note: (sid: number) => call<LessonNote>(`/api/sessions/${sid}/note`),
   chatRedo: (step: Step) =>
     call<{ step: Step }>(`/api/sessions/${step.session_id}/chat/redo`, json({ step_id: step.id })),
   chatSlow: (step: Step) =>

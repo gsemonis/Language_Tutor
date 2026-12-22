@@ -373,3 +373,6 @@ s.es { text-decoration-color: #c62828; }
 .chat .speaker { font-size: 0.85rem; }
 .row.wrap { flex-wrap: wrap; }
 .feedback .why { margin-top: 0.5rem; }
+.praise-box { background: #eef7ee; border-radius: 8px; padding: 0.6rem 0.8rem; text-align: left; }
+.note { text-align: left; }
+.note .report ul { padding-left: 1.2rem; }

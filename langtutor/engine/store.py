@@ -73,6 +73,15 @@ CREATE TABLE IF NOT EXISTS tutor_log (       -- every LLM call: what was asked, 
     output_tokens INTEGER,
     cost_usd      REAL
 );
+CREATE TABLE IF NOT EXISTS lesson_notes (    -- the tutor's note after a lesson (and report after a review lesson)
+    session_id    INTEGER PRIMARY KEY,
+    lesson_id     INTEGER,
+    at            TEXT NOT NULL,
+    stats         TEXT,                 -- the numbers the note was written from (JSON)
+    note          TEXT,                 -- LessonNote JSON: note, for_tomorrow, adjust
+    report        TEXT,                 -- ReviewReport JSON, review lessons only
+    applied_in    INTEGER               -- the session that applied its adjustments
+);
 """
 
 
@@ -163,6 +172,28 @@ class Store:
     def tutor_cost_since(self, since: datetime) -> float:
         row = self.db.execute("SELECT COALESCE(SUM(cost_usd), 0) FROM tutor_log WHERE at >= ?", (iso(since),)).fetchone()
         return float(row[0])
+
+    # --- lesson notes ------------------------------------------------------------
+    def save_note(self, session_id: int, lesson_id: int, stats: str, note: str, report: str | None = None) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO lesson_notes (session_id, lesson_id, at, stats, note, report) VALUES (?, ?, ?, ?, ?, ?)",
+            (session_id, lesson_id, iso(now_utc()), stats, note, report))
+        self.db.commit()
+
+    def get_note(self, session_id: int) -> sqlite3.Row | None:
+        return self.db.execute("SELECT * FROM lesson_notes WHERE session_id = ?", (session_id,)).fetchone()
+
+    def pending_note(self) -> sqlite3.Row | None:
+        """The note on the most recent finished lesson, if no lesson has applied it yet."""
+        last = self.db.execute("SELECT id FROM sessions WHERE ended IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        if last is None:
+            return None
+        return self.db.execute("SELECT * FROM lesson_notes WHERE session_id = ? AND applied_in IS NULL",
+                               (last["id"],)).fetchone()
+
+    def mark_note_applied(self, session_id: int, applied_in: int) -> None:
+        self.db.execute("UPDATE lesson_notes SET applied_in = ? WHERE session_id = ?", (applied_in, session_id))
+        self.db.commit()
 
     def median_latency_ms(self, facet: str, last_n: int = 200) -> float | None:
         rows = self.db.execute(

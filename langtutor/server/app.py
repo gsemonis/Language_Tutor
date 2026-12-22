@@ -29,18 +29,21 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from langtutor.engine.course import load_course
+from langtutor.engine.course import load_course, personalise
 from langtutor.engine.session import LessonSession, Step
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
 from langtutor.tutor.ask import ask as tutor_ask
 from langtutor.tutor.chat import ChatPartner
+from langtutor.tutor.notes import NoteWriter
+from langtutor.engine.progress import lesson_stats, review_candidates, unit_stats
 from langtutor.tutor.llm import LLM, TutorUnavailable
 
 log = logging.getLogger("langtutor.server")
 
 PROFILE = "es-VE"
+REPORTS = Path(os.environ.get("LANGTUTOR_REPORTS", "data/reports"))  # review reports, git-ignored
 RECORDINGS = Path(os.environ.get("LANGTUTOR_RECORDINGS", "output/recordings/web"))
 PRON_CACHE = Path("cache/pron_ref")
 WEB_DIST = Path("web/dist")
@@ -75,6 +78,9 @@ class Tutor:
         self.llm = LLM(self.store)
         self.partner = ChatPartner(self.llm, language=self.profile.name, instruction=self.instruction,
                                    dialect=self.profile.tutor.get("dialect", ""))
+        self.notes = NoteWriter(self.llm, language=self.profile.name, instruction=self.instruction,
+                                dialect=self.profile.tutor.get("dialect", ""),
+                                sounds=list((self.profile.pronunciation.get("tips") or {}).keys()))
         self.lock = threading.Lock()
         self.sessions: dict[int, LessonSession] = {}
         self.audio: dict[str, Path] = {}  # audio id -> file, for /api/audio
@@ -497,6 +503,51 @@ def practice(sid: int, item_id: str = Form(...), audio: UploadFile = File(...)) 
             raise HTTPException(404, f"No item {item_id!r}")
         wav = _save_upload(s, sid, f"practice-{item_id}", audio)
         return {"feedback": s.practice(item_id, wav).to_dict()}
+
+
+@app.get("/api/sessions/{sid}/note")
+def lesson_note(sid: int) -> dict[str, Any]:
+    """The tutor's note on a finished lesson (written the first time it's asked for), and
+    the unit report after a review lesson."""
+    with tutor.lock:
+        row = tutor.store.get_note(sid)
+        if row is None:
+            srow = tutor.store.db.execute("SELECT ended FROM sessions WHERE id = ?", (sid,)).fetchone()
+            if srow is None or not srow["ended"]:
+                raise HTTPException(409, "The lesson isn't finished yet.")
+            stats = lesson_stats(tutor.store, tutor.course, sid)
+            try:
+                note = tutor.notes.note(stats, review_candidates(stats))
+            except TutorUnavailable as e:
+                raise HTTPException(503, str(e)) from e
+            report = None
+            if stats["review_lesson"]:
+                try:
+                    report = tutor.notes.report(unit_stats(tutor.store, tutor.course, sid))
+                except TutorUnavailable as e:
+                    log.warning("no review report: %s", e)
+            tutor.store.save_note(sid, stats["lesson_id"], json.dumps(stats, ensure_ascii=False),
+                                  note.model_dump_json(), report.model_dump_json() if report else None)
+            if report:
+                _write_report(stats, report)
+            row = tutor.store.get_note(sid)
+        name = tutor.store.get_setting("learner_name") or "you"
+        note = json.loads(row["note"])
+        out: dict[str, Any] = {"note": personalise(note["note"], name),
+                               "for_tomorrow": personalise(note["for_tomorrow"], name)}
+        if row["report"]:
+            out["report"] = json.loads(row["report"])
+        return out
+
+
+def _write_report(stats: dict[str, Any], report: Any) -> None:
+    """A review report as Markdown in data/reports, for reading at the review."""
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    lines = [f"# Review after lesson {stats['lesson_id']} ({stats['date']})", "", report.summary, "",
+             "## Sticking", *[f"- {x}" for x in report.sticking], "",
+             "## Not sticking yet", *[f"- {x}" for x in report.struggling], "",
+             "## Suggestions", *[f"- **{x.change}** {x.why}" for x in report.suggestions], ""]
+    (REPORTS / f"lesson-{stats['lesson_id']:02d}-session-{stats['session_id']}.md").write_text("\n".join(lines))
 
 
 @app.get("/api/audio/{key}")

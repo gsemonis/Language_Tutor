@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, isRecall, type Feedback, type Gender, type LessonInfo, type Step, type TutorAnswer } from './api'
+import {
+  api,
+  isRecall,
+  type Feedback,
+  type Gender,
+  type LessonInfo,
+  type LessonNote,
+  type Step,
+  type TutorAnswer,
+} from './api'
 import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
 
@@ -162,7 +171,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     promptEnd.current = performance.now()
     const run = async () => {
       if (step.kind === 'listen' || step.kind === 'dialogue') await playAll(step.audio, cancelled)
-      else if (['say', 'hear', 'speech', 'chat', 'fix'].includes(step.kind) && step.audio[0]) await play(step.audio[0])
+      else if (['say', 'drill', 'hear', 'speech', 'chat', 'fix'].includes(step.kind) && step.audio[0])
+        await play(step.audio[0])
       else if (partnerAudio(step)) await play(partnerAudio(step)!)
       if (!cancelled()) {
         setReadyFor(step.id)
@@ -306,7 +316,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
 
   // --- recording -------------------------------------------------------------------
   const speakable =
-    step.kind === 'say' || isRecall(step.kind) || step.kind === 'turn' || step.kind === 'fix' || chatOpen ||
+    step.kind === 'say' || step.kind === 'drill' || isRecall(step.kind) || step.kind === 'turn' ||
+    step.kind === 'fix' || chatOpen ||
     (step.kind === 'speech' && step.task === 'repeat')
   const answering = speakable && !busy // after an answer (pending), speaking is practice
   const pressStart = useRef(0)
@@ -453,6 +464,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
         </ul>
+        <TutorNoteCard sid={step.session_id} />
         {s.culture_note && (
           <section className="card culture">
             <p className="instruction">Venezuela note</p>
@@ -481,6 +493,12 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
         <section className="card intro">
           <h1>{step.en}</h1>
+          {step.summary?.for_today && (
+            <p className="praise-box">
+              From your last lesson: {step.summary.for_today}
+              {step.summary.drill && ` We'll start with a short practice of the ${step.summary.drill} sound.`}
+            </p>
+          )}
           {step.goals.length > 0 && (
             <>
               <p className="instruction">Today you'll learn to:</p>
@@ -691,7 +709,9 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         {step.kind === 'listen' && (
           <p className="instruction">Just listen: no need to speak yet. You'll hear it in three voices.</p>
         )}
-        {step.kind === 'say' && <p className="instruction">Listen, then hold the button and say it.</p>}
+        {(step.kind === 'say' || step.kind === 'drill') && (
+          <p className="instruction">Listen, then hold the button and say it.</p>
+        )}
       </section>
       )}
 
@@ -792,7 +812,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
               onStop={stopRecording}
             />
             <div className="row wrap">
-              {(step.kind === 'say' || step.kind === 'fix') && <button onClick={replay}>Hear it again</button>}
+              {['say', 'drill', 'fix'].includes(step.kind) && <button onClick={replay}>Hear it again</button>}
               {chatOpen && step.chat && (
                 <>
                   <button onClick={replay}>Play again</button>
@@ -949,6 +969,43 @@ function AskPanel(props: { step: Step; feedback: Feedback | null; why?: boolean;
           </button>
         </div>
       </form>
+    </section>
+  )
+}
+
+/** The tutor's note on the lesson just finished (and the unit report after a review lesson). */
+function TutorNoteCard({ sid }: { sid: number }) {
+  const [note, setNote] = useState<LessonNote | null>(null)
+  const [error, setError] = useState('')
+  useEffect(() => {
+    api.note(sid).then(setNote, (e) => setError(e instanceof Error ? e.message : String(e)))
+  }, [sid])
+  if (error) return <p className="muted">No note from the tutor this time ({error}).</p>
+  if (!note) return <p className="muted thinking">The tutor is writing a note on this lesson…</p>
+  return (
+    <section className="card note">
+      <p className="instruction">From the tutor</p>
+      <p>{note.note}</p>
+      <p>
+        <strong>Next time:</strong> {note.for_tomorrow}
+      </p>
+      {note.report && (
+        <div className="report">
+          <p className="instruction">Unit review</p>
+          <p>{note.report.summary}</p>
+          {note.report.sticking.length > 0 && <p>Sticking: {note.report.sticking.join(' · ')}</p>}
+          {note.report.struggling.length > 0 && <p>Not yet: {note.report.struggling.join(' · ')}</p>}
+          {note.report.suggestions.length > 0 && (
+            <ul>
+              {note.report.suggestions.map((x, i) => (
+                <li key={i}>
+                  <strong>{x.change}</strong> {x.why}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </section>
   )
 }

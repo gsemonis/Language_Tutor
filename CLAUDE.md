@@ -35,17 +35,16 @@ more from it? If not, it goes under "Parked".
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; an "Ask" button
-for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
 **Lessons taken:** 1 (2026-12-20, 13 min), 2 (2026-12-21, 19 min). Under 30 minutes
 because typing, texting and the tutor aren't all in yet.
 
 **Next, in order:**
-1. Progress notes: after each lesson, code counts the results (times, misses, weak sounds,
-   trends) and the tutor writes a short note that guides the next lesson; a fuller report
-   after each review lesson.
-2. Write unit 2 before the learner reaches lesson 7.
+1. Write unit 2 before the learner reaches lesson 7.
+2. After lesson 7: re-review how much the progress notes may change (for now only early
+   reviews and one sound drill), using the lesson 6 report.
 3. The texting exercise (a short WhatsApp-style chat per lesson).
 
 **Parked:** an English course for Spanish speakers; a native phone app; starting the tutor
