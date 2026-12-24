@@ -521,3 +521,39 @@ def test_soft_final_s_is_not_flagged():
     fb, _ = s.answer(s.current.es)
     weak = [x for w in fb.pron.words for x in w.get("sounds", []) if x["weak"]]
     assert weak == [] and fb.pron.tip == ""
+
+
+def test_sound_alikes_are_spotted():
+    from langtutor.engine.session import _sounds_alike
+    for heard in ("Cevery", "Savary", "Chevary", "Cheva Ray"):
+        assert _sounds_alike(heard, "chévere")
+    assert _sounds_alike("Pedro", "pero")
+    assert not _sounds_alike("Más", "chévere")
+    assert not _sounds_alike("¿Qué pasa?", "¿qué más?")
+    assert not _sounds_alike("Hasta mañana", "hasta luego")
+
+
+def _misheard_lesson(pron):
+    """Lesson 2 up to the recall of chévere, with recognition spelling it "Cevery"."""
+    store = Store(":memory:")
+    s = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0))
+    while not (s.current.kind in ("recall", "mix") and s.current.item_id == "chevere"):
+        act(s)
+    return s
+
+
+def test_misheard_but_well_pronounced_answer_counts():
+    s = _misheard_lesson(lambda audio, text: (95.0, [{"word": "chévere", "accuracy": 92.0, "error": "None"}],
+                                              [[100.0, 100.0, 95.0, 80.0, 75.0, 80.0]]))
+    fb, _ = s.answer("Cevery")
+    assert fb.verdict == "correct" and not fb.retry
+    assert "pronunciation score shows you said it" in fb.note
+    assert fb.pron is not None
+
+
+def test_misheard_and_badly_pronounced_answer_still_misses_but_shows_the_sounds():
+    s = _misheard_lesson(lambda audio, text: (80.0, [{"word": "chévere", "accuracy": 60.0, "error": "None"}],
+                                              [[100.0, 100.0, 95.0, 40.0, 0.0, 10.0]]))
+    fb, _ = s.answer("Cevery")
+    assert fb.verdict == "wrong" and fb.retry
+    assert fb.pron is not None and fb.pron.overall == 80.0

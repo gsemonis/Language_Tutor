@@ -97,8 +97,9 @@ def test_next_lesson_brings_items_back_first_and_drills_the_sound():
     assert drills and queue[1][0] == "drill"
     assert all("ch" in COURSE.items[i].es for i in drills)
     assert s.current.summary["drill"] == "ch"
-    # The note is used once.
+    # Used once a lesson that applied it is finished.
     assert store.get_note(first.session_id)["applied_in"] == s.session_id
+    run_through(s)
     again = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     assert not any(k == "drill" for k, _ in again._queue)
 
@@ -123,3 +124,16 @@ def test_no_note_no_changes():
     s = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     assert s.current.summary is None
     assert not any(k == "drill" for k, _ in s._queue)
+
+
+def test_a_restarted_lesson_keeps_the_note():
+    store = store_with_name()
+    first = finish(store, 1)
+    save_note(store, first.session_id, for_tomorrow="Watch the r.")
+    abandoned = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    assert abandoned.current.summary["for_today"] == "Watch the r."
+    again = LessonSession(COURSE, 2, store, FakeSTT(), FakeVoice(), rng=random.Random(0))  # started over
+    assert again.current.summary["for_today"] == "Watch the r."
+    run_through(again)
+    after = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    assert after.current.summary is None  # used by a finished lesson: not again

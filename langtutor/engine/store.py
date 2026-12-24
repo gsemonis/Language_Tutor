@@ -184,12 +184,14 @@ class Store:
         return self.db.execute("SELECT * FROM lesson_notes WHERE session_id = ?", (session_id,)).fetchone()
 
     def pending_note(self) -> sqlite3.Row | None:
-        """The note on the most recent finished lesson, if no lesson has applied it yet."""
+        """The note on the most recent finished lesson, unless a finished lesson already applied it."""
         last = self.db.execute("SELECT id FROM sessions WHERE ended IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
         if last is None:
             return None
-        return self.db.execute("SELECT * FROM lesson_notes WHERE session_id = ? AND applied_in IS NULL",
-                               (last["id"],)).fetchone()
+        # Not used yet, or used by a lesson that was started and then abandoned (restarted).
+        return self.db.execute(
+            "SELECT n.* FROM lesson_notes n LEFT JOIN sessions s ON s.id = n.applied_in "
+            "WHERE n.session_id = ? AND (n.applied_in IS NULL OR s.ended IS NULL)", (last["id"],)).fetchone()
 
     def mark_note_applied(self, session_id: int, applied_in: int) -> None:
         self.db.execute("UPDATE lesson_notes SET applied_in = ? WHERE session_id = ?", (applied_in, session_id))

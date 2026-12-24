@@ -49,8 +49,9 @@ import logging
 import random
 import re
 import time
+import unicodedata
 from datetime import datetime
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
@@ -89,6 +90,11 @@ NATIVE_SOUND_TYPICAL = 90.0  # a sound's usual score from native speech, when th
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
 RELEARN_GAP = 3  # steps before a missed card comes back
+# A spoken answer that speech recognition spelled wrong but that sounds like the answer
+# ("Cevery" for "chévere") is checked with pronunciation scoring: accepted when the
+# score is at least this overall, with every word at least SOUND_ALIKE_WORD.
+SOUND_ALIKE_OVERALL = 90.0
+SOUND_ALIKE_WORD = 70.0
 
 
 class Voice(Protocol):
@@ -691,6 +697,16 @@ class LessonSession:
         """Rate or retry after a spoken or typed answer has been checked."""
         item, expected = target.item, target.expected
         spoken = audio is not None
+        if spoken and result.verdict is Verdict.WRONG and any(_sounds_alike(r, expected) for r in responses if r):
+            # Speech recognition may have misspelled a word that was said right: let the
+            # pronunciation score decide, and show it either way.
+            fb.pron = self._score(audio, target)
+            if fb.pron and fb.pron.overall >= SOUND_ALIKE_OVERALL and all(
+                    w["accuracy"] >= SOUND_ALIKE_WORD for w in fb.pron.words):
+                result = replace(result, verdict=Verdict.CORRECT, rule="sound_alike")
+                fb.verdict = "correct"
+                fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
+                           f"you said it.")
         if step.kind in PRODUCE_KINDS and item is not None and not result.correct:
             other = self._same_meaning_answer(item, responses, spoken=spoken)
             if other is not None:
@@ -714,7 +730,7 @@ class LessonSession:
                 return fb, self.current
 
         self._tries += 1
-        if spoken and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+        if spoken and fb.pron is None and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
             fb.pron = self._score(audio, target)
 
         if result.correct and step.kind in PRODUCE_KINDS and self._answer_heard:
@@ -1234,6 +1250,30 @@ def _setting_text(setting: str | None) -> str:
     """A dialogue's setting without the script's notes: "({name} = ...)" and speaker letters "(A)"."""
     text = re.sub(r"\s*\(\{name\}[^)]*\)", "", setting or "")
     return re.sub(r"\s*\([A-Z]\)", "", text).strip()
+
+
+# Coarse sound classes for spotting sound-alikes: letters speech recognition often swaps.
+_SOUND_CLASS = str.maketrans({"c": "s", "z": "s", "x": "s", "k": "q", "v": "b", "w": "b", "y": "", "h": "",
+                              "j": "g", "ñ": "n", "l": "r", "d": "r"})
+
+
+def _skeleton(text: str) -> str:
+    """Consonants only, in coarse sound classes: "chévere" and "Cevery" -> "sbr"."""
+    plain = unicodedata.normalize("NFD", _normal(text)).encode("ascii", "ignore").decode()
+    plain = plain.replace("ch", "s").replace("ll", "").replace("rr", "r").replace("qu", "q").replace(" ", "")
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiou]", "", plain.translate(_SOUND_CLASS)))
+
+
+def _sounds_alike(heard: str, expected: str) -> bool:
+    """Same consonant skeleton and about the same number of syllables: worth asking the
+    pronunciation score whether the answer was right."""
+    alts = [a.strip() for a in expected.split(" / ")]
+    for alt in alts:
+        a, b = _skeleton(heard), _skeleton(alt.replace("...", ""))
+        vowels = lambda t: len(re.findall(r"[aeiouáéíóú]+", _normal(t)))
+        if a and a == b and abs(vowels(heard) - vowels(alt)) <= 1:
+            return True
+    return False
 
 
 def _words(text: str) -> list[str]:
