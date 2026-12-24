@@ -12,13 +12,15 @@ How the pieces fit together and why. Questions still open are in
 | Pronunciation scoring (scripted "say this" drills) | Azure pronunciation assessment, es-MX | Azure Speech, F0 tier |
 | Text-to-speech (teacher, partner, listening voices) | Azure neural voices (es-VE and other Latin American voices); Piper as local fallback | Azure / local |
 | Lesson flow, answer checking, ratings, review scheduling | Lesson engine (`langtutor/engine/`) | Local |
-| Feedback, questions, role-plays, conversation | LLM with engine tools: Claude Haiku 5.5 | Anthropic API |
+| Questions ("Ask", "Why?"), conversation, progress notes | Claude Haiku 5.5, single structured calls | Anthropic API |
 
 Backend: Python (FastAPI) in `langtutor/server/`. Frontend: React + TypeScript
 (Vite) in `web/`, phone and tablet friendly. The browser records answers
 (press and hold) and uploads them; the server transcribes, checks, scores and
-schedules. The first slice runs a lesson's listen, say-it and recall phases with
-no LLM, over plain HTTP; a WebSocket comes with the LLM tutor, for streaming.
+schedules. Everything runs over plain HTTP: the LLM tutor makes single requests
+with a fixed reply shape (`langtutor/tutor/`), so there is nothing to stream.
+The server warms up speech recognition and scoring at startup so the first answer
+isn't slow.
 
 Pronunciation scoring on the free tier is throttled in bursts (Azure answers
 HTTP 401 after about ten quick calls), so the server spaces calls out, retries
@@ -61,10 +63,13 @@ langtutor/
                scoring, and Speaker (voice per role, caching, engine fallback)
   engine/      lesson engine: course loading, answer checking, ratings, FSRS
                scheduling, SQLite progress store, lesson sessions (session.py)
+  tutor/       the LLM tutor: Ask and Why (ask.py), the end-of-lesson
+               conversation (chat.py), progress notes (notes.py), budget and
+               logging (llm.py)
   server/      FastAPI web server for the browser app
   profile.py   language profile loader (languages/*.yaml)
-  audio_io.py  mic recording and playback for the command-line tools (PipeWire)
-  transcribe.py, speak.py, assess.py   command-line test tools
+  recordings.py  compresses the learner's recordings after each review lesson
+  speak.py     command-line tool: hear a phrase in a course voice
 web/           browser app (React + TypeScript, Vite)
 courses/       course outline and lesson files (YAML)
 languages/     language profiles: models, voices per role, pronunciation locale

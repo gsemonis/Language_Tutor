@@ -10,11 +10,21 @@ Examples:
 from __future__ import annotations
 
 import argparse
+import shutil
+import subprocess
 from pathlib import Path
 
-from langtutor.audio_io import play
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker
+
+
+def play(path: Path) -> None:
+    """Play through the desktop audio server (PipeWire or PulseAudio), else ALSA."""
+    for player in ("pw-play", "paplay", "aplay"):
+        if shutil.which(player):
+            subprocess.run([player, str(path)], check=True)
+            return
+    print("No audio player found (pw-play, paplay or aplay); open the file above instead.")
 
 
 def main() -> None:

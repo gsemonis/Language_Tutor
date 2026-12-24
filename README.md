@@ -12,20 +12,23 @@ remember them. An LLM tutor handles feedback, questions and conversation.
 Spanish comes first, but languages are pluggable: a new language needs only a
 language profile and a course.
 
-> **Status:** early. Lessons run in the browser (listen, repeat, recall, with
-> pronunciation scores and spaced review), and unit 1 is written. Reading, writing,
-> dialogues and the LLM tutor come next. [CLAUDE.md](CLAUDE.md) has the goal, the
-> current state and the order of work.
+> **Status:** in use. Lessons run in the browser, also on a phone or tablet:
+> listening, repeating, recall, typing and reading cards, the dialogue, a spoken
+> conversation with the tutor, pronunciation scored sound by sound, spaced review,
+> and a progress note after each lesson. Unit 1 is written; units 2-15 are
+> outlined. [CLAUDE.md](CLAUDE.md) has the goal, the current state and the order
+> of work.
 
 ## Requirements
 
-- Linux with PipeWire audio, a microphone and headphones
+- Linux, and a browser with a microphone (on this computer or a phone or tablet)
 - [conda](https://docs.conda.io/) (Miniconda is fine)
 - [Node.js](https://nodejs.org/) 20+ for building the web app
 - An NVIDIA GPU with a current driver (Whisper runs locally; no CUDA toolkit needed)
 - An Azure account for voices and pronunciation scoring (free tier), plus
   [Terraform](https://developer.hashicorp.com/terraform/install) and the
   [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli)
+- An Anthropic API account for the LLM tutor (a few cents a month)
 
 ## Setup
 
@@ -53,6 +56,10 @@ cd ..
 This creates a Speech resource on the **free F0 tier** (it stops at the monthly
 limit instead of charging) and a $5 monthly budget alert.
 
+For the LLM tutor, add an Anthropic API key to `.env` as `ANTHROPIC_API_KEY`
+(see `.env.example`). Tutor spending stops at $5 a month unless you set
+`LANGTUTOR_LLM_BUDGET`; every call and its cost is logged in the progress database.
+
 After pulling changes to `environment.yml`: `conda env update -f environment.yml --prune`.
 
 ## Usage
@@ -77,7 +84,8 @@ login of its own).
 
 Allow the microphone when asked. Hold the button (or Space) while you speak.
 Progress is saved in `data/langtutor.db`; your answers are kept in
-`output/recordings/web/` for tuning the checks later.
+`output/recordings/web/` for tuning the checks; after each review lesson they're
+compressed to Ogg Opus, about a tenth of the size (`python -m langtutor.recordings` does it by hand).
 
 To work on the web app with live reload, run the server and, in another
 terminal, `cd web && npm run dev` (http://localhost:5173, which forwards `/api`
@@ -89,19 +97,6 @@ to the server). After changing it, `npm run build` so the server picks it up.
 ```bash
 python -m langtutor.speak "Buenos días, chamo. ¿Qué más?" --play
 python -m langtutor.speak "Buenos días" --slow --play
-```
-
-**Transcribe speech** (Whisper on the GPU; recordings go to `output/recordings/`):
-
-```bash
-python -m langtutor.transcribe --record 5            # record 5 s from the mic
-python -m langtutor.transcribe clip.wav --lang both  # Spanish and English side by side
-```
-
-**Score pronunciation** against what you meant to say:
-
-```bash
-python -m langtutor.assess "Hola, buenos días" --record 4
 ```
 
 **Check the course and run the tests:**

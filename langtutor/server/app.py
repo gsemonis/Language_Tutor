@@ -37,6 +37,7 @@ from langtutor.speech import Speaker, make_stt
 from langtutor.tutor.ask import ask as tutor_ask
 from langtutor.tutor.chat import ChatPartner
 from langtutor.tutor.notes import NoteWriter
+from langtutor import recordings
 from langtutor.engine.progress import lesson_stats, review_candidates, unit_stats
 from langtutor.tutor.llm import LLM, TutorUnavailable
 
@@ -92,6 +93,23 @@ class Tutor:
 
     def load_stt(self) -> None:
         self.stt = make_stt(self.profile)
+
+    def warm_up(self) -> None:
+        """Run speech recognition and pronunciation scoring once at startup, so the
+        learner's first answer isn't the slow one (GPU kernels load on first use, about a
+        second; the first Azure call sets up its connection)."""
+        t = time.monotonic()
+        try:
+            clip = self.speaker.say("Hola, ¿qué más?", role="teacher")
+            wav = to_16k_wav(clip, RECORDINGS / "warmup.wav")
+            self.stt.transcribe(wav, language=self.profile.language)
+            self.stt.transcribe(wav, language=self.profile.language, hint="hola")
+            if self.pron is not None:
+                self.pron(wav, "Hola, ¿qué más?")
+            wav.unlink(missing_ok=True)
+            log.info("Warmed up in %.1fs", time.monotonic() - t)
+        except Exception as e:  # never block startup over it
+            log.warning("warm-up failed: %s", e)
 
     def _make_pron(self):
         from langtutor.speech.azure_pronunciation import AzurePronunciation
@@ -214,6 +232,7 @@ async def lifespan(app: FastAPI):
     tutor = Tutor()
     log.info("Loading speech-to-text model ...")
     tutor.load_stt()
+    tutor.warm_up()
     log.info("Ready.")
     yield
 
@@ -516,6 +535,8 @@ def lesson_note(sid: int) -> dict[str, Any]:
             if srow is None or not srow["ended"]:
                 raise HTTPException(409, "The lesson isn't finished yet.")
             stats = lesson_stats(tutor.store, tutor.course, sid)
+            if stats["review_lesson"]:  # once a week or so: shrink the recordings
+                threading.Thread(target=recordings.compress, args=(RECORDINGS,), daemon=True).start()
             try:
                 note = tutor.notes.note(stats, review_candidates(stats))
             except TutorUnavailable as e:

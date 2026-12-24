@@ -6,7 +6,6 @@ dependencies:
   - python=3.12
   - pip
   - ffmpeg
-  - python-sounddevice   # mic recording / playback for CLI testing
   - pyyaml               # language profiles and course files
   - python-dotenv        # loads API keys from .env
   - pip:

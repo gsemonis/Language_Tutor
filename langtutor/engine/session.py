@@ -1,4 +1,4 @@
-"""One lesson, run as a sequence of steps (no LLM yet).
+"""One lesson, run as a sequence of steps.
 
 The session hands the UI one step at a time; the UI shows it and sends back either
 "next" (listen steps) or a spoken answer. Phases in this first version:
@@ -36,8 +36,8 @@ minute or two after learning; the mixed round spaces a second recall and makes
 look-alikes (buenos días / buenas tardes) compete. A missed recall comes back later
 in the session until it is recalled once (successive relearning).
 
-Connected speech, typing/texting, the dialogue and the LLM tutor come later
-(docs/engine_design.md, section 4).
+The LLM tutor is passed in like the speech engines (the conversation partner); the
+engine decides the steps and calls it only for the conversation.
 
 Speech engines are passed in, so tests run with fakes and no GPU or network.
 """

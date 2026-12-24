@@ -2,7 +2,7 @@
 
 Scores a recording against the text the learner was asked to say. Needs
 AZURE_SPEECH_KEY and AZURE_SPEECH_REGION (e.g. in .env). Audio must be 16 kHz
-16-bit mono WAV, under 60 s (what audio_io.record produces).
+16-bit mono WAV, under 60 s (what the server saves from the browser).
 
 Spanish is available only as es-MX and es-ES. Per the docs, locales other than
 en-US get a score per phoneme but not the phoneme's name.
