@@ -17,7 +17,7 @@ from zero: Venezuelan first, then Mexican and other Latin American Spanish.
 - **Limits:** self-hosted, one learner, $5-10 a month in total.
 
 **The test for any new work:** does it help the learner take tomorrow's lesson, or learn
-more from it? If not, it goes under "Parked".
+more from it? If not, it goes under "Parked" in docs/roadmap.md.
 
 ## How to work with the user
 
@@ -42,17 +42,19 @@ resuming. Lessons 1-6 are written; units 2-15 are outlined.
 because typing, texting and the tutor aren't all in yet.
 
 **Next, in order:**
-1. Write unit 2 before the learner reaches lesson 7.
-2. After lesson 7: re-review how much the progress notes may change (for now only early
+1. The review lesson type, before lesson 6.
+2. Write unit 2 before the learner reaches lesson 7 (settle OPEN_QUESTIONS.md section 2 first).
+3. Syllable help for hard words (design in docs/roadmap.md).
+4. After lesson 7: re-review how much the progress notes may change (for now only early
    reviews and one sound drill), using the lesson 6 report.
-3. The texting exercise (a short WhatsApp-style chat per lesson).
+5. The texting exercise (a short WhatsApp-style chat per lesson).
 
-**Parked:** an English course for Spanish speakers; a native phone app; starting the tutor
-automatically at login; a "practice more" round; a lesson timer.
+**Planned features and parked ideas:** docs/roadmap.md.
 
 ## Where things are
 
 - docs/architecture.md: system design and running costs
 - docs/engine_design.md: lesson flow, answer checking, scheduling
 - courses/es-VE/course.yaml: the 90-day outline
+- docs/roadmap.md: planned features (with design notes) and parked ideas
 - OPEN_QUESTIONS.md: undecided questions only
