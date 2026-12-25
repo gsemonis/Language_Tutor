@@ -134,6 +134,7 @@ export interface LessonInfo {
   goals: string[]
   items: number
   status: 'new' | 'started' | 'done'
+  partway: boolean // started and not finished: Continue or Start over
 }
 
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
@@ -161,7 +162,8 @@ export const api = {
   settings: () => call<{ name: string; gender: Gender | '' }>('/api/settings'),
   setGender: (gender: Gender) => call<{ gender: Gender }>('/api/settings/gender', json({ gender })),
   setName: (name: string) => call<{ name: string }>('/api/settings/name', json({ name })),
-  start: (lessonId: number) => call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId })),
+  start: (lessonId: number, fresh = false) =>
+    call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId, fresh })),
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
   open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string }) | null }>('/api/sessions/open'),
   next: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/next`, json({ step_id: step.id })),

@@ -243,6 +243,7 @@ app = FastAPI(title="Language Tutor", lifespan=lifespan)
 
 class StartBody(BaseModel):
     lesson_id: int
+    fresh: bool = False  # start over even if this lesson is partway through
 
 
 class StepBody(BaseModel):
@@ -264,6 +265,7 @@ def lessons() -> list[dict[str, Any]]:
             "goals": l.goals,
             "items": len(l.new_items),
             "status": tutor.store.lesson_status(l.id),
+            "partway": tutor.store.open_session_id(l.id) is not None,
         }
         for l in sorted(tutor.course.lessons.values(), key=lambda l: l.id)
     ]
@@ -310,7 +312,7 @@ def start(body: StartBody) -> dict[str, Any]:
     if body.lesson_id not in tutor.course.lessons:
         raise HTTPException(404, f"No lesson {body.lesson_id}")
     with tutor.lock:
-        sid = tutor.store.open_session_id(body.lesson_id)
+        sid = None if body.fresh else tutor.store.open_session_id(body.lesson_id)
         if sid is not None:  # partway through this lesson: pick it up instead of starting over
             try:
                 s = tutor.session(sid)

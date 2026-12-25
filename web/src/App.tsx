@@ -40,12 +40,12 @@ export default function App() {
         }}
       />
     )
-  return <Home error={error} onStart={(id) => begin(() => api.start(id))} onResume={(sid) => begin(() => api.current(sid))} />
+  return <Home error={error} onStart={(id, fresh) => begin(() => api.start(id, fresh))} onResume={(sid) => begin(() => api.current(sid))} />
 }
 
 // --- lesson list -----------------------------------------------------------------------
 
-function Home(props: { error: string; onStart: (id: number) => void; onResume: (sid: number) => void }) {
+function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => void; onResume: (sid: number) => void }) {
   const [lessons, setLessons] = useState<LessonInfo[]>([])
   const [asking, setAsking] = useState(false)
   const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string }) | null>(null)
@@ -125,9 +125,18 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
               {l.status === 'done' && <span className="badge">done</span>}
               {l === next && <div className="goals">{l.goals.join(' · ')}</div>}
             </div>
-            <button className={l === next ? 'primary' : ''} onClick={() => props.onStart(l.id)}>
-              {l.status === 'done' ? 'Again' : 'Start'}
-            </button>
+            {l.partway ? (
+              <div className="row">
+                <button onClick={() => props.onStart(l.id, true)}>Start over</button>
+                <button className="primary" onClick={() => props.onStart(l.id)}>
+                  Continue
+                </button>
+              </div>
+            ) : (
+              <button className={l === next ? 'primary' : ''} onClick={() => props.onStart(l.id)}>
+                {l.status === 'done' ? 'Redo' : 'Start'}
+              </button>
+            )}
           </li>
         ))}
       </ol>
