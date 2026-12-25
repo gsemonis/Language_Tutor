@@ -28,7 +28,7 @@ class Answer(BaseModel):
 
 
 SYSTEM = """You are a friendly tutor inside a language-learning app. The learner is an adult beginner \
-learning {language}, by ear first, then reading and texting. They just pressed "Ask" during a lesson.
+learning {language}, by ear first, then reading and texting. They just pressed "Ask", during a lesson or between lessons.
 
 How to answer:
 - Answer in {instruction} in at most 4 short sentences, in plain words. No grammar jargon unless \

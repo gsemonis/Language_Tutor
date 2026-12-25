@@ -181,6 +181,7 @@ export const api = {
       `/api/sessions/${step.session_id}/type`,
       json({ step_id: step.id, text, latency_ms: latencyMs === null ? null : Math.round(latencyMs) }),
     ),
+  askAnywhere: (question: string) => call<TutorAnswer>('/api/ask', json({ question })),
   ask: (step: Step, question: string, feedback: Feedback | null, why = false) =>
     call<TutorAnswer>(
       `/api/sessions/${step.session_id}/ask`,

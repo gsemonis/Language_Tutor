@@ -502,6 +502,36 @@ def ask(sid: int, body: AskBody) -> dict[str, Any]:
         return {"answer": s._fill(a.answer, english=True), "examples": examples}
 
 
+@app.post("/api/ask")
+def ask_between_lessons(body: AskBody) -> dict[str, Any]:
+    """A question for the tutor outside a lesson (home screen): it knows every phrase from
+    the lessons finished so far."""
+    if not body.question.strip():
+        raise HTTPException(400, "Type a question.")
+    with tutor.lock:
+        done = [lid for lid in sorted(tutor.course.lessons) if tutor.store.lesson_status(lid) == "done"]
+        last = done[-1] if done else 0
+        title = tutor.course.lessons[last].title if last else "none yet"
+        ctx = {"lesson_id": last, "lesson_title": f"between lessons (on the home screen); last finished: {title}",
+               "known": [f"{it.es} = {it.en}" for it in tutor.course.items_up_to(last)]}
+        name = tutor.store.get_setting("learner_name") or ""
+        try:
+            a = tutor_ask(tutor.llm, question=body.question, context=ctx, language=tutor.profile.name,
+                          instruction=tutor.instruction, dialect=tutor.profile.tutor.get("dialect", ""))
+        except TutorUnavailable as e:
+            raise HTTPException(503, str(e)) from e
+        examples = []
+        for ex in a.examples[:3]:
+            es = personalise(ex.es, name)
+            try:
+                url = tutor.audio_url(tutor.speaker.say(es, role="teacher"))
+            except Exception as e:  # a missing clip shouldn't lose the answer
+                log.warning("no audio for example %r: %s", es, e)
+                url = ""
+            examples.append({"es": es, "en": personalise(ex.en, name), "audio": url})
+        return {"answer": personalise(a.answer, name), "examples": examples}
+
+
 @app.post("/api/sessions/{sid}/chat")
 def chat(sid: int, step_id: int = Form(...), audio: UploadFile = File(...)) -> dict[str, Any]:
     """The learner's line in the end-of-lesson conversation; returns the character's reply."""

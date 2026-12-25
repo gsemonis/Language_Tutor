@@ -8,10 +8,9 @@ This repo is public: no personal details here.
 Teach the learner to **understand, speak, read and write** everyday Spanish, starting
 from zero: Venezuelan first, then Mexican and other Latin American Spanish.
 
-**End goal:** generally decent Spanish: holding real conversations with a Venezuelan family,
-at their speed (about B1, heading for B2). That's roughly 1.5-3 years at this pace, so the
-course runs in **90-day stages**, each ending in a test: stage 1 (now) takes a complete
-beginner to A1.
+**End goal:** conversational Spanish: holding real conversations with a Venezuelan family, at
+their speed. That takes well over 90 days, so the course runs in **90-day stages**, each
+ending in a test: stage 1 (now) takes a complete beginner to A1.
 
 - **Order of priority:** listening and speaking lead; reading and writing follow with the
   same phrases, mostly as texting.

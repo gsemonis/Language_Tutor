@@ -23,7 +23,7 @@ well and the r and the final e don't).
 
 ### Stage tests and later stages
 The course runs in 90-day stages towards the end goal (conversations with a Venezuelan
-family: about B1, heading for B2). Each stage ends in a test of all four skills against
+family, i.e. conversational Spanish). Each stage ends in a test of all four skills against
 that stage's can-do statements (listening at natural speed, a spoken conversation with
 the tutor, reading and writing a short text chat), so the next stage can be planned from
 it. Stage 2 (towards A2) gets outlined before day 90. Design both nearer the time.

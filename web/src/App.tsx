@@ -47,6 +47,7 @@ export default function App() {
 
 function Home(props: { error: string; onStart: (id: number) => void; onResume: (sid: number) => void }) {
   const [lessons, setLessons] = useState<LessonInfo[]>([])
+  const [asking, setAsking] = useState(false)
   const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string }) | null>(null)
   const [loadError, setLoadError] = useState('')
   const [name, setName] = useState<string | null>(null) // null until loaded
@@ -69,6 +70,14 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
   const next = lessons.find((l) => l.status !== 'done')
   return (
     <main className="home">
+      <header>
+        <span />
+        <span />
+        <button className="link ask-link" onClick={() => setAsking((v) => !v)}>
+          Ask
+        </button>
+      </header>
+      {asking && <AskPanel step={null} feedback={null} onClose={() => setAsking(false)} />}
       <h1>Language Tutor</h1>
       <p className="muted">Venezuelan Spanish, one lesson a day.</p>
       {(props.error || loadError) && <p className="error">{props.error || loadError}</p>}
@@ -421,6 +430,14 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     const s = step.summary
     return (
       <main className="lesson">
+        <header>
+          <span />
+          <span />
+          <button className="link ask-link" onClick={() => setAsking('ask')}>
+            Ask
+          </button>
+        </header>
+        {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
         <h1>¡Muy bien!</h1>
         <p>
           Lesson {s.lesson_id}, <em>{s.title}</em>, is done.
@@ -913,7 +930,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   )
 }
 
-function AskPanel(props: { step: Step; feedback: Feedback | null; why?: boolean; onClose: () => void }) {
+function AskPanel(props: { step: Step | null; feedback: Feedback | null; why?: boolean; onClose: () => void }) {
   const { step, feedback, onClose } = props
   const [question, setQuestion] = useState('')
   const [asked, setAsked] = useState('')
@@ -930,7 +947,7 @@ function AskPanel(props: { step: Step; feedback: Feedback | null; why?: boolean;
     setBusy(true)
     setError('')
     try {
-      setAnswer(await api.ask(step, q, feedback, why))
+      setAnswer(await (step ? api.ask(step, q, feedback, why) : api.askAnywhere(q)))
       setAsked(why ? 'Why?' : q)
       setQuestion('')
     } catch (e) {
@@ -963,7 +980,9 @@ function AskPanel(props: { step: Step; feedback: Feedback | null; why?: boolean;
 
   return (
     <section className="card ask" aria-label="Ask the tutor">
-      <p className="instruction">Ask the tutor anything about this lesson, in English.</p>
+      <p className="instruction">
+        Ask the tutor anything {step ? 'about this lesson' : 'about Spanish'}, in English.
+      </p>
       {busy && !answer && <p className="muted thinking">Thinking…</p>}
       {answer && (
         <div className="answer">
