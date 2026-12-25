@@ -5,7 +5,8 @@ and write** everyday Spanish: **Venezuelan** first, then Mexican and other Latin
 American Spanish. Listening and speaking lead; reading and writing follow with the
 same phrases, mostly as texting.
 
-It runs a structured course like a class: 30 minutes a day over 90 days. Each
+It runs a structured course like a class: 30-45 minutes a day, in 90-day stages
+that each end in a test (stage 1 takes a complete beginner to A1). Each
 lesson introduces a few words and phrases with real voices, has you say them
 aloud, checks your answers and pronunciation, and schedules reviews so you
 remember them. An LLM tutor handles feedback, questions and conversation.

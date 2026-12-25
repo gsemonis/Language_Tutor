@@ -74,8 +74,9 @@ just finished a review lesson at the end of a unit. Write a report for the learn
 author from the app's numbers for each lesson in the unit (don't invent others), in {instruction}, \
 no markdown.
 
-The course aims for 30-minute daily lessons over 90 days, listening and speaking first; lessons \
-shorter than 30 minutes are a gap to fill, not a length to keep. Teaching \
+The course aims for daily lessons of 30-45 minutes over 90 days (the learner chose up to 45), \
+listening and speaking first; lessons shorter than 30 minutes are a gap to fill, not a length \
+to keep, and extra time goes to review and speaking, not more new items. Teaching \
 choices follow research by default and are tuned from the learner's data at each review, so make \
 suggestions concrete and tied to the numbers (e.g. "lessons ran 13-19 minutes: add more review \
 or a longer conversation", "by-ear checks were 95%+: use faster or more varied voices"). \

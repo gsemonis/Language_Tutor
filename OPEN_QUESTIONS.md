@@ -4,13 +4,13 @@ Only questions that are still open. When one is settled, record the outcome wher
 belongs (code, docs/architecture.md, docs/engine_design.md or the course) and delete
 it here; git history keeps the discussion.
 
-## 1. At the lesson 6 review (with the unit report in data/reports/)
-- **Session length:** lessons 3 and 4 ran 32 and 37 minutes. Check whether accuracy holds up late in a session at that length, or whether the review cap or the conversation should shrink.
-- **Speed-based Easy:** switches itself on after 14 days of history (about the end of December). Check its thresholds, and the native-reference pronunciation thresholds, against real logs.
-- **Progress notes:** after lesson 7, decide whether the note may change more than early reviews and one sound drill.
+## 1. Later reviews
+- **Progress notes (after lesson 7):** decide whether the note may change more than early reviews and one sound drill.
+- **Speed-based Easy (lesson 12 review):** it switches itself on after 14 days of history (about 2027-01-03). Check its thresholds, and the native-reference pronunciation thresholds, against real logs.
+- **Lessons up to an hour (in a few weeks):** if accuracy still holds at 45 minutes. Check Azure's free speech quota first: 5 hours a month. A rough estimate from the recordings puts lessons 4-5 at 2.5-4.5 hours a month, so measure real usage before going longer.
 
 ## 2. Course review (2026-12-20; evidence in docs/teaching_research.md, section 9)
-- **Review load:** four facets at 12 new items can't fit in 30 minutes. A cap of 30 due cards per session is in. Still open: 8 new items per lesson (from unit 2), and reading and writing cards for a useful subset only.
+- **Review load:** four facets at 12 new items can't fit in 30-45 minutes. A cap of 30 due cards per session is in. Still open: 8 new items per lesson (from unit 2), and reading and writing cards for a useful subset only.
 - **Personal phrases arrive late:** affection and caring questions start at lesson 49. Proposed: one or two a unit from unit 2.
 - **Own sentences:** unit 1 is almost all fixed phrases. Proposed: a short "swap a word" step from unit 2.
 - **Target level:** "solid A1, starting A2" looks high for 45 hours. Proposed: "working through A1".

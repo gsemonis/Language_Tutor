@@ -110,7 +110,7 @@ Each phase produces **steps**. A step is one exchange: the engine sends a *promp
 
 The LLM returns control with `resume()`.
 
-**Session length.** 30 minutes, following the course template. Accuracy and latency are logged per step with timestamps, so tiredness within a session shows up in the data. After 1–2 weeks of use, review where (or whether) performance drops off, and lengthen sessions if it doesn't drop by 30 minutes. There's no automatic early stop yet. The research found no proven ideal length; daily spaced practice matters more, and attention lapses grow over a session but vary a lot by person.
+**Session length.** 30-45 minutes. Accuracy and latency are logged per step with timestamps, so tiredness within a session shows up in the data. Lessons 3-5 (26-37 minutes) showed no drop from the first third to the last, so the learner chose up to 45 minutes, with extra time going to review, speaking and texting rather than more new items; up to an hour may follow if the data holds. There's no automatic early stop yet. The research found no proven ideal length; daily spaced practice matters more, and attention lapses grow over a session but vary a lot by person.
 
 ## 5. Answer checking
 
@@ -183,6 +183,6 @@ Decided 2026-12-16:
 - lesson 1's review time goes to extra listen and say rounds
 - accents don't make a typed answer wrong
 - ratings as in section 3
-- 30-minute sessions with within-session accuracy and latency logged; session length reviewed after 1–2 weeks of use, and lengthened if the learner is still going strong at 30 minutes
+- 30-45-minute sessions with within-session accuracy and latency logged; length reviewed from that data (no drop-off seen in lessons 3-5)
 
 No open points remain; new ones go in OPEN_QUESTIONS.md.

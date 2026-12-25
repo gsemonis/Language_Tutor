@@ -1,4 +1,4 @@
-# Venezuelan Spanish: 90-day beginner course
+# Venezuelan Spanish, stage 1: 90-day beginner course (later stages build towards B1-B2)
 #
 # STATUS: draft v2 (2026-11-30). Revised from research findings; see
 # docs/teaching_research.md. Unit 1 is detailed in lessons/. Later units are
@@ -8,7 +8,7 @@ title: Español venezolano en 90 días
 language_profile: es-VE
 level: A0 (complete beginner) → solid A1, starting into A2
 days: 90
-session_minutes: 30
+session_minutes: 30-45
 review_cadence: after each unit (every 6 lessons); adjust upcoming units to learner progress
 
 principles:

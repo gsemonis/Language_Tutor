@@ -8,9 +8,16 @@ This repo is public: no personal details here.
 Teach the learner to **understand, speak, read and write** everyday Spanish, starting
 from zero: Venezuelan first, then Mexican and other Latin American Spanish.
 
+**End goal:** generally decent Spanish: holding real conversations with a Venezuelan family,
+at their speed (about B1, heading for B2). That's roughly 1.5-3 years at this pace, so the
+course runs in **90-day stages**, each ending in a test: stage 1 (now) takes a complete
+beginner to A1.
+
 - **Order of priority:** listening and speaking lead; reading and writing follow with the
   same phrases, mostly as texting.
-- **Format:** a 30-minute lesson a day for 90 days, with spaced review.
+- **Format:** a lesson a day, with spaced review: 30-45 minutes for now (the
+  learner's choice, 2026-12-25), maybe up to an hour later if the data supports it. Extra time
+  goes to review, speaking and texting, not more new items.
 - **Languages are swappable:** anything language-specific belongs in a language profile
   or a course, not in the engine. Don't build a second language until the Spanish
   course works end to end.
@@ -30,7 +37,7 @@ more from it? If not, it goes under "Parked" in docs/roadmap.md.
   then say what the next step on the main path is.
 - One topic at a time; discuss design before building.
 
-## Where we are (2026-12-20)
+## Where we are (2026-12-25)
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
@@ -38,8 +45,9 @@ cards, including typing and reading cards; "Oops, wrong button" undoes a slip); 
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
-**Lessons taken:** 1 (2026-12-20, 13 min), 2 (2026-12-21, 19 min). Under 30 minutes
-because typing, texting and the tutor aren't all in yet.
+**Lessons taken:** 1-5 (2026-12-20 to 12-25; lessons 3-5 ran 26-37 min). Accuracy holds
+steady through a lesson; mixed review is about 67% right first try. Lesson 6 (unit 1
+review) is next.
 
 **Next, in order:**
 1. The review lesson type, before lesson 6.
