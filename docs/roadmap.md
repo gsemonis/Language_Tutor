@@ -32,6 +32,12 @@ it. Stage 2 (towards A2) gets outlined before day 90. Design both nearer the tim
 Each lesson re-scores the teacher's clips with Azure for comparison, about half of the
 speech quota. Keep them on disk instead, keyed by text and voice.
 
+### "Practice more": a second short session
+About 10 minutes, on demand, later in the day: the weakest and nearly-due items
+recalled aloud, then a short free conversation with the tutor. Skips pronunciation
+scoring to save the Azure quota. Spreading practice over two sessions beats one long
+one (strong evidence). About $0.005 a round. Design after lesson 6 (agreed 2026-12-25).
+
 ## Parked
 
 Ideas that don't pass the test in CLAUDE.md yet (do they help tomorrow's lesson?).
@@ -39,5 +45,4 @@ Ideas that don't pass the test in CLAUDE.md yet (do they help tomorrow's lesson?
 - An English course for Spanish speakers
 - A native phone app
 - Starting the tutor automatically at login
-- A "practice more" round
 - A lesson timer

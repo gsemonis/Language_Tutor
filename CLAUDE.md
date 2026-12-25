@@ -52,10 +52,11 @@ review) is next.
 **Next, in order:**
 1. Write unit 2 before the learner reaches lesson 7 (settle OPEN_QUESTIONS.md section 2 first,
    with the lesson 6 unit report).
-2. Syllable help for hard words (design in docs/roadmap.md).
-3. After lesson 7: re-review how much the progress notes may change (for now only early
+2. "Practice more", a second short session (design after lesson 6; docs/roadmap.md).
+3. Syllable help for hard words (design in docs/roadmap.md).
+4. After lesson 7: re-review how much the progress notes may change (for now only early
    reviews and one sound drill), using the lesson 6 report.
-4. The texting exercise (a short WhatsApp-style chat per lesson).
+5. The texting exercise (a short WhatsApp-style chat per lesson).
 
 **Planned features and parked ideas:** docs/roadmap.md.
 
