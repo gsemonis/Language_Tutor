@@ -354,7 +354,19 @@ header .link {
 .sounds .seg.weak { color: var(--low); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
 .tip { margin: 0.3rem 0 0.5rem; }
 
-header .ask-link { margin-left: 0.75rem; font-weight: 600; }
+header .ask-link {
+  margin-left: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  padding: 0.3rem 1rem;
+  text-decoration: none;
+}
+header .ask-link:hover {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
 .ask { text-align: left; }
 .ask textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 0.6rem;
   border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); resize: vertical; margin: 0.5rem 0; }
