@@ -232,10 +232,16 @@ class Store:
         row = self.db.execute("SELECT state FROM sessions WHERE id=?", (session_id,)).fetchone()
         return row[0] if row else None
 
-    def open_session_id(self) -> int | None:
-        """The most recent session that was started but not finished, if any."""
+    def open_session_id(self, lesson_id: int | None = None) -> int | None:
+        """The most recent session that was started but not finished (of one lesson, if
+        given), if any. A session is left behind once the same lesson is started again."""
         row = self.db.execute(
-            "SELECT id FROM sessions WHERE ended IS NULL AND state IS NOT NULL ORDER BY id DESC LIMIT 1"
+            """SELECT id FROM sessions s WHERE ended IS NULL AND state IS NOT NULL
+                 AND (? IS NULL OR lesson_id = ?)
+                 AND NOT EXISTS (SELECT 1 FROM sessions later
+                                 WHERE later.lesson_id = s.lesson_id AND later.id > s.id)
+               ORDER BY id DESC LIMIT 1""",
+            (lesson_id, lesson_id),
         ).fetchone()
         return int(row[0]) if row else None
 

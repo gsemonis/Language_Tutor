@@ -62,6 +62,8 @@ pronunciation:
   locale: es-MX            # Azure has no es-VE assessment; es-MX is closest
   # Shown under a weak sound. Keys are the sound labels from langtutor/speech/sounds.py.
   # Sounds a Venezuelan may soften on purpose aren't flagged: s at the end of a syllable.
+  # A tip can depend on position: `tip` is the general one (sound drills), `hard` is used
+  # at the start of a word or after a sound in `hard_after`, `soft` everywhere else.
   tips:
     a: "Short and open, like the a in \"father\", but shorter. Same sound wherever it is."
     e: "Short and pure, like the e in \"bet\". Don't slide into \"ay\" as in English \"day\"."
@@ -70,8 +72,16 @@ pronunciation:
     u: "Like the oo in \"food\", short, lips rounded."
     r: "Single r: one quick tap of the tongue tip behind the top teeth, like the tt in American \"butter\"."
     rr: "Rolled r: several quick taps. Try saying \"butter\" fast over and over, then hold the tap."
-    d: "Between vowels it's soft, like the th in \"this\". At the start, tongue against the top teeth."
-    b: "b and v sound the same. Between vowels the lips barely touch."
+    d:
+      tip: "Firm at the start of a word or after n or l: tongue tip pressed against the back of the top teeth. Elsewhere it's soft, like the th in \"this\"."
+      hard: "Here it's a firm d: press the tongue tip against the back of the top teeth (further forward than an English d)."
+      soft: "Here it's soft, like the th in \"this\": the tongue tip just touches the edge of the top teeth."
+      hard_after: [n, l]
+    b:
+      tip: "b and v sound the same. Firm at the start of a word or after m or n; elsewhere the lips barely touch."
+      hard: "Here it's a firm b (b and v sound the same): close the lips fully, with no puff of air."
+      soft: "Here it's soft (b and v sound the same): the lips come close but barely touch, letting air through."
+      hard_after: [m, n]
     t: "Tongue tip against the back of the top teeth, with no puff of air."
     p: "No puff of air after it: hold your hand in front of your mouth, you shouldn't feel one."
     k: "No puff of air after it, softer than English k."
@@ -80,7 +90,11 @@ pronunciation:
     y: "Like the y in \"yes\", a bit stronger. (In Venezuela ll and y sound the same.)"
     ch: "Like the ch in \"church\"."
     j: "Venezuelans say it as a soft h, as in \"hello\"."
-    g: "Like the g in \"go\"; between vowels it's softer, the back of the tongue barely touching."
+    g:
+      tip: "Like the g in \"go\" at the start of a word or after n; elsewhere softer, the back of the tongue barely touching."
+      hard: "Here it's a firm g, like the g in \"go\"."
+      soft: "Here it's soft: the back of the tongue comes close to the roof of the mouth but barely touches."
+      hard_after: [n]
     s: "Like the s in \"see\", never like z."
     n: "Like English n."
     m: "Like English m."

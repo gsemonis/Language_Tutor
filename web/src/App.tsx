@@ -723,7 +723,20 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       <div className="controls">
         {step.kind === 'listen' && (
           <>
-            <button onClick={replay}>Play again</button>
+            <div className="row">
+              <button onClick={replay}>Play again</button>
+              {step.slow_audio && (
+                <button
+                  onClick={() => {
+                    ++playToken.current // stop the three-voice playback
+                    stopPlayback()
+                    play(step.slow_audio!)
+                  }}
+                >
+                  Slower
+                </button>
+              )}
+            </div>
             <button className="primary" disabled={busy || !ready} onClick={advance}>
               Next
             </button>

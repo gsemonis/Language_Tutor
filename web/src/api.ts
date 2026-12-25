@@ -57,6 +57,7 @@ export interface Step {
   en: string
   notes: string
   audio: string[]
+  slow_audio: string | null // listen: the teacher's clip, slowed down
   prompt_audio: boolean
   position: number
   total: number

@@ -186,6 +186,7 @@ class Tutor:
         step: Step = s.current
         d = asdict(step)
         d["audio"] = [self.audio_url(p) for p in step.audio]
+        d["slow_audio"] = self.audio_url(step.slow_audio) if step.slow_audio else None
         d["session_id"] = s.session_id
         return d
 
@@ -304,6 +305,15 @@ def start(body: StartBody) -> dict[str, Any]:
     if body.lesson_id not in tutor.course.lessons:
         raise HTTPException(404, f"No lesson {body.lesson_id}")
     with tutor.lock:
+        sid = tutor.store.open_session_id(body.lesson_id)
+        if sid is not None:  # partway through this lesson: pick it up instead of starting over
+            try:
+                s = tutor.session(sid)
+                if not s.finished:
+                    tutor.sessions = {s.session_id: s}
+                    return {"step": tutor.step_json(s)}
+            except HTTPException:
+                pass  # saved state unreadable: start afresh
         s = LessonSession(
             tutor.course, body.lesson_id, tutor.store, tutor.stt, tutor.speaker,
             pron=tutor.pron, language=tutor.profile.language,
@@ -518,8 +528,11 @@ def practice(sid: int, item_id: str = Form(...), audio: UploadFile = File(...)) 
     """An extra try at an item already answered; checked and scored, not recorded."""
     with tutor.lock:
         s = tutor.session(sid)
-        if item_id not in tutor.course.items:
-            raise HTTPException(404, f"No item {item_id!r}")
+        kind, _, key = item_id.rpartition(":")  # "chamo-chama", or "speech:1", "turn:3", "fix:0"
+        try:
+            s._target(kind, key)
+        except (KeyError, IndexError, ValueError, TypeError) as e:
+            raise HTTPException(404, f"No item {item_id!r}") from e
         wav = _save_upload(s, sid, f"practice-{item_id}", audio)
         return {"feedback": s.practice(item_id, wav).to_dict()}
 

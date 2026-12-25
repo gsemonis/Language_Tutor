@@ -557,3 +557,47 @@ def test_misheard_and_badly_pronounced_answer_still_misses_but_shows_the_sounds(
     fb, _ = s.answer("Cevery")
     assert fb.verdict == "wrong" and fb.retry
     assert fb.pron is not None and fb.pron.overall == 80.0
+
+
+def test_position_tips_pick_firm_or_soft():
+    """Spanish d, b and g are firm at the start of a word or after certain sounds, soft
+    elsewhere; the tip for a weak one says which applies."""
+    from langtutor.speech.sounds import segments
+    d = {"tip": "general", "hard": "firm d", "soft": "soft d", "hard_after": ["n", "l"]}
+    s = LessonSession(COURSE, 2, Store(":memory:"), FakeSTT(), FakeVoice(), rng=random.Random(0),
+                      sound_tips={"d": d, "r": "one quick tap"})
+    assert s.sound_tips == {"d": "general", "r": "one quick tap"}  # sound drills use the general tip
+
+    def tip(word, letter_index):
+        return s._tip_at(segments(word, "es"), letter_index)
+
+    assert tip("disculpa", 0) == "firm d"  # start of the word
+    assert tip("nada", 2) == "soft d"  # between vowels
+    assert tip("donde", 3) == "firm d"  # after n
+    assert tip("perdón", 3) == "soft d"  # after r
+    assert tip("pero", 2) == "one quick tap"  # plain tips are unchanged
+
+
+def test_slash_cards_read_as_two_words_and_score_the_one_said():
+    """'encantado / encantada': the voice shouldn't read the slash ("barra diagonal"), and
+    pronunciation is scored against the form the learner said."""
+    from langtutor.engine.session import Target, _one_alternative
+    s = LessonSession(COURSE, 2, Store(":memory:"), FakeSTT(), FakeVoice(), rng=random.Random(0))
+    item = next(i for les in COURSE.lessons.values() for i in les.new_items if i.id == "encantado-encantada")
+    assert s._audio_text(item) == "encantado, encantada"
+    t = Target("encantado / encantada", (), "encantado, encantada")
+    assert _one_alternative(t, "Encantada.").expected == "encantada"
+    assert _one_alternative(t, "encantado").audio_text == "encantado"
+    assert _one_alternative(Target("hola", (), "hola"), "ola").expected == "hola"
+
+
+def test_open_session_per_lesson_and_left_behind_when_restarted():
+    store = Store(":memory:")
+    a = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
+    a.advance()
+    assert store.open_session_id(1) == a.session_id and store.open_session_id(2) is None
+    b = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0))  # started over
+    b.advance()
+    assert store.open_session_id() == b.session_id
+    run_through(b)
+    assert store.open_session_id() is None  # the abandoned first copy isn't offered again

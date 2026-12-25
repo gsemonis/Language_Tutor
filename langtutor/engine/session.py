@@ -44,6 +44,7 @@ Speech engines are passed in, so tests run with fakes and no GPU or network.
 
 from __future__ import annotations
 
+import difflib
 import json
 import logging
 import random
@@ -124,6 +125,7 @@ class Step:
     en: str = ""
     notes: str = ""
     audio: list[Path] = field(default_factory=list)  # clips to play (listen: one per voice)
+    slow_audio: Path | None = None  # listen: the teacher's clip, slowed down
     prompt_audio: bool = True  # play the audio before the learner answers
     position: int = 0  # 1-based, for "3 of 12"
     total: int = 0
@@ -191,7 +193,7 @@ class LessonSession:
         language: str = "es",
         rng: random.Random | None = None,
         state: dict[str, Any] | None = None,
-        sound_tips: dict[str, str] | None = None,
+        sound_tips: dict[str, Any] | None = None,
         partner: Any = None,
     ) -> None:
         """Start a new session, or with `state` (from `state()`), pick up a saved one."""
@@ -203,7 +205,9 @@ class LessonSession:
         self.voice = voice
         self.pron = pron
         self.language = language
-        self.sound_tips = sound_tips or {}
+        # A tip is text, or {tip, hard, soft, hard_after} for sounds that change with position.
+        self.sound_tips = {k: v if isinstance(v, str) else v.get("tip", "") for k, v in (sound_tips or {}).items()}
+        self._position_tips = {k: v for k, v in (sound_tips or {}).items() if isinstance(v, dict)}
         self.partner = partner  # ChatPartner for the end-of-lesson conversation, or None
         self._chat: dict[str, Any] | None = None
         self._carry: dict[str, Any] = {}  # from the last lesson's note: review_first, sound_drill, for_today
@@ -275,7 +279,7 @@ class LessonSession:
     @classmethod
     def resume(cls, session_id: int, course: Course, store: Store, stt: SpeechToText, voice: Voice,
                pron: PronScorer | None = None, language: str = "es",
-               sound_tips: dict[str, str] | None = None, partner: Any = None) -> "LessonSession | None":
+               sound_tips: dict[str, Any] | None = None, partner: Any = None) -> "LessonSession | None":
         """Load a saved session, or None if there's no saved state for it."""
         raw = store.session_state(session_id)
         if not raw:
@@ -365,7 +369,8 @@ class LessonSession:
         return personalise(text, self.name)
 
     def _audio_text(self, item: Item) -> str:
-        return self._text(item.say or item.es)
+        # "chamo / chama": read as two words with a pause, not "chamo slash chama".
+        return self._text(item.say or item.es).replace(" / ", ", ")
 
     # --- steps --------------------------------------------------------------------
     def _next_step(self) -> Step:
@@ -400,7 +405,9 @@ class LessonSession:
             done = sum(1 for r in self.results
                        if r["kind"] == kind and r["final"] and not r.get("mixed") and r["item_id"] in members)
         choices: list[str] = []
+        slow_audio = None
         if kind == "listen":
+            slow_audio = self.voice.say(self._audio_text(item), role="teacher", slow=True)
             audio = [
                 self.voice.say(self._audio_text(item), role="listening", variant=self._variant(item, v))
                 for v in range(LISTEN_VOICES)
@@ -416,6 +423,7 @@ class LessonSession:
         step = Step(
             id=self._step_counter,
             kind=kind,
+            slow_audio=slow_audio,
             item_id=item.id,
             es=self._text(item.es),
             en=item.en,
@@ -700,7 +708,7 @@ class LessonSession:
         if spoken and result.verdict is Verdict.WRONG and any(_sounds_alike(r, expected) for r in responses if r):
             # Speech recognition may have misspelled a word that was said right: let the
             # pronunciation score decide, and show it either way.
-            fb.pron = self._score(audio, target)
+            fb.pron = self._score(audio, target, " ".join(responses))
             if fb.pron and fb.pron.overall >= SOUND_ALIKE_OVERALL and all(
                     w["accuracy"] >= SOUND_ALIKE_WORD for w in fb.pron.words):
                 result = replace(result, verdict=Verdict.CORRECT, rule="sound_alike")
@@ -731,7 +739,7 @@ class LessonSession:
 
         self._tries += 1
         if spoken and fb.pron is None and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
-            fb.pron = self._score(audio, target)
+            fb.pron = self._score(audio, target, " ".join(responses))
 
         if result.correct and step.kind in PRODUCE_KINDS and self._answer_heard:
             fb.note = fb.note or "Good. You heard it first, so it will come back later."
@@ -866,7 +874,7 @@ class LessonSession:
         if result.verdict is Verdict.UNCLEAR:
             fb.note = fb.note or "I didn't catch that. Try again."
         elif result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
-            fb.pron = self._score(audio, target)
+            fb.pron = self._score(audio, target, heard.transcript.text)
         if result.verdict is Verdict.NEAR_MISS and not fb.note:
             fb.note = _retry_note(result.verdict, result.differing).replace(" Try again.", "")
         return fb
@@ -952,9 +960,10 @@ class LessonSession:
         )
 
     # --- pronunciation ------------------------------------------------------------
-    def _score(self, audio: Audio, target: Target) -> PronScore | None:
+    def _score(self, audio: Audio, target: Target, heard: str = "") -> PronScore | None:
         if self.pron is None or "…" in target.expected or "..." in target.expected:
             return None  # placeholders ("me llamo ...") can't be scored word by word
+        target = _one_alternative(target, heard)
         text = target.expected
         try:
             got = self.pron(audio, text)
@@ -975,7 +984,7 @@ class LessonSession:
         """Name each scored sound (Azure gives Spanish sounds scores but no names) and mark
         the ones well below the teacher's score for the same sound. Returns a tip for the
         weakest, or ""."""
-        weakest: tuple[float, str, str, str] | None = None  # (gap, letters, sound, word)
+        weakest: tuple[float, str, str, str] | None = None  # (gap, letters, tip, word)
         for wi, (w, scores) in enumerate(zip(words, sounds)):
             segs = segments(w["word"], self.language)
             if not segs or len(segs) != len(scores):
@@ -991,12 +1000,22 @@ class LessonSession:
                 out.append({"letters": seg.letters, "sound": seg.sound, "accuracy": acc,
                             "native": ref[k] if ref else None, "weak": weak})
                 if weak and seg.sound in self.sound_tips and (weakest is None or gap > weakest[0]):
-                    weakest = (gap, seg.letters or seg.sound, seg.sound, w["word"])
+                    weakest = (gap, seg.letters or seg.sound, self._tip_at(segs, k), w["word"])
             w["sounds"] = out
         if weakest is None:
             return ""
-        _, letters, sound, word = weakest
-        return f"“{letters}” in {word.lower()}: {self.sound_tips[sound]}"
+        _, letters, tip, word = weakest
+        return f"“{letters}” in {word.lower()}: {tip}"
+
+    def _tip_at(self, segs: list[Any], k: int) -> str:
+        """The tip for the sound at position k of a word: the firm or soft version where
+        the language profile has both (Spanish d, b, g), otherwise the general tip."""
+        sound = segs[k].sound
+        pos = self._position_tips.get(sound)
+        if not pos or "hard" not in pos or "soft" not in pos:
+            return self.sound_tips[sound]
+        hard = k == 0 or segs[k - 1].sound in pos.get("hard_after", [])
+        return pos["hard"] if hard else pos["soft"]
 
     def _native_score(self, target: Target) -> tuple[float, list[list[float]]] | None:
         key = target.expected
@@ -1262,6 +1281,17 @@ def _skeleton(text: str) -> str:
     plain = unicodedata.normalize("NFD", _normal(text)).encode("ascii", "ignore").decode()
     plain = plain.replace("ch", "s").replace("ll", "").replace("rr", "r").replace("qu", "q").replace(" ", "")
     return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiou]", "", plain.translate(_SOUND_CLASS)))
+
+
+def _one_alternative(target: Target, heard: str) -> Target:
+    """For "chamo / chama", the form the learner said (closest to what was heard), so
+    pronunciation is scored against one word, and so is the teacher's clip."""
+    alts = [a.strip() for a in target.expected.split(" / ") if a.strip()]
+    if len(alts) < 2:
+        return target
+    said = _normal(heard)
+    best = max(alts, key=lambda a: difflib.SequenceMatcher(None, said, _normal(a)).ratio())
+    return Target(best, (), best, target.item)
 
 
 def _sounds_alike(heard: str, expected: str) -> bool:
