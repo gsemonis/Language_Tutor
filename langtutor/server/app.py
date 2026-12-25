@@ -249,6 +249,11 @@ class StepBody(BaseModel):
     step_id: int
 
 
+class CanDoBody(BaseModel):
+    step_id: int
+    ratings: list[str]  # yes | mostly | not_yet, one per statement
+
+
 @app.get("/api/lessons")
 def lessons() -> list[dict[str, Any]]:
     return [
@@ -364,6 +369,18 @@ def skip(sid: int, body: StepBody) -> dict[str, Any]:
         s = tutor.session(sid)
         tutor.check_step(s, body.step_id)
         s.skip()
+        return {"step": tutor.step_json(s)}
+
+
+@app.post("/api/sessions/{sid}/cando")
+def cando(sid: int, body: CanDoBody) -> dict[str, Any]:
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            s.cando(body.ratings)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
         return {"step": tutor.step_json(s)}
 
 

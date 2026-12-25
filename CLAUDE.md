@@ -42,7 +42,8 @@ more from it? If not, it goes under "Parked" in docs/roadmap.md.
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; an "Ask" button
-for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
+weakest first, quick listening, situations, roles swapped, can-do check); a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Lessons 1-6 are written; units 2-15 are outlined.
 
 **Lessons taken:** 1-5 (2026-12-20 to 12-25; lessons 3-5 ran 26-37 min). Accuracy holds
@@ -50,12 +51,12 @@ steady through a lesson; mixed review is about 67% right first try. Lesson 6 (un
 review) is next.
 
 **Next, in order:**
-1. The review lesson type, before lesson 6.
-2. Write unit 2 before the learner reaches lesson 7 (settle OPEN_QUESTIONS.md section 2 first).
-3. Syllable help for hard words (design in docs/roadmap.md).
-4. After lesson 7: re-review how much the progress notes may change (for now only early
+1. Write unit 2 before the learner reaches lesson 7 (settle OPEN_QUESTIONS.md section 2 first,
+   with the lesson 6 unit report).
+2. Syllable help for hard words (design in docs/roadmap.md).
+3. After lesson 7: re-review how much the progress notes may change (for now only early
    reviews and one sound drill), using the lesson 6 report.
-5. The texting exercise (a short WhatsApp-style chat per lesson).
+4. The texting exercise (a short WhatsApp-style chat per lesson).
 
 **Planned features and parked ideas:** docs/roadmap.md.
 

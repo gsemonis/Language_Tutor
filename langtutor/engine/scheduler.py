@@ -119,6 +119,13 @@ class ReviewScheduler:
             unlocked = nxt
         return ReviewOutcome(rating, card.due, unlocked, log_id)
 
+    def retrievability(self, item_id: str, facet: str, now: datetime | None = None) -> float | None:
+        """Chance of recalling the card now (0-1), or None if there's no card."""
+        stored = self.store.get_card(item_id, facet)
+        if stored is None:
+            return None
+        return self.fsrs.get_card_retrievability(Card.from_dict(stored.fsrs), now or now_utc())
+
     def is_new(self, item_id: str, facet: str) -> bool:
         """True if the card exists but has never been reviewed."""
         stored = self.store.get_card(item_id, facet)

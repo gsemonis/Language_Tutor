@@ -72,6 +72,10 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
         "wrong_button_undos": summary.get("undos", 0),
         "earlier_lessons": _history(store, session_id),
     }
+    if summary.get("situations_total") or summary.get("swap_total") or summary.get("can_do"):
+        stats["situations_right"] = _of(summary.get("situations_ok", 0), summary.get("situations_total", 0))
+        stats["other_speakers_lines_right_first_try"] = _of(summary.get("swap_ok", 0), summary.get("swap_total", 0))
+        stats["learner_can_do_self_check"] = summary.get("can_do")  # yes / mostly / not_yet per statement
     return _hide_name(stats, store.get_setting("learner_name"))
 
 

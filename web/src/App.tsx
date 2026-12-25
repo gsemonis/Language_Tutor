@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
+  isLine,
   isRecall,
+  type CanDoRating,
   type Feedback,
   type Gender,
   type LessonInfo,
@@ -135,9 +137,9 @@ function Home(props: { error: string; onStart: (id: number) => void; onResume: (
 // --- one lesson ------------------------------------------------------------------------
 
 /** The model answer's clip: for a dialogue turn it comes after the other speaker's line. */
-const modelAudio = (s: Step) => (s.kind === 'turn' ? s.audio[s.audio.length - 1] : s.audio[0])
+const modelAudio = (s: Step) => (isLine(s.kind) ? s.audio[s.audio.length - 1] : s.audio[0])
 /** The other speaker's line before a dialogue turn, if there is one. */
-const partnerAudio = (s: Step) => (s.kind === 'turn' && s.lines.length ? s.audio[0] : undefined)
+const partnerAudio = (s: Step) => (isLine(s.kind) && s.lines.length ? s.audio[0] : undefined)
 
 const SPEECH_INSTRUCTION: Record<string, string> = {
   count_words: 'How many words do you hear?',
@@ -192,7 +194,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     if (step.kind === 'listen' || step.kind === 'dialogue') playAll(step.audio, () => playToken.current !== token)
     else if ((isRecall(step.kind) || step.kind === 'type' || step.kind === 'read') && !pending && !feedback?.heardAnswer)
       return // the answer: only via "Hear it", or after answering
-    else if (step.kind === 'turn' && !pending && !feedback?.heardAnswer) {
+    else if (isLine(step.kind) && !pending && !feedback?.heardAnswer) {
       const p = partnerAudio(step) // before answering, replay only the other speaker
       if (p) play(p)
     } else if (modelAudio(step)) play(modelAudio(step))
@@ -231,7 +233,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
 
   // After a try on a recall step: hear the answer, then say it (counts as not remembered).
   const canHear =
-    (isRecall(step.kind) || step.kind === 'turn') && !pending && !!feedback?.retry && feedback.verdict !== 'unclear'
+    (isRecall(step.kind) || isLine(step.kind)) && !pending && !!feedback?.retry && feedback.verdict !== 'unclear'
   const hearAnswer = () =>
     run(async () => {
       await api.hearAnswer(step)
@@ -316,7 +318,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
 
   // --- recording -------------------------------------------------------------------
   const speakable =
-    step.kind === 'say' || step.kind === 'drill' || isRecall(step.kind) || step.kind === 'turn' ||
+    step.kind === 'say' || step.kind === 'drill' || isRecall(step.kind) || isLine(step.kind) ||
     step.kind === 'fix' || chatOpen ||
     (step.kind === 'speech' && step.task === 'repeat')
   const answering = speakable && !busy // after an answer (pending), speaking is practice
@@ -367,7 +369,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       }
       setPending(r.step)
       // Hear the model again after a recall answer or when the answer was shown.
-      if ((isRecall(step.kind) || step.kind === 'turn' || r.feedback.revealed) && modelAudio(step))
+      if ((isRecall(step.kind) || isLine(step.kind) || r.feedback.revealed) && modelAudio(step))
         play(modelAudio(step))
     })
   }
@@ -424,12 +426,15 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           Lesson {s.lesson_id}, <em>{s.title}</em>, is done.
         </p>
         <ul className="summary">
-          <li>{s.new_items} new phrases</li>
+          {s.new_items > 0 && <li>{s.new_items} new phrases</li>}
+          {s.said_total > 0 && (
+            <li>
+              Repeated correctly: {s.said_correctly} of {s.said_total}
+            </li>
+          )}
           <li>
-            Repeated correctly: {s.said_correctly} of {s.said_total}
-          </li>
-          <li>
-            Remembered on the first try in the mixed review: {s.first_try} of {s.recalled}
+            Remembered on the first try in the {s.new_items > 0 ? 'mixed review' : 'recall round'}: {s.first_try} of{' '}
+            {s.recalled}
           </li>
           {s.heard_total > 0 && (
             <li>
@@ -457,6 +462,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             </li>
           )}
           {!!s.chat_turns && <li>Talked with the tutor: {s.chat_turns} turns</li>}
+          {!!s.situations_total && (
+            <li>
+              Situations: {s.situations_ok} of {s.situations_total} fit
+            </li>
+          )}
+          {!!s.swap_total && (
+            <li>
+              The other speakers' lines, first try: {s.swap_ok} of {s.swap_total}
+            </li>
+          )}
           {!!s.fix_total && (
             <li>
               Takeaways said right on the first try: {s.fix_ok} of {s.fix_total}
@@ -633,7 +648,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {step.notes && <p className="notes">{step.notes}</p>}
           {!pending && <p className="instruction">Listen, then hold the button and say it.</p>}
         </section>
-      ) : step.kind === 'turn' ? (
+      ) : step.kind === 'situation' ? (
+        <section className="card">
+          <p className="instruction">What would you say?</p>
+          <h2 className="en big">{step.en}</h2>
+          {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
+          {(pending || feedback?.revealed) && step.notes && <p className="notes">{step.notes}</p>}
+        </section>
+      ) : step.kind === 'cando' ? (
+        <CanDo step={step} busy={busy} onDone={(ratings) => run(async () => setStep((await api.cando(step, ratings)).step))} />
+      ) : isLine(step.kind) ? (
         <section className="card dialogue">
           <p className="muted">{step.notes}</p>
           {step.lines.map((l, i) => (
@@ -643,7 +667,9 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
               <span className="en">{l.en}</span>
             </p>
           ))}
-          <p className="instruction">Your line. Say it in Spanish:</p>
+          <p className="instruction">
+            {step.kind === 'swap' ? `Now you're ${step.task}. Say their line in Spanish:` : 'Your line. Say it in Spanish:'}
+          </p>
           <h2 className="en big">{step.en}</h2>
           {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
         </section>
@@ -846,7 +872,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
                   </button>
                 </>
               )}
-              {(step.kind === 'speech' || (step.kind === 'turn' && step.lines.length > 0)) && (
+              {(step.kind === 'speech' || (isLine(step.kind) && step.lines.length > 0)) && (
                 <button onClick={replay}>Play again</button>
               )}
               {canHear && (
@@ -854,7 +880,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
                   {feedback?.heardAnswer ? 'Hear it again' : 'Hear it'}
                 </button>
               )}
-              {(isRecall(step.kind) || step.kind === 'turn' || step.kind === 'speech') && (
+              {(isRecall(step.kind) || isLine(step.kind) || step.kind === 'speech') && (
                 <button disabled={busy} onClick={giveUp}>
                   Show me
                 </button>
@@ -872,6 +898,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           ? 'Keys: Enter to continue · R to replay'
           : step.kind === 'type'
           ? 'Keys: Enter to check'
+          : step.kind === 'cando'
+          ? ''
           : step.kind === 'chat' && step.chat?.ended
           ? 'Keys: Enter to continue · R to replay'
           : step.kind === 'listen' || step.kind === 'dialogue'
@@ -1057,6 +1085,39 @@ const VERDICT_TEXT: Record<Feedback['verdict'], string> = {
   unclear: "I didn't catch that.",
   alternative: 'Also right!',
   chat: '',
+}
+
+const CAN_DO_LABELS: [CanDoRating, string][] = [['yes', 'Yes'], ['mostly', 'Mostly'], ['not_yet', 'Not yet']]
+
+/** Review lessons: the learner rates each can-do statement for the unit. */
+function CanDo({ step, busy, onDone }: { step: Step; busy: boolean; onDone: (ratings: CanDoRating[]) => void }) {
+  const [ratings, setRatings] = useState<(CanDoRating | null)[]>(() => step.goals.map(() => null))
+  const done = ratings.every((r) => r !== null)
+  return (
+    <section className="card cando">
+      <p className="instruction">Be honest: this tells the next unit what to work on.</p>
+      {step.goals.map((g, i) => (
+        <div key={g} className="cando-row">
+          <p>{g}</p>
+          <div className="row wrap">
+            {CAN_DO_LABELS.map(([value, label]) => (
+              <button
+                key={value}
+                className={ratings[i] === value ? 'primary' : ''}
+                aria-pressed={ratings[i] === value}
+                onClick={() => setRatings((rs) => rs.map((r, j) => (j === i ? value : r)))}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button className="primary big" disabled={busy || !done} onClick={() => onDone(ratings as CanDoRating[])}>
+        Continue
+      </button>
+    </section>
+  )
 }
 
 function FeedbackPanel({ fb, typed = false, onWhy }: { fb: Feedback; typed?: boolean; onWhy?: () => void }) {

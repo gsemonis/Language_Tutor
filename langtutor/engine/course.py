@@ -37,6 +37,15 @@ class ConnectedSpeech:
 
 
 @dataclass(frozen=True)
+class Situation:
+    """Review lessons: a scene described in English; the learner says something that fits."""
+    en: str
+    es: str  # a good answer, shown afterwards
+    accept: tuple[str, ...] = ()  # other good answers (checked like `es`)
+    notes: str = ""
+
+
+@dataclass(frozen=True)
 class DialogueLine:
     speaker: str
     es: str
@@ -57,6 +66,8 @@ class Lesson:
     dialogue: list[DialogueLine] = field(default_factory=list)
     review: bool = False
     review_lessons: list[int] = field(default_factory=list)
+    situations: list[Situation] = field(default_factory=list)  # review lessons
+    can_do: list[str] = field(default_factory=list)  # review lessons: the learner rates each
     pronunciation_focus: str = ""  # the lesson's sound tip, shown at the start
     sound_examples: list[str] = field(default_factory=list)  # words to hear with the tip
     culture_note: str = ""  # shown at the end
@@ -122,6 +133,9 @@ def load_lesson(path: Path) -> Lesson:
         dialogue=[DialogueLine(x["speaker"], x["es"], x.get("en", "")) for x in dlg.get("lines") or []],
         review=bool(d.get("review", False)),
         review_lessons=list(d.get("review_items") or []),
+        situations=[Situation(x["en"], x["es"], tuple(x.get("accept", ())), x.get("notes", ""))
+                    for x in d.get("situations") or []],
+        can_do=[str(x) for x in d.get("can_do_check") or []],
         pronunciation_focus=" ".join(str(d.get("pronunciation_focus", "")).split()),
         sound_examples=[str(x) for x in d.get("sound_examples") or []],
         culture_note=" ".join(str(d.get("culture_note", "")).split()),

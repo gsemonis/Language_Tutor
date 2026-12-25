@@ -2,10 +2,13 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'chat' | 'fix' | 'drill' | 'done'
+  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
+/** Say a line that fits: your line in the dialogue, another speaker's (swap), or a scene (situation). */
+export const isLine = (kind: StepKind) => kind === 'turn' || kind === 'swap' || kind === 'situation'
+export type CanDoRating = 'yes' | 'mostly' | 'not_yet'
 
 export interface Summary {
   lesson_id: number
@@ -32,6 +35,11 @@ export interface Summary {
   well_done?: string
   fix_ok?: number
   fix_total?: number
+  situations_ok?: number
+  situations_total?: number
+  swap_ok?: number
+  swap_total?: number
+  can_do?: Record<string, CanDoRating> | null
 }
 /** The end-of-lesson conversation (chat steps) or a takeaway to say again (fix steps). */
 export interface ChatInfo {
@@ -157,6 +165,8 @@ export const api = {
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
   open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string }) | null }>('/api/sessions/open'),
   next: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/next`, json({ step_id: step.id })),
+  cando: (step: Step, ratings: CanDoRating[]) =>
+    call<{ step: Step }>(`/api/sessions/${step.session_id}/cando`, json({ step_id: step.id, ratings })),
   skip: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/skip`, json({ step_id: step.id })),
   hearAnswer: (step: Step) =>
     call<{ ok: boolean }>(`/api/sessions/${step.session_id}/hear-answer`, json({ step_id: step.id })),

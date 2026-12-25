@@ -83,7 +83,10 @@ or a longer conversation", "by-ear checks were 95%+: use faster or more varied v
 Speech recognition sometimes mishears; a miss that sounds like the right answer points to \
 pronunciation, not memory. A null or missing value means that part wasn't in the lesson by design \
 (e.g. the conversation with the tutor starts at lesson 3); don't suggest adding it. Don't give \
-pronunciation instructions (stress, mouth position); name the sound or word instead.
+pronunciation instructions (stress, mouth position); name the sound or word instead. \
+The review lesson includes the learner's own can-do self-check (yes / mostly / not yet): \
+compare it with the numbers, and point out where they disagree (feeling unsure about something \
+the numbers say is solid, or the reverse).
 
 About this course: {dialect}"""
 

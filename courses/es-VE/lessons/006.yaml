@@ -19,6 +19,34 @@ session_plan:
 
 new_items: []
 
+# Scenes in English; the learner says something that fits. `es` is shown afterwards;
+# `accept` lists other good answers. Anything else is judged by the tutor.
+situations:
+  - en: "9 in the morning. You pass an older neighbour, a woman, on the stairs. Greet her politely."
+    es: "Buenos días, señora."
+    accept: ["Buenos días", "Buenos días, señora, ¿cómo está usted?", "Buenos días, ¿cómo está usted?"]
+  - en: "Afternoon. Your friend Luis waves at you across the street. Greet him casually and ask how he's doing."
+    es: "¡Épale, Luis! ¿Qué más?"
+    accept: ["¡Épale! ¿Qué más?", "¡Hola! ¿Qué más?", "¡Buenas! ¿Qué más?", "¡Épale, chamo! ¿Quiubo?",
+             "¡Hola, Luis! ¿Cómo estás?", "¡Épale! ¿Cómo estás?", "¡Hola! ¿Cómo estás?", "¡Épale! ¿Todo bien?"]
+  - en: "Someone at a party introduces herself: \"Hola, me llamo Carla.\" Answer her."
+    es: "Mucho gusto, Carla. Me llamo {name}."
+    accept: ["Mucho gusto. Me llamo {name}.", "Encantado. Me llamo {name}.", "Encantada. Me llamo {name}.",
+             "Mucho gusto, Carla. Soy {name}.", "Mucho gusto.", "Encantado.", "Encantada."]
+  - en: "A shopkeeper says something fast and you didn't catch it. Ask him to slow down."
+    es: "Perdón, no entiendo. Más despacio, por favor."
+    accept: ["Más despacio, por favor.", "No entiendo. Más despacio, por favor.", "Disculpe, más despacio, por favor.",
+             "Disculpa, más despacio, por favor.", "¿Cómo? Más despacio, por favor."]
+  - en: "Late evening. You're leaving your friend's house and you'll see her tomorrow. Say goodbye."
+    es: "Buenas noches. Hasta mañana."
+    accept: ["Chao, hasta mañana.", "Buenas noches, hasta mañana.", "Chao, nos vemos mañana.", "Hasta mañana.",
+             "Chao, buenas noches, hasta mañana."]
+  - en: "Your friend's mother hands you a coffee. Thank her, then answer when she asks \"¿Cómo está usted?\""
+    es: "Muchas gracias, señora. Muy bien, gracias. ¿Y usted?"
+    accept: ["Muchas gracias. Muy bien, gracias. ¿Y usted?", "Muchas gracias, señora. Estoy bien, gracias. ¿Y usted?",
+             "Gracias, señora. Muy bien. ¿Y usted?", "Muchas gracias. Estoy bien, ¿y usted?"]
+    notes: "With an older person you'd ask back with ¿y usted?, not ¿y tú?"
+
 connected_speech:
   - {es: "¡Buenas! ¿Qué más? ¿Todo bien?", task: count_words}
   - {es: "Mucho gusto, señora, me llamo Ana.", task: repeat}

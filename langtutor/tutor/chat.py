@@ -141,7 +141,7 @@ class ChatPartner:
         gender = {"female": " (a woman)", "male": " (a man)"}.get(ctx.get("gender") or "", "")
         return SYSTEM.format(character=ctx["character"], gender=gender, language=self.language,
                              setting=ctx["setting"], goals="; ".join(ctx.get("goals") or []) or "a friendly chat",
-                             wrap_from=WRAP_FROM, max_turns=MAX_TURNS, dialect=self.dialect,
+                             wrap_from=_limits(ctx)[0], max_turns=_limits(ctx)[1], dialect=self.dialect,
                              learner=_learner(ctx))
 
     def open(self, ctx: dict[str, Any], session_id: int | None = None) -> Opening:
@@ -151,10 +151,11 @@ class ChatPartner:
 
     def reply(self, ctx: dict[str, Any], turns: list[dict[str, Any]], session_id: int | None = None) -> Reply:
         learner_turns = sum(1 for t in turns if t["you"])
-        note = f"\n\nThat was learner turn {learner_turns} of at most {MAX_TURNS}."
-        if learner_turns >= MAX_TURNS:
+        wrap_from, max_turns = _limits(ctx)
+        note = f"\n\nThat was learner turn {learner_turns} of at most {max_turns}."
+        if learner_turns >= max_turns:
             note += " Close the conversation now."
-        elif learner_turns >= WRAP_FROM:
+        elif learner_turns >= wrap_from:
             note += " Start bringing the scene to a close."
         user = _render(ctx, turns) + note + "\n\nYour next line:"
         # Thinking stays on (low effort): without it, replies came in ~1.4 s instead of ~2.9 s
@@ -172,6 +173,12 @@ class ChatPartner:
                 f"- said “{s['said']}”, better “{s['better']}” ({s['why']})" for s in slips)
         return self.llm.parse("chat_wrap", system, user, WrapUp, session_id=session_id,
                               request={"context": ctx, "turns": turns, "slips": slips}, max_tokens=3000)
+
+
+def _limits(ctx: dict[str, Any]) -> tuple[int, int]:
+    """(turn to start closing the scene, last turn): longer in review lessons."""
+    max_turns = int(ctx.get("max_turns") or MAX_TURNS)
+    return max_turns - (MAX_TURNS - WRAP_FROM), max_turns
 
 
 def _render(ctx: dict[str, Any], turns: list[dict[str, Any]]) -> str:
