@@ -71,6 +71,7 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
         "why_on": [_why_card(t["request"]) for t in tutor if t["kind"] == "why"],
         "wrong_button_undos": summary.get("undos", 0),
         "earlier_lessons": _history(store, session_id),
+        "practice_rounds_since_last_lesson": _practice_since(store, session_id),
     }
     if summary.get("build_total"):
         stats["own_sentences_right_first_try"] = _of(summary.get("build_ok", 0), summary.get("build_total", 0))
@@ -151,7 +152,7 @@ def _trouble(store: Store, course: Course, session_id: int) -> list[dict[str, An
 
 def _history(store: Store, session_id: int) -> list[dict[str, Any]]:
     rows = store.db.execute(
-        "SELECT * FROM sessions WHERE id < ? AND ended IS NOT NULL ORDER BY id DESC LIMIT ?",
+        "SELECT * FROM sessions WHERE id < ? AND ended IS NOT NULL AND lesson_id > 0 ORDER BY id DESC LIMIT ?",
         (session_id, HISTORY)).fetchall()
     out = []
     for row in reversed(rows):
@@ -163,6 +164,19 @@ def _history(store: Store, session_id: int) -> list[dict[str, Any]]:
                     "mixed_review_right_first_try": _of(sum(1 for r in mixed if _first_try(r)), len(mixed)),
                     "by_ear_right_first_try": _of(s.get("understood", 0), s.get("heard_total", 0))})
     return out
+
+
+def _practice_since(store: Store, session_id: int) -> dict[str, Any] | None:
+    """Practice rounds (lesson_id 0) finished between the previous lesson and this one."""
+    prev = store.db.execute("SELECT MAX(id) FROM sessions WHERE id < ? AND lesson_id > 0", (session_id,)).fetchone()[0]
+    rounds = [r["id"] for r in store.db.execute(
+        "SELECT id FROM sessions WHERE lesson_id = 0 AND ended IS NOT NULL AND id > ? AND id < ?",
+        (prev or 0, session_id))]
+    if not rounds:
+        return None
+    marks = ",".join("?" * len(rounds))
+    rows = store.db.execute(f"SELECT rating, tries FROM review_log WHERE session_id IN ({marks})", rounds).fetchall()
+    return {"rounds": len(rounds), "cards_right_first_try": _of(sum(1 for r in rows if _first_try(r)), len(rows))}
 
 
 def _why_card(request: str | None) -> str:

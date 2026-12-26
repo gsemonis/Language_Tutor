@@ -42,6 +42,7 @@ export interface Summary {
   swap_ok?: number
   swap_total?: number
   can_do?: Record<string, CanDoRating> | null
+  practice?: boolean // a practice round, not a lesson
 }
 /** The end-of-lesson conversation (chat steps) or a takeaway to say again (fix steps). */
 export interface ChatInfo {
@@ -139,6 +140,11 @@ export interface LessonInfo {
   partway: boolean // started and not finished: Continue or Start over
 }
 
+export interface UnitInfo {
+  id: number
+  title: string
+}
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const r = await fetch(path, init)
   if (!r.ok) {
@@ -161,13 +167,15 @@ const json = (body: unknown): RequestInit => ({
 
 export const api = {
   lessons: () => call<LessonInfo[]>('/api/lessons'),
+  units: () => call<UnitInfo[]>('/api/units'),
+  practiceRound: () => call<{ step: Step }>('/api/practice', { method: 'POST' }),
   settings: () => call<{ name: string; gender: Gender | '' }>('/api/settings'),
   setGender: (gender: Gender) => call<{ gender: Gender }>('/api/settings/gender', json({ gender })),
   setName: (name: string) => call<{ name: string }>('/api/settings/name', json({ name })),
   start: (lessonId: number, fresh = false) =>
     call<{ step: Step }>('/api/sessions', json({ lesson_id: lessonId, fresh })),
   current: (sid: number) => call<{ step: Step }>(`/api/sessions/${sid}`),
-  open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string }) | null }>('/api/sessions/open'),
+  open: () => call<{ step: (Step & { lesson_id: number; lesson_title: string; practice?: boolean }) | null }>('/api/sessions/open'),
   next: (step: Step) => call<{ step: Step }>(`/api/sessions/${step.session_id}/next`, json({ step_id: step.id })),
   cando: (step: Step, ratings: CanDoRating[]) =>
     call<{ step: Step }>(`/api/sessions/${step.session_id}/cando`, json({ step_id: step.id, ratings })),

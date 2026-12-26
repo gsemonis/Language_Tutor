@@ -185,7 +185,8 @@ class Store:
 
     def pending_note(self) -> sqlite3.Row | None:
         """The note on the most recent finished lesson, unless a finished lesson already applied it."""
-        last = self.db.execute("SELECT id FROM sessions WHERE ended IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        last = self.db.execute(  # lessons only: practice rounds (lesson_id 0) don't take the note
+            "SELECT id FROM sessions WHERE ended IS NOT NULL AND lesson_id > 0 ORDER BY id DESC LIMIT 1").fetchone()
         if last is None:
             return None
         # Not used yet, or used by a lesson that was started and then abandoned (restarted).
@@ -211,12 +212,14 @@ class Store:
         return datetime.fromisoformat(row[0]) if row and row[0] else None
 
     # --- sessions and lesson progress ---------------------------------------------
-    def start_session(self, lesson_id: int) -> int:
+    def start_session(self, lesson_id: int, track: bool = True) -> int:
+        """track=False: not a lesson (a practice round), so no lesson progress."""
         cur = self.db.execute("INSERT INTO sessions (lesson_id, started) VALUES (?, ?)", (lesson_id, iso(now_utc())))
-        self.db.execute(
-            "INSERT INTO lesson_progress (lesson_id, status) VALUES (?, 'started') ON CONFLICT DO NOTHING",
-            (lesson_id,),
-        )
+        if track:
+            self.db.execute(
+                "INSERT INTO lesson_progress (lesson_id, status) VALUES (?, 'started') ON CONFLICT DO NOTHING",
+                (lesson_id,),
+            )
         self.db.commit()
         return int(cur.lastrowid)
 

@@ -398,3 +398,32 @@ s.es { text-decoration-color: var(--low); }
 .cando-row p {
   margin: 0 0 0.5rem;
 }
+
+/* units on the home page, and "Practice more" */
+details.unit {
+  margin-top: 1rem;
+}
+details.unit > summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+  list-style-position: inside;
+}
+details.unit .lessons {
+  margin-top: 0.25rem;
+}
+.practice-more {
+  display: block;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1.5px solid var(--accent);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font-size: 1rem;
+}
+.practice-more:hover {
+  background: var(--card);
+}

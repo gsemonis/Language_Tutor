@@ -43,7 +43,8 @@ does it mean?" by ear, recall in groups of four, then a mixed review (at most 45
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; an "Ask" button
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
 weakest first, quick listening, situations, roles swapped, can-do check); "make your own"
-(swap a word in a known frame, from unit 2); a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+(swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand;
+lessons grouped by unit on the home page; a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Units 1-2 (lessons 1-12) are written; units 3-15 are outlined.
 
 **Lessons taken:** 1-6 (2026-12-20 to 12-26; lessons 3-5 ran 26-37 min). Accuracy holds
@@ -51,12 +52,11 @@ steady through a lesson; speaking from memory 81-91% right, by ear 95-100%. Less
 (unit 2 starts) is next.
 
 **Next, in order:**
-1. "Practice more", a second short session (design now; docs/roadmap.md).
-2. Write unit 3 before lesson 13: Claude Code drafts it, a separate Opus agent reviews it.
-3. Syllable help for hard words (design in docs/roadmap.md).
-4. After lesson 7: re-review how much the progress notes may change (for now only early
+1. Write unit 3 before lesson 13: Claude Code drafts it, a separate Opus agent reviews it.
+2. Syllable help for hard words (design in docs/roadmap.md).
+3. After lesson 7: re-review how much the progress notes may change (for now only early
    reviews and one sound drill), using the lesson 6 report.
-5. The texting exercise (a short WhatsApp-style chat per lesson).
+4. The texting exercise (a short WhatsApp-style chat per lesson).
 
 **Planned features and parked ideas:** docs/roadmap.md.
 

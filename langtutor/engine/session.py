@@ -57,11 +57,11 @@ from pathlib import Path
 from typing import Any, Callable, Protocol
 
 from langtutor.engine.checking import Verdict, check
-from langtutor.engine.course import Course, Item, personalise
+from langtutor.engine.course import Course, Item, Lesson, personalise
 from langtutor.engine.listening import hear_and_check
 from langtutor.engine.rating import PRON_SOUND_GAP, Attempt, pron_close_to_native
 from langtutor.engine.scheduler import ReviewScheduler
-from langtutor.engine.store import Store
+from langtutor.engine.store import Store, iso
 from langtutor.speech.base import Audio, SpeechToText
 from langtutor.speech.sounds import is_vowel, segments
 from langtutor.tutor.chat import MAX_TURNS as CHAT_MAX_TURNS, MIN_TURNS as CHAT_MIN_TURNS
@@ -93,6 +93,41 @@ CHOICES = 4  # meanings offered in a hear step
 MAX_DUE = 45  # due cards from earlier lessons per session (30 until 2026-12-26; the learner is fine with up to an hour)
 MAX_NEW_TEXT = {"write": 8, "read": 4}  # typing / reading cards seen for the first time, per session
 STATE_VERSION = 2  # saved sessions from older versions aren't resumed
+
+# "Practice more": a short extra round, on demand (docs/engine_design.md).
+PRACTICE_LESSON = 0  # sessions.lesson_id of practice rounds (no lesson 0)
+PRACTICE_CARDS = 15  # review cards per round: missed today, due, then weakest
+PRACTICE_MISSED = 5  # at most this many of them missed earlier today
+PRACTICE_TEXT = 4  # typing / reading cards among them
+PRACTICE_HEAR = 3  # listening cards among them, kept free for the weakest items
+PRACTICE_BUILDS = 3  # make-your-own prompts from recent lessons
+PRACTICE_CHAT_TURNS = 6
+PRACTICE_GOALS = ["Review your weakest and due phrases, aloud and by ear",
+                  "Make your own sentences", "A short conversation with the tutor"]
+
+
+def practice_spec(course: Course, base_id: int, rng: random.Random) -> dict[str, Any]:
+    """What a practice round draws on: phrases up to `base_id` (the last lesson finished),
+    a few make-your-own prompts and the conversation scene of one of the last 3 lessons."""
+    recent = [l for l in sorted(course.lessons.values(), key=lambda l: l.id) if l.id <= base_id]
+    builds = [(l.id, n) for l in recent for n in range(len(l.builds))]
+    rng.shuffle(builds)
+    scenes = [l.id for l in recent[-4:] if not l.review and l.dialogue and l.id >= CHAT_FROM_LESSON][-3:]
+    return {"base": base_id, "chat": rng.choice(scenes) if scenes else 0,
+            "builds": [list(b) for b in builds[:PRACTICE_BUILDS]]}
+
+
+def practice_lesson(course: Course, spec: dict[str, Any]) -> Lesson:
+    """A lesson-shaped round: no new items; known phrases up to the base lesson."""
+    base = course.lessons[spec["base"]]
+    scene = course.lessons.get(spec.get("chat") or 0)
+    return replace(
+        base, title="Practice", goals=list(scene.goals) if scene else [], new_items=[], connected_speech=[],
+        dialogue_setting=scene.dialogue_setting if scene else "", learner_role=scene.learner_role if scene else "",
+        speakers=dict(scene.speakers) if scene else {}, dialogue=list(scene.dialogue) if scene else [],
+        conversation=dict(scene.conversation) if scene else {}, review=False, review_lessons=[], situations=[],
+        can_do=[], pronunciation_focus="", sound_examples=[], culture_note="",
+        builds=[course.lessons[lid].builds[n] for lid, n in spec.get("builds", [])])
 NATIVE_SOUND_TYPICAL = 90.0  # a sound's usual score from native speech, when there's no reference
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
@@ -206,10 +241,13 @@ class LessonSession:
         state: dict[str, Any] | None = None,
         sound_tips: dict[str, Any] | None = None,
         partner: Any = None,
+        practice: dict[str, Any] | None = None,
     ) -> None:
-        """Start a new session, or with `state` (from `state()`), pick up a saved one."""
+        """Start a new session, or with `state` (from `state()`), pick up a saved one.
+        With `practice` (from practice_spec), a practice round instead of a lesson."""
         self.course = course
-        self.lesson = course.lessons[lesson_id]
+        self.practice_round = practice if practice is not None else (state or {}).get("practice")
+        self.lesson = practice_lesson(course, self.practice_round) if self.practice_round else course.lessons[lesson_id]
         self.store = store
         self.scheduler = ReviewScheduler(store)
         self.stt = stt
@@ -249,9 +287,10 @@ class LessonSession:
             self.current = self._build_step()
             return
 
-        self.session_id = store.start_session(lesson_id)
+        self.session_id = store.start_session(PRACTICE_LESSON if self.practice_round else lesson_id,
+                                              track=not self.practice_round)
         self.started = datetime.now()
-        self._carry = self._take_note()
+        self._carry = {} if self.practice_round else self._take_note()  # the note is for the next lesson
         self._queue: list[tuple[str, str]] = self._plan()  # (kind, item_id)
         self._relearns: dict[str, int] = {}
         self._tries = 0
@@ -282,6 +321,7 @@ class LessonSession:
             "step_counter": self._step_counter,
             "results": self.results,
             "finished": self.finished,
+            "practice": self.practice_round,
         }
 
     def _save(self) -> None:
@@ -298,6 +338,9 @@ class LessonSession:
         state = json.loads(raw)
         if state.get("version") != STATE_VERSION or state.get("lesson_id") not in course.lessons:
             return None
+        if state.get("practice") and any(lid not in course.lessons or n >= len(course.lessons[lid].builds)
+                                         for lid, n in state["practice"].get("builds", [])):
+            return None
         return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state,
                    sound_tips=sound_tips, partner=partner)
 
@@ -306,6 +349,8 @@ class LessonSession:
         new = [it.id for it in self.lesson.new_items]
         for item_id in new:
             self.scheduler.introduce(item_id)
+        if self.practice_round:
+            return self._practice_plan()
         if self.lesson.review:
             return self._review_plan()
         known = set(self.course.items)
@@ -383,6 +428,47 @@ class LessonSession:
             plan.append(("cando", ""))
         drill = [("drill", i) for i in self._drill_items(self._carry.get("sound_drill"))]
         return [("intro", "")] + drill + plan
+
+    def _practice_plan(self) -> list[tuple[str, str]]:
+        """A practice round: up to PRACTICE_CARDS review cards (missed earlier today, then
+        due, then weakest), the make-your-own prompts, then a short conversation."""
+        known = {it.id for it in self.course.items_up_to(self.lesson.id)}
+        cards: list[tuple[str, str]] = []
+        text = 0
+
+        def add(kind: str, item_id: str, room: int = PRACTICE_CARDS) -> None:
+            nonlocal text
+            if item_id not in known or (kind, item_id) in cards or len(cards) >= room:
+                return
+            if kind in ("type", "read"):
+                if text >= PRACTICE_TEXT:
+                    return
+                text += 1
+            cards.append((kind, item_id))
+
+        midnight = datetime.now().astimezone().replace(hour=0, minute=0, second=0, microsecond=0)
+        missed = [r[0] for r in self.store.db.execute(
+            "SELECT item_id FROM review_log WHERE facet='produce' AND rating=1 AND at >= ? "
+            "GROUP BY item_id ORDER BY MAX(at) DESC", (iso(midnight),))]
+        room = PRACTICE_CARDS - PRACTICE_HEAR
+        for item_id in missed[:PRACTICE_MISSED]:
+            add("mix", item_id, room)
+        for d in self.scheduler.due():  # most at risk first; waiting typing/reading cards too
+            if d.facet in KIND_OF_FACET:
+                add(KIND_OF_FACET[d.facet], d.item_id, room)
+        weakest = self._weakest([i for i in known if self.store.get_card(i, "produce")])
+        for item_id in [i for i in weakest if self.store.get_card(i, "recognize")]:
+            if sum(1 for k, _ in cards if k == "hear") >= PRACTICE_HEAR:
+                break
+            add("hear", item_id)
+        for item_id in weakest:
+            add("mix", item_id)
+        self.rng.shuffle(cards)
+        plan: list[tuple[str, str]] = [("intro", "")] + cards
+        plan += [("build", str(n)) for n in range(len(self.lesson.builds))]
+        if self.partner is not None and self.lesson.dialogue:
+            plan.append(("chat", ""))
+        return plan
 
     def _weakest(self, item_ids: list[str]) -> list[str]:
         """Items, weakest first: lowest chance of recall now (FSRS), less for each past
@@ -508,6 +594,11 @@ class LessonSession:
         self._shown_at = time.monotonic()
         return step
 
+    def _practice_goals(self) -> list[str]:
+        """What this round has (no make-your-own before unit 2, no talk without the tutor)."""
+        kinds = {k for k, _ in self._queue}
+        return [g for g, k in zip(PRACTICE_GOALS, (None, "build", "chat")) if k is None or k in kinds]
+
     def _intro_step(self) -> Step:
         lesson = self.lesson
         step = Step(
@@ -515,11 +606,11 @@ class LessonSession:
             kind="intro",
             en=lesson.title,
             notes=lesson.pronunciation_focus,
-            goals=list(lesson.goals),
+            goals=self._practice_goals() if self.practice_round else list(lesson.goals),
             examples=list(lesson.sound_examples),
             audio=[self.voice.say(w, role="teacher") for w in lesson.sound_examples],
             prompt_audio=False,
-            phase_title=f"Lesson {lesson.id}",
+            phase_title="Practice" if self.practice_round else f"Lesson {lesson.id}",
             summary={"for_today": self._fill(self._carry.get("for_today", ""), english=True),
                      "drill": self._carry.get("sound_drill") if any(k == "drill" for k, _ in self._queue) else None}
             if self._carry else None,
@@ -1186,6 +1277,8 @@ class LessonSession:
 
     @property
     def _chat_max(self) -> int:
+        if self.practice_round:
+            return PRACTICE_CHAT_TURNS
         return REVIEW_CHAT_TURNS if self.lesson.review else CHAT_MAX_TURNS
 
     def _chat_step(self) -> Step:
@@ -1407,11 +1500,13 @@ class LessonSession:
             "can_do": next((r["ratings"] for r in self.results if r["kind"] == "cando"), None),
             "build_ok": sum(1 for r in self.results if r["kind"] == "build" and r.get("first_try")),
             "build_total": sum(1 for r in self.results if r["kind"] == "build"),
+            "practice": bool(self.practice_round),
         }
         if not self.finished:
             self.finished = True
             self.store.end_session(self.session_id, summary=json.dumps(summary))
-            self.store.complete_lesson(self.lesson.id)
+            if not self.practice_round:
+                self.store.complete_lesson(self.lesson.id)
         return Step(id=self._step_counter, kind="done", summary=summary, phase_title="Done")
 
 

@@ -10,6 +10,7 @@ import {
   type LessonNote,
   type Step,
   type TutorAnswer,
+  type UnitInfo,
 } from './api'
 import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
@@ -40,15 +41,28 @@ export default function App() {
         }}
       />
     )
-  return <Home error={error} onStart={(id, fresh) => begin(() => api.start(id, fresh))} onResume={(sid) => begin(() => api.current(sid))} />
+  return (
+    <Home
+      error={error}
+      onStart={(id, fresh) => begin(() => api.start(id, fresh))}
+      onResume={(sid) => begin(() => api.current(sid))}
+      onPractice={() => begin(() => api.practiceRound())}
+    />
+  )
 }
 
 // --- lesson list -----------------------------------------------------------------------
 
-function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => void; onResume: (sid: number) => void }) {
+function Home(props: {
+  error: string
+  onStart: (id: number, fresh?: boolean) => void
+  onResume: (sid: number) => void
+  onPractice: () => void
+}) {
   const [lessons, setLessons] = useState<LessonInfo[]>([])
+  const [units, setUnits] = useState<UnitInfo[]>([])
   const [asking, setAsking] = useState(false)
-  const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string }) | null>(null)
+  const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string; practice?: boolean }) | null>(null)
   const [loadError, setLoadError] = useState('')
   const [name, setName] = useState<string | null>(null) // null until loaded
   const [nameDraft, setNameDraft] = useState('')
@@ -57,6 +71,7 @@ function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => 
 
   useEffect(() => {
     api.lessons().then(setLessons, (e) => setLoadError(`Can't reach the tutor server: ${e.message}`))
+    api.units().then(setUnits, () => setUnits([]))
     api.settings().then(
       (s) => {
         setName(s.name)
@@ -68,6 +83,7 @@ function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => 
   }, [])
 
   const next = lessons.find((l) => l.status !== 'done')
+  const groups = unitGroups(lessons, units)
   return (
     <main className="home">
       <header>
@@ -110,36 +126,33 @@ function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => 
       )}
       {resume && (
         <button className="primary big" onClick={() => props.onResume(resume.session_id)}>
-          Continue lesson {resume.lesson_id}, {resume.lesson_title}
+          {resume.practice ? 'Continue practice' : `Continue lesson ${resume.lesson_id}, ${resume.lesson_title}`}
           {resume.kind !== 'intro' && `: ${resume.phase_title}, ${resume.position} of ${resume.total}`}
         </button>
       )}
-      <ol className="lessons">
-        {lessons.map((l) => (
-          <li key={l.id} className={l === next ? 'next' : l.status}>
-            <div>
+      {lessons.some((l) => l.status === 'done') && !resume?.practice && (
+        <button className="practice-more" onClick={props.onPractice}>
+          Practice more <span className="muted">· about 10 minutes</span>
+        </button>
+      )}
+      {groups.map((u) => {
+        const done = u.lessons.filter((l) => l.status === 'done').length
+        return (
+          <details key={u.id} className="unit" open={next ? u.lessons.includes(next) : u === groups.at(-1)}>
+            <summary>
               <strong>
-                {l.id}. {l.title}
+                Unit {u.id}
+                {u.title && ` · ${u.title}`}
               </strong>
-              <span className="muted"> · {l.items} new</span>
-              {l.status === 'done' && <span className="badge">done</span>}
-              {l === next && <div className="goals">{l.goals.join(' · ')}</div>}
-            </div>
-            {l.partway ? (
-              <div className="row">
-                <button onClick={() => props.onStart(l.id, true)}>Start over</button>
-                <button className="primary" onClick={() => props.onStart(l.id)}>
-                  Continue
-                </button>
-              </div>
-            ) : (
-              <button className={l === next ? 'primary' : ''} onClick={() => props.onStart(l.id)}>
-                {l.status === 'done' ? 'Redo' : 'Start'}
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
+              <span className="muted">
+                {' '}
+                · {done} of {u.lessons.length} done
+              </span>
+            </summary>
+            <LessonList lessons={u.lessons} next={next} onStart={props.onStart} />
+          </details>
+        )
+      })}
       {gender && (
         <p className="muted small">
           The tutor talks to you as {gender === 'male' ? 'a man' : gender === 'female' ? 'a woman' : 'either'}.{' '}
@@ -149,6 +162,62 @@ function Home(props: { error: string; onStart: (id: number, fresh?: boolean) => 
         </p>
       )}
     </main>
+  )
+}
+
+interface UnitGroup {
+  id: number
+  title: string
+  lessons: LessonInfo[]
+}
+
+/** Lessons grouped by unit, in order; titles from the course outline. */
+function unitGroups(lessons: LessonInfo[], units: UnitInfo[]): UnitGroup[] {
+  const groups: UnitGroup[] = []
+  for (const l of lessons) {
+    let g = groups.find((x) => x.id === l.unit)
+    if (!g) {
+      g = { id: l.unit, title: units.find((u) => u.id === l.unit)?.title ?? '', lessons: [] }
+      groups.push(g)
+    }
+    g.lessons.push(l)
+  }
+  return groups
+}
+
+function LessonList(props: {
+  lessons: LessonInfo[]
+  next: LessonInfo | undefined
+  onStart: (id: number, fresh?: boolean) => void
+}) {
+  const { next } = props
+  return (
+    <ol className="lessons">
+      {props.lessons.map((l) => (
+        <li key={l.id} className={l === next ? 'next' : l.status}>
+          <div>
+            <strong>
+              {l.id}. {l.title}
+            </strong>
+            <span className="muted"> · {l.items} new</span>
+            {l.status === 'done' && <span className="badge">done</span>}
+            {l === next && <div className="goals">{l.goals.join(' · ')}</div>}
+          </div>
+          {l.partway ? (
+            <div className="row">
+              <button onClick={() => props.onStart(l.id, true)}>Start over</button>
+              <button className="primary" onClick={() => props.onStart(l.id)}>
+                Continue
+              </button>
+            </div>
+          ) : (
+            <button className={l === next ? 'primary' : ''} onClick={() => props.onStart(l.id)}>
+              {l.status === 'done' ? 'Redo' : 'Start'}
+            </button>
+          )}
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -449,7 +518,13 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
         <h1>¡Muy bien!</h1>
         <p>
-          Lesson {s.lesson_id}, <em>{s.title}</em>, is done.
+          {s.practice ? (
+            'Practice round done.'
+          ) : (
+            <>
+              Lesson {s.lesson_id}, <em>{s.title}</em>, is done.
+            </>
+          )}
         </p>
         <ul className="summary">
           {s.new_items > 0 && <li>{s.new_items} new phrases</li>}
@@ -459,7 +534,8 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             </li>
           )}
           <li>
-            Remembered on the first try in the {s.new_items > 0 ? 'mixed review' : 'recall round'}: {s.first_try} of{' '}
+            Remembered on the first try in the {s.practice ? 'practice' : s.new_items > 0 ? 'mixed review' : 'recall round'}:{' '}
+            {s.first_try} of{' '}
             {s.recalled}
           </li>
           {s.heard_total > 0 && (
@@ -510,7 +586,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
         </ul>
-        <TutorNoteCard sid={step.session_id} />
+        {!s.practice && <TutorNoteCard sid={step.session_id} />}
         {s.culture_note && (
           <section className="card culture">
             <p className="instruction">Venezuela note</p>
@@ -547,7 +623,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
           {step.goals.length > 0 && (
             <>
-              <p className="instruction">Today you'll learn to:</p>
+              <p className="instruction">{step.phase_title === 'Practice' ? 'In this round:' : "Today you'll learn to:"}</p>
               <ul className="goals-list">
                 {step.goals.map((g) => (
                   <li key={g}>{g}</li>

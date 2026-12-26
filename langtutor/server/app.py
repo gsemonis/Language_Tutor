@@ -15,6 +15,7 @@ import hashlib
 import json
 import logging
 import os
+import random
 import subprocess
 import threading
 import time
@@ -30,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from langtutor.engine.course import load_course, personalise
-from langtutor.engine.session import LessonSession, Step
+from langtutor.engine.session import PRACTICE_LESSON, LessonSession, Step, practice_spec
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
@@ -201,6 +202,8 @@ class Tutor:
             )
             if s is None:
                 raise HTTPException(404, "That lesson can't be resumed. Start it again from the lesson list.")
+            if s.practice_round:
+                s.pron = None  # practice rounds skip pronunciation scoring (Azure's free quota)
             self.sessions = {sid: s}
             if not s.finished:
                 self.prewarm(s)
@@ -331,6 +334,40 @@ def start(body: StartBody) -> dict[str, Any]:
         return {"step": tutor.step_json(s)}
 
 
+@app.post("/api/practice")
+def practice() -> dict[str, Any]:
+    """A practice round (about 10 minutes): continue one left partway, or start one on
+    the phrases up to the last lesson finished. No pronunciation scoring."""
+    with tutor.lock:
+        sid = tutor.store.open_session_id(PRACTICE_LESSON)
+        if sid is not None:
+            try:
+                s = tutor.session(sid)
+                if not s.finished:
+                    tutor.sessions = {s.session_id: s}
+                    return {"step": tutor.step_json(s)}
+            except HTTPException:
+                pass
+        done = [l.id for l in tutor.course.lessons.values() if tutor.store.lesson_status(l.id) == "done"]
+        if not done:
+            raise HTTPException(404, "Finish a lesson first: practice reviews what you've learned.")
+        spec = practice_spec(tutor.course, max(done), random.Random())
+        s = LessonSession(
+            tutor.course, spec["base"], tutor.store, tutor.stt, tutor.speaker,
+            pron=None, language=tutor.profile.language,
+            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner, practice=spec,
+        )
+        tutor.sessions = {s.session_id: s}
+        tutor.prewarm(s)
+        return {"step": tutor.step_json(s)}
+
+
+@app.get("/api/units")
+def units() -> list[dict[str, Any]]:
+    """Unit numbers and titles, for grouping the lesson list."""
+    return [{"id": int(u["id"]), "title": u.get("title", "")} for u in tutor.course.raw.get("units") or []]
+
+
 @app.get("/api/sessions/open")
 def open_session() -> dict[str, Any]:
     """The unfinished lesson to pick up, if any (survives server restarts)."""
@@ -347,6 +384,7 @@ def open_session() -> dict[str, Any]:
         d = tutor.step_json(s)
         d["lesson_title"] = s.lesson.title
         d["lesson_id"] = s.lesson.id
+        d["practice"] = bool(s.practice_round)
         return {"step": d}
 
 
