@@ -61,8 +61,10 @@ The learner is an adult beginner learning {language} by ear. They speak by voice
 reach you through speech recognition, which makes mistakes.
 
 The scene: {setting}
-You are {character}{gender}. The learner plays themselves; their name appears as {{name}} (keep it that way). \
+You are {character}{gender}{role}. The learner plays themselves; their name appears as {{name}} (keep it that way). \
 {learner}
+You and the learner are the only two people talking. Don't introduce, mention or speak to anyone \
+else, and don't answer for anyone else, even if the scene mentions other people.
 
 How to talk:
 - Speak only {language}, in character. One or two short sentences, about 12 words at most.
@@ -75,7 +77,11 @@ the scene; put it in new_word ("word = meaning"). Don't use a second one.
 - End most lines with an easy question or opening, so the learner knows what to say next.
 - Vary your reactions; don't start every line the same way (e.g. not "¡Chévere!" each time).
 - If the learner's line already answers your question, move on to the next thing.
-- Steer toward the learner's goal: {goals}.
+- Every line moves the scene forward. Read the conversation so far: never ask again something \
+already asked or answered. Ask how they are only once, in any form (¿cómo estás?, ¿qué más?, \
+¿todo bien?, ¿y tú? all count), and their name only once. When the greetings are done, use the \
+scene for what comes next (offering something, thanking, introducing yourself, saying goodbye).
+- Steer toward the learner's goal: {goals}.{steps}
 
 The learner's mistakes:
 - Don't correct during the conversation and don't explain grammar.
@@ -91,7 +97,8 @@ simpler.
 - If they answer in English, reply in character with a simple question that helps them say it in \
 {language}.
 
-Length: aim for {wrap_from} to {max_turns} learner turns. From learner turn {wrap_from}, bring the \
+Length: aim for {wrap_from} to {max_turns} learner turns. If the learner says goodbye from learner \
+turn {min_turns} on, say goodbye back and close it (finished=true). From learner turn {wrap_from}, bring the \
 scene to a natural close (a goodbye that fits). On learner turn {max_turns}, close it. Set \
 finished=true on the line that closes it.
 
@@ -142,7 +149,8 @@ class ChatPartner:
         return SYSTEM.format(character=ctx["character"], gender=gender, language=self.language,
                              setting=ctx["setting"], goals="; ".join(ctx.get("goals") or []) or "a friendly chat",
                              wrap_from=_limits(ctx)[0], max_turns=_limits(ctx)[1], dialect=self.dialect,
-                             learner=_learner(ctx))
+                             learner=_learner(ctx), min_turns=MIN_TURNS,
+                             role=f", {ctx['role']}" if ctx.get("role") else "", steps=_steps(ctx))
 
     def open(self, ctx: dict[str, Any], session_id: int | None = None) -> Opening:
         user = _render(ctx, []) + "\n\nStart the conversation with your first line, and write the learner's goal."
@@ -173,6 +181,17 @@ class ChatPartner:
                 f"- said “{s['said']}”, better “{s['better']}” ({s['why']})" for s in slips)
         return self.llm.parse("chat_wrap", system, user, WrapUp, session_id=session_id,
                               request={"context": ctx, "turns": turns, "slips": slips}, max_tokens=3000)
+
+
+def _steps(ctx: dict[str, Any]) -> str:
+    """The scene's plan, if the lesson gives one: models follow steps better than prohibitions."""
+    steps = ctx.get("steps") or []
+    if not steps:
+        return ""
+    listed = "\n".join(f"  {i}. {s}" for i, s in enumerate(steps, 1))
+    return ("\n- The scene goes through these steps, in order. Each of your lines does the next step "
+            "(two if they're short); once a step is done, don't go back to it. After the last step, "
+            "close the conversation.\n" + listed)
 
 
 def _limits(ctx: dict[str, Any]) -> tuple[int, int]:

@@ -83,7 +83,7 @@ SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situati
 LINE_KINDS = ("turn", "swap", "situation")  # say a line that fits: checked, logged, not rated
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
 REVIEW_TEXT = 8  # review lessons: due typing / reading cards
-REVIEW_CHAT_TURNS = 12  # review lessons: a longer conversation
+REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things to say in unit 1 (lesson 6)
 CAN_DO_RATINGS = ("yes", "mostly", "not_yet")
 DRILL_ITEMS = 3  # phrases in a sound drill
 CHAT_FROM_LESSON = 3  # earlier lessons have too few phrases for a conversation
@@ -557,8 +557,10 @@ class LessonSession:
             elif cs.task == "spot":
                 step.en = cs.target
                 said = _normal(text)
-                others = [self._fill(it.es.split(" / ")[0].replace("...", "").strip())
-                          for it in lesson.new_items]
+                # Review lessons have no new items: take the distractors from the lessons reviewed.
+                pool = lesson.new_items or [it for lid in lesson.review_lessons if lid in self.course.lessons
+                                            for it in self.course.lessons[lid].new_items]
+                others = [self._fill(it.es.split(" / ")[0].replace("...", "").strip()) for it in pool]
                 others = [o for o in dict.fromkeys(others)
                           if o and _normal(o) not in said and _normal(cs.target) not in _normal(o)]
                 rng.shuffle(others)
@@ -1148,6 +1150,11 @@ class LessonSession:
         """Who the learner talks to: the lesson dialogue's first other speaker (name,
         gender, voice variant)."""
         lesson = self.lesson
+        conv = lesson.conversation
+        if conv.get("name"):  # the lesson says who the tutor plays
+            sp = conv.get("speaker", "")
+            gender = conv.get("gender") or lesson.speakers.get(sp) or ""
+            return conv["name"], gender, self._speaker_variant(sp) if sp else 2
         others = [ln.speaker for ln in lesson.dialogue if ln.speaker != lesson.learner_role]
         if not others:
             return CHAT_NAMES["female"], "female", 2
@@ -1163,7 +1170,8 @@ class LessonSession:
         known = [f"{it.es} = {it.en}" for it in self.course.items_up_to(lesson.id)]
         return {"lesson_id": lesson.id, "lesson_title": lesson.title, "goals": list(lesson.goals),
                 "setting": self._hide_name(setting), "character": self._chat["character"],
-                "gender": self._chat["gender"], "known": known,
+                "gender": self._chat["gender"], "role": lesson.conversation.get("role", ""),
+                "steps": list(lesson.conversation.get("steps") or []), "known": known,
                 "learner_gender": self.store.get_setting("learner_gender") or "",
                 "max_turns": self._chat_max}
 

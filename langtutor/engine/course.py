@@ -71,6 +71,7 @@ class Lesson:
     pronunciation_focus: str = ""  # the lesson's sound tip, shown at the start
     sound_examples: list[str] = field(default_factory=list)  # words to hear with the tip
     culture_note: str = ""  # shown at the end
+    conversation: dict[str, Any] = field(default_factory=dict)  # who the tutor plays (name, gender, role, speaker) and the scene's steps
     raw: dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -139,6 +140,8 @@ def load_lesson(path: Path) -> Lesson:
         pronunciation_focus=" ".join(str(d.get("pronunciation_focus", "")).split()),
         sound_examples=[str(x) for x in d.get("sound_examples") or []],
         culture_note=" ".join(str(d.get("culture_note", "")).split()),
+        conversation={str(k): (list(map(str, v)) if isinstance(v, list) else str(v))
+                      for k, v in (d.get("conversation") or {}).items()},
         raw=d,
     )
 

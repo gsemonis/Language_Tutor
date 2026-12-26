@@ -11,6 +11,9 @@ from langtutor.engine.checking import Verdict, check
         ("Yo estoy cansado", "yo ehtoy cansao", True, Verdict.CORRECT, "phonetic"),
         ("hola", "ola", True, Verdict.CORRECT, "phonetic"),
         ("vamos", "bamos", True, Verdict.CORRECT, "phonetic"),
+        ("con permiso", "Compermiso.", True, Verdict.CORRECT, "phonetic"),  # n before p is said m
+        ("un beso", "um beso", True, Verdict.CORRECT, "phonetic"),
+        ("con permiso", "compermiso", False, Verdict.NEAR_MISS, "near"),  # typed: still spelled with n
         ("me llamo...", "Me llamo Gabriel", True, Verdict.CORRECT, "exact"),
         ("¿cómo se dice ... en español?", "como se dice dog en español", True, Verdict.CORRECT, "exact"),
         ("encantado / encantada", "encantada", True, Verdict.CORRECT, "exact"),

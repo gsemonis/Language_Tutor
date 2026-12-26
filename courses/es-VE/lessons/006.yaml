@@ -54,6 +54,18 @@ connected_speech:
   - {es: "Esta es mi mamá. Encantada.", task: spot, target: "esta es"}
   - {es: "Yo también estoy bien, gracias.", task: spot, target: "yo también"}
 
+conversation:  # the tutor plays one named person (with no name, the scene confused the friend and her mother)
+  name: Señora Carmen
+  gender: female
+  speaker: C
+  steps:
+    - "Open the door: greet the learner (buenas noches) and ask how they are (¿cómo está usted?)."
+    - "Say who you are (soy Carmen) and say you're pleased to meet them (mucho gusto / encantada)."
+    - "Invite them in (pase, por favor)."
+    - "Offer them a coffee (¿un cafecito?); after their answer, say de nada or chévere."
+    - "Say goodbye: it's late (buenas noches, hasta luego / nos vemos)."
+  role: "your friend's mother: the learner has just arrived at the family gathering in your home, and you both use usted (no tú, no chamo or ¡épale!)"
+
 dialogue:
   setting: Evening. You arrive at your friend's (A) family gathering and meet her mother (C). ({name} = the learner's name.)
   learner_role: B

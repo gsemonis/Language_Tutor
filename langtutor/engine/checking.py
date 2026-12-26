@@ -82,7 +82,8 @@ def phonetic(text: str) -> str:
         w = re.sub(r"ado$", "ao", w)  # cansado ~ cansao
         w = re.sub(r"s(?=[^aeiou]|$)", "", w)  # Venezuelan: s before a consonant or at the end weakens
         words.append(w)
-    return " ".join(words)
+    # n before p, b or m is said as m, also across words: "con permiso" ~ "compermiso", "un beso" ~ "um beso"
+    return re.sub(r"n(?= ?[pbm])", "m", " ".join(words))
 
 
 def _edit_distance(a: str, b: str) -> int:
@@ -141,7 +142,8 @@ def check(expected: str, response: str, *, accept: tuple[str, ...] = (), spoken:
 
     if spoken:
         for form, _ in forms:
-            if _matches(phonetic(normalise(form)), phonetic(resp)):
+            exp_ph, resp_ph = phonetic(normalise(form)), phonetic(resp)
+            if _matches(exp_ph, resp_ph) or _matches(exp_ph.replace(" ", ""), resp_ph.replace(" ", "")):
                 return CheckResult(Verdict.CORRECT, matched=form, rule="phonetic")
 
     best_form, best_score, best_diff = "", 0.0, []

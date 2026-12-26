@@ -158,3 +158,21 @@ def test_cando_needs_every_statement_rated():
         else:
             raise AssertionError("bad ratings accepted")
     assert s.cando(["yes", "mostly", "not_yet", "yes", "mostly"][:n]).kind == "done"
+
+
+def test_spot_offers_unit_phrases_as_choices():
+    # Review lessons have no new items: the "which phrase is in it?" choices come from the unit.
+    store = Store(":memory:")
+    finish_unit(store)
+    s = review(store)
+    spots = 0
+    while s.current.kind != "done":
+        st = s.current
+        if st.kind == "speech" and st.task == "spot":
+            spots += 1
+            assert len(st.choices) == session_mod.CHOICES and st.en in st.choices
+        if st.kind == "cando":
+            s.cando(["yes"] * len(st.goals))
+        else:
+            act(s)
+    assert spots
