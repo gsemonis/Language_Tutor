@@ -72,6 +72,8 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
         "wrong_button_undos": summary.get("undos", 0),
         "earlier_lessons": _history(store, session_id),
     }
+    if summary.get("build_total"):
+        stats["own_sentences_right_first_try"] = _of(summary.get("build_ok", 0), summary.get("build_total", 0))
     if summary.get("situations_total") or summary.get("swap_total") or summary.get("can_do"):
         stats["situations_right"] = _of(summary.get("situations_ok", 0), summary.get("situations_total", 0))
         stats["other_speakers_lines_right_first_try"] = _of(summary.get("swap_ok", 0), summary.get("swap_total", 0))

@@ -1,0 +1,68 @@
+id: 9
+unit: 2
+title: Números 0–10
+goals:
+  - Count from zero to ten and understand the numbers by ear
+  - Say how many people are in your group
+
+pronunciation_focus: >
+  Keep every vowel short and pure, even in numbers: seis = "SAYS", siete =
+  "SYEH-teh", nueve = "NWEH-beh" (v sounds like b), cinco = "SEEN-ko" (c before i
+  sounds like s). Tres and cuatro have the quick tapped r.
+sound_examples: ["seis", "siete", "nueve", "cinco"]
+
+new_items:
+  - {id: "cero", es: "cero", en: "zero (0)"}
+  - {id: "uno", es: "uno", en: "one (1)", notes: "Before a word: un for masculine words (un amigo), una for feminine (una amiga)."}
+  - {id: "dos", es: "dos", en: "two (2)"}
+  - {id: "tres", es: "tres", en: "three (3)"}
+  - {id: "cuatro", es: "cuatro", en: "four (4)"}
+  - {id: "cinco", es: "cinco", en: "five (5)"}
+  - {id: "seis", es: "seis", en: "six (6)"}
+  - {id: "siete", es: "siete", en: "seven (7)"}
+  - {id: "ocho", es: "ocho", en: "eight (8)"}
+  - {id: "nueve", es: "nueve", en: "nine (9)"}
+  - {id: "diez", es: "diez", en: "ten (10)"}
+  - {id: "cuantos-son", es: "¿cuántos son?", en: "how many (of you) are there?", notes: "What a waiter asks. Answer with somos: somos tres."}
+
+swap_a_word:
+  - {en: "Say there are three of you.", es: "Somos tres.", frame: "somos ___", accept: ["Somos tres, por favor.", "Nosotros somos tres.", "Nosotras somos tres."]}
+  - {en: "Say there are seven of you.", es: "Somos siete.", frame: "somos ___", accept: ["Somos siete, por favor."]}
+  - {en: "Ask a group how many of them there are.", es: "¿Cuántos son?", frame: "¿cuántos ___?", accept: ["¿Cuántos son ustedes?"]}
+  - {en: "Say: two friends (women).", es: "Dos amigas.", frame: "___ amigas", accept: ["Son dos amigas."]}
+  - {en: "Say: four friends (men).", es: "Cuatro amigos.", frame: "___ amigos", accept: ["Son cuatro amigos."]}
+
+connected_speech:
+  - {es: "Uno, dos, tres, cuatro, cinco, seis.", task: count_words}
+  - {es: "Buenas noches. Somos cuatro, por favor.", task: repeat}
+  - {es: "¿Cuántos son? ¿Ocho?", task: spot, target: "ocho"}
+  - {es: "Son nueve, chamo, no son diez.", task: spot, target: "nueve"}
+
+dialogue:
+  setting: Friday night at a busy arepera (an arepa restaurant). You arrive with friends; the waiter (A) and your friend Luisa (C) talk with you.
+  learner_role: B
+  speakers: {A: male, C: female}
+  lines:
+    - {speaker: A, es: "Buenas noches. ¿Cuántos son?", en: "Good evening. How many of you are there?"}
+    - {speaker: B, es: "Buenas noches. Somos cinco.", en: "Good evening. There are five of us."}
+    - {speaker: A, es: "¿Seis?", en: "Six?"}
+    - {speaker: B, es: "No, cinco, por favor.", en: "No, five, please."}
+    - {speaker: A, es: "Ah, cinco. Muy bien. Mesa ocho, por aquí.", en: "Ah, five. Very good. Table eight, this way."}
+    - {speaker: C, es: "¡Chévere! Muchas gracias, señor.", en: "Great! Thank you very much, sir."}
+
+conversation:
+  name: Señor José
+  gender: male
+  speaker: A
+  role: "the waiter at a busy arepera on a Friday night; the learner has just arrived with friends; you use usted"
+  steps:
+    - "Say good evening and ask how many they are (¿cuántos son?)."
+    - "Repeat the number back wrong, one more or one less (¿seis?), so they correct you."
+    - "Get it right, and give them a table number (la mesa número siete). Mesa is today's new word: mesa = table."
+    - "Ask if everything is fine (¿todo bien?) and say they're welcome (de nada) if they thank you."
+    - "Say goodbye politely (buenas noches, hasta luego)."
+
+culture_note: >
+  Areperas are everywhere in Venezuela, from street stalls to busy restaurants
+  open late, and a group of friends arriving together is normal. Phone numbers
+  are read digit by digit or in pairs: you'll practise that in lesson 10.

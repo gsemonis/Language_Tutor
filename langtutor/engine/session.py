@@ -78,9 +78,9 @@ CHOICE_KINDS = ("hear", "read")  # rated steps answered by picking a meaning
 RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
 KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
-EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando")  # not rated
-SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap")  # answered by speaking
-LINE_KINDS = ("turn", "swap", "situation")  # say a line that fits: checked, logged, not rated
+EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build")  # not rated
+SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build")  # answered by speaking
+LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: checked, logged, not rated
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
 REVIEW_TEXT = 8  # review lessons: due typing / reading cards
 REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things to say in unit 1 (lesson 6)
@@ -90,7 +90,7 @@ CHAT_FROM_LESSON = 3  # earlier lessons have too few phrases for a conversation
 CHAT_NAMES = {"female": "Daniela", "male": "Andrés"}  # when the setting names no one
 TYPED_KINDS = ("type",)  # steps answered by typing
 CHOICES = 4  # meanings offered in a hear step
-MAX_DUE = 30  # due cards from earlier lessons per session (keeps the review inside the slot)
+MAX_DUE = 45  # due cards from earlier lessons per session (30 until 2026-12-26; the learner is fine with up to an hour)
 MAX_NEW_TEXT = {"write": 8, "read": 4}  # typing / reading cards seen for the first time, per session
 STATE_VERSION = 2  # saved sessions from older versions aren't resumed
 NATIVE_SOUND_TYPICAL = 90.0  # a sound's usual score from native speech, when there's no reference
@@ -188,6 +188,7 @@ PHASE_TITLES = {
     "situation": "Situations",
     "swap": "Swap roles",
     "cando": "Can you do it?",
+    "build": "Make your own",
 }
 
 
@@ -335,7 +336,8 @@ class LessonSession:
         mix = [("mix", i) for i in new] + due
         self.rng.shuffle(mix)
         mix = [("mix", i) for i in forced] + mix
-        extra = [("speech", str(n)) for n in range(len(self.lesson.connected_speech))]
+        extra = [("build", str(n)) for n in range(len(self.lesson.builds))]
+        extra += [("speech", str(n)) for n in range(len(self.lesson.connected_speech))]
         if self.lesson.dialogue:
             extra.append(("dialogue", ""))
             extra += [("turn", str(n)) for n, line in enumerate(self.lesson.dialogue)
@@ -572,6 +574,11 @@ class LessonSession:
                            "you": ln.speaker == lesson.learner_role} for ln in lesson.dialogue]
             step.audio = [self._line_audio(ln) for ln in lesson.dialogue]
             step.prompt_audio = False  # the learner presses play
+        elif kind == "build":
+            b = lesson.builds[int(key)]
+            step.en, step.es, step.notes, step.task = b.en, self._fill(b.es), b.notes, b.frame
+            step.audio = [self.voice.say(self._fill(b.es, audio=True), role="teacher")]
+            step.prompt_audio = False  # played after the answer
         elif kind == "situation":
             sit = lesson.situations[int(key)]
             step.en, step.es, step.notes = sit.en, self._fill(sit.es), sit.notes
@@ -631,8 +638,8 @@ class LessonSession:
         if kind in ("turn", "swap"):
             line = self.lesson.dialogue[int(key)]
             return Target(self._fill(line.es, check=True), (), self._fill(line.es, audio=True))
-        if kind == "situation":
-            sit = self.lesson.situations[int(key)]
+        if kind in ("situation", "build"):
+            sit = (self.lesson.situations if kind == "situation" else self.lesson.builds)[int(key)]
             return Target(self._fill(sit.es, check=True), tuple(self._fill(a, check=True) for a in sit.accept),
                           self._fill(sit.es, audio=True))
         if kind == "fix":
@@ -830,7 +837,9 @@ class LessonSession:
                 fb.note = fit.note
 
         self._tries += 1
-        if spoken and fb.pron is None and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+        other_answer = step.kind in LINE_KINDS and _normal(result.matched or target.expected) != _normal(target.expected)
+        if spoken and fb.pron is None and not other_answer and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+            # (an accepted other answer isn't scored against the shown one)
             fb.pron = self._score(audio, target, " ".join(responses))
 
         if result.correct and step.kind in PRODUCE_KINDS and self._answer_heard:
@@ -1327,7 +1336,8 @@ class LessonSession:
                 "turn": "their line in the conversation", "intro": "lesson start", "done": "lesson finished",
                 "chat": "the end-of-lesson conversation with the tutor", "drill": "a short sound drill", "fix": "saying a conversation takeaway better",
                 "situation": "review: say something that fits a scene described in English",
-                "swap": "review: saying another speaker's line in the conversation", "cando": "review: rating the unit's can-do statements"}
+                "swap": "review: saying another speaker's line in the conversation",
+                "build": "make your own sentence: say a known frame with one word changed", "cando": "review: rating the unit's can-do statements"}
         es, en, notes = step.es, step.en, step.notes
         if (step.kind in RATED_KINDS or step.kind in ("listen", "say", "drill")) and step.item_id in self.course.items:
             item = self._item(step.item_id)
@@ -1395,6 +1405,8 @@ class LessonSession:
             "swap_ok": sum(1 for r in self.results if r["kind"] == "swap" and r.get("first_try")),
             "swap_total": sum(1 for r in self.results if r["kind"] == "swap"),
             "can_do": next((r["ratings"] for r in self.results if r["kind"] == "cando"), None),
+            "build_ok": sum(1 for r in self.results if r["kind"] == "build" and r.get("first_try")),
+            "build_total": sum(1 for r in self.results if r["kind"] == "build"),
         }
         if not self.finished:
             self.finished = True

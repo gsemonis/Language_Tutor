@@ -42,6 +42,10 @@ one (strong evidence). About $0.005 a round. Design after lesson 6 (agreed 2026-
 
 Ideas that don't pass the test in CLAUDE.md yet (do they help tomorrow's lesson?).
 
+- **The app drafts units by itself** (Claude Opus or Sonnet, about $0.30-0.60 a unit, checked by
+  code). For now units are drafted in Claude Code sessions with an adversarial Opus review
+  (2026-12-26); revisit if that gets slow.
+
 - An English course for Spanish speakers
 - A native phone app
 - Starting the tutor automatically at login

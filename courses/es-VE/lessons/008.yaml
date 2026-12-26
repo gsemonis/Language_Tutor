@@ -1,0 +1,73 @@
+id: 8
+unit: 2
+title: "Ser: soy, eres, es"
+goals:
+  - Say who is from where with every person (I, you, he, she, we, they)
+  - Know when to use tú, usted and ustedes
+  - Ask "¿cómo amaneciste?", the caring Venezuelan good morning
+
+pronunciation_focus: >
+  Every Spanish word has one strong syllable. Without an accent mark it's the
+  next-to-last if the word ends in a vowel, n or s (us-TE-des, no-SO-tros), and
+  the last otherwise (us-TED). An accent mark shows the strong
+  syllable when it breaks that rule: aquí, está, también, adiós. On one-syllable
+  words the mark only tells two words apart: tú (you) / tu (your), él (he) / el (the).
+sound_examples: ["ustedes", "usted", "nosotros", "aquí"]
+
+new_items:
+  - {id: "yo", es: "yo", en: "I", notes: "Often left out: 'soy de aquí' already means I. Say yo for emphasis: 'Yo soy de Caracas.'"}
+  - {id: "eres", es: "eres", en: "you are (informal)", notes: "¿Eres de aquí? = Are you from here?", accept: ["tú eres"]}
+  - {id: "usted", es: "usted", en: "you (formal)", notes: "Goes with es: usted es = you are. For older people, strangers, officials."}
+  - {id: "nosotros-nosotras", es: "nosotros / nosotras", en: "we", notes: "nosotras only when everyone is female."}
+  - {id: "somos", es: "somos", en: "we are", notes: "Somos de Valencia.", accept: ["nosotros somos", "nosotras somos"]}
+  - {id: "ellos-ellas", es: "ellos / ellas", en: "they", notes: "ellas only when everyone is female."}
+  - {id: "son", es: "son", en: "they are / you all are", notes: "Ellos son de México. ¿Ustedes son de aquí?", accept: ["ellos son", "ellas son", "ustedes son"]}
+  - {id: "ustedes", es: "ustedes", en: "you all", notes: "In Latin America ustedes is for any group, friends or strangers. (Spain's vosotros isn't used.)"}
+  - {id: "aqui", es: "aquí", en: "here", notes: "Soy de aquí = I'm from here."}
+  - {id: "como-amaneciste", es: "¿cómo amaneciste?", en: "how did you wake up? (a caring good morning)", tier: culture, notes: "Very common in Venezuela (and around the Caribbean). Family, partners and close friends ask it in person or by text. Answer: bien, ¿y tú?"}
+
+swap_a_word:
+  - {en: "Say we're from Venezuela.", es: "Somos de Venezuela.", frame: "somos de ___", accept: ["Nosotros somos de Venezuela.", "Nosotras somos de Venezuela."]}
+  - {en: "Say they're from Mexico.", es: "Son de México.", frame: "son de ___", accept: ["Ellos son de México.", "Ellas son de México."]}
+  - {en: "Ask a friend if she's from here.", es: "¿Eres de aquí?", frame: "¿eres de ___?", accept: ["¿Tú eres de aquí?"]}
+  - {en: "Ask an older woman if she's from here.", es: "¿Usted es de aquí?", frame: "¿usted es de ___?", accept: ["¿Es usted de aquí?", "Señora, ¿usted es de aquí?", "¿Usted es de aquí, señora?"]}
+  - {en: "Ask two friends where they're from.", es: "¿De dónde son ustedes?", frame: "¿de dónde ___?", accept: ["¿De dónde son?", "¿Ustedes de dónde son?", "¿Y ustedes, de dónde son?"]}
+  - {en: "Say she's Venezuelan.", es: "Ella es venezolana.", frame: "ella es ___", accept: ["Es venezolana."]}
+
+connected_speech:
+  - {es: "Nosotros somos de aquí, ¿y ustedes?", task: count_words, notes: "Ustedes often sounds like 'uhtedes'."}
+  - {es: "Buenos días, mi amor. ¿Cómo amaneciste?", task: spot, target: "¿cómo amaneciste?", notes: "Mi amor (my love) is used warmly in Venezuela, even by older women to young people."}
+  - {es: "¿Ustedes son venezolanos?", task: repeat}
+  - {es: "Ellas son de Valencia, pero yo soy de aquí.", task: spot, target: "ellos / ellas", notes: "Valencia is a big city west of Caracas."}
+
+dialogue:
+  setting: The morning after the family gathering (lesson 6), at Señora Carmen's (C) house. Her nephew Diego (A) is visiting. She now uses tú with you, as older Venezuelans often do with young people; you still use usted. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: male, C: female}
+  lines:
+    - {speaker: C, es: "Buenos días, {name}. ¿Cómo amaneciste?", en: "Good morning, {name}. How did you wake up?"}
+    - {speaker: B, es: "Buenos días, señora. Muy bien, gracias. ¿Y usted?", en: "Good morning, ma'am. Very well, thanks. And you?"}
+    - {speaker: C, es: "Bien, gracias. Este es Diego, mi sobrino.", en: "Fine, thanks. This is Diego, my nephew."}
+    - {speaker: A, es: "¡Épale! ¿Tú eres de Estados Unidos?", en: "Hey! Are you from the United States?"}
+    - {speaker: B, es: "Sí, soy de Estados Unidos. ¿Ustedes son de aquí?", en: "Yes, I'm from the United States. Are you all from here?"}
+    - {speaker: A, es: "Ella es de aquí, pero yo no. Yo soy de Valencia.", en: "She's from here, but I'm not. I'm from Valencia."}
+    - {speaker: B, es: "¡Chévere! Mucho gusto, Diego.", en: "Cool! Nice to meet you, Diego."}
+
+conversation:
+  name: Diego
+  gender: male
+  speaker: A
+  role: "Señora Carmen's nephew from Valencia, about the learner's age, visiting her house in the morning; you use tú"
+  steps:
+    - "Say good morning and ask how they woke up (¿cómo amaneciste?)."
+    - "Say you're Diego and that you're from Valencia, not from here (no soy de aquí)."
+    - "Ask if they're from here (¿eres de aquí?), unless they already said where they're from."
+    - "React to where they're from (¡chévere!) and say you and your parents are from Valencia, not Caracas (nosotros somos de Valencia)."
+    - "Say goodbye: you're going out (bueno, chao, nos vemos)."
+
+culture_note: >
+  "¿Cómo amaneciste?" (how did you wake up?) is one of the warmest everyday
+  questions in Venezuela: family, partners and close friends ask it first thing,
+  often by WhatsApp. To an older person it's "¿cómo amaneció?", and to a group
+  "¿cómo amanecieron?". Note too that Latin America uses ustedes for every group,
+  friends included; vosotros is only heard in Spain.

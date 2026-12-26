@@ -1,12 +1,14 @@
 # Venezuelan Spanish, stage 1: 90-day beginner course (later stages build towards conversational Spanish)
 #
 # STATUS: draft v2 (2026-11-30). Revised from research findings; see
-# docs/teaching_research.md. Unit 1 is detailed in lessons/. Later units are
-# outlines that get detailed at each unit review, so they adapt to the learner.
+# docs/teaching_research.md. Units 1-2 are detailed in lessons/. Later units are
+# outlines that get detailed at each unit review, so they adapt to the learner:
+# Claude Code drafts the next unit from the outline and the unit report, a separate
+# model (Opus) reviews it adversarially, and fixes go in before it's used (2026-12-26).
 
 title: Español venezolano en 90 días
 language_profile: es-VE
-level: A0 (complete beginner) → solid A1, starting into A2
+level: A0 (complete beginner) → A1, listening and speaking first (stage test on day 90; A2-level parts of units 13–15 move to stage 2 if not reached; decided 2026-12-26)
 days: 90
 session_minutes: 30-45
 review_cadence: after each unit (every 6 lessons); adjust upcoming units to learner progress
@@ -21,6 +23,8 @@ principles:
   - "English is the language of instruction at first and fades: units 1–5 mostly English, 6–10 mixed, 11–15 routine steps in Spanish."
   - "Scripts, then tasks: units 1–3 use scripted dialogues; from unit 4 the tutor runs goal-driven role-plays (see task)."
   - 8–12 new items per lesson; lesson 6 of each unit is review only.
+  - "Personal phrases early: from unit 2, each unit teaches one or two caring or affectionate phrases as fixed chunks (no grammar), listed in the unit's personal_phrases (decided 2026-12-26)."
+  - "Own sentences: from unit 2, each new lesson has a short swap-a-word step: about 5 English prompts that change one slot of a known frame (soy de ___, vivo en ___), some about the learner; checked by code against the frame's fillers, 2–3 minutes (decided 2026-12-26)."
 
 # How a 30-minute session is spent (minutes). Review days use the new-material
 # time for extra review, a longer task and the can-do check.
@@ -67,6 +71,7 @@ units:
     grammar: ser (soy, eres, es, somos, son); vivir (vivo, vives); el/la/un/una heard as chunks
     listening_feature: "s before a consonant softens to h: está → 'ehtá', este → 'ehte', mismo → 'mihmo'."
     core_words: [de, del, en, a, el, la, un, una, es, son, donde, muy, que, o, país]
+    personal_phrases: ["¿cómo amaneciste? (a caring good morning)", "que descanses (rest well: a warm goodnight)"]
     lessons:
       - {id: 7, title: Soy de..., focus: "Countries, nationalities, venezolano/a; ¿de dónde eres?"}
       - {id: 8, title: "Ser: soy, eres, es", focus: "All persons of ser; usted vs. tú; ustedes (no vosotros)"}

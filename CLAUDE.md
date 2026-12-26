@@ -15,7 +15,7 @@ ending in a test: stage 1 (now) takes a complete beginner to A1.
 - **Order of priority:** listening and speaking lead; reading and writing follow with the
   same phrases, mostly as texting.
 - **Format:** a lesson a day, with spaced review: 30-45 minutes for now (the
-  learner's choice, 2026-12-25), maybe up to an hour later if the data supports it. Extra time
+  learner's choice, 2026-12-25); up to an hour is fine when the review load needs it (2026-12-26). Extra time
   goes to review, speaking and texting, not more new items.
 - **Languages are swappable:** anything language-specific belongs in a language profile
   or a course, not in the engine. Don't build a second language until the Spanish
@@ -36,23 +36,23 @@ more from it? If not, it goes under "Parked" in docs/roadmap.md.
   then say what the next step on the main path is.
 - One topic at a time; discuss design before building.
 
-## Where we are (2026-12-25)
+## Where we are (2026-12-26)
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
-does it mean?" by ear, recall in groups of four, then a mixed review (at most 30 older
+does it mean?" by ear, recall in groups of four, then a mixed review (at most 45 older
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; an "Ask" button
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
-weakest first, quick listening, situations, roles swapped, can-do check); a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
-resuming. Lessons 1-6 are written; units 2-15 are outlined.
+weakest first, quick listening, situations, roles swapped, can-do check); "make your own"
+(swap a word in a known frame, from unit 2); a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
+resuming. Units 1-2 (lessons 1-12) are written; units 3-15 are outlined.
 
-**Lessons taken:** 1-5 (2026-12-20 to 12-25; lessons 3-5 ran 26-37 min). Accuracy holds
-steady through a lesson; mixed review is about 67% right first try. Lesson 6 (unit 1
-review) is next.
+**Lessons taken:** 1-6 (2026-12-20 to 12-26; lessons 3-5 ran 26-37 min). Accuracy holds
+steady through a lesson; speaking from memory 81-91% right, by ear 95-100%. Lesson 7
+(unit 2 starts) is next.
 
 **Next, in order:**
-1. Write unit 2 before the learner reaches lesson 7 (settle OPEN_QUESTIONS.md section 2 first,
-   with the lesson 6 unit report).
-2. "Practice more", a second short session (design after lesson 6; docs/roadmap.md).
+1. "Practice more", a second short session (design now; docs/roadmap.md).
+2. Write unit 3 before lesson 13: Claude Code drafts it, a separate Opus agent reviews it.
 3. Syllable help for hard words (design in docs/roadmap.md).
 4. After lesson 7: re-review how much the progress notes may change (for now only early
    reviews and one sound drill), using the lesson 6 report.

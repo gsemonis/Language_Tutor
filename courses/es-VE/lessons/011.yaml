@@ -1,0 +1,67 @@
+id: 11
+unit: 2
+title: "¿Dónde vives?"
+goals:
+  - Say where you live, near or far, and ask others
+  - Say "que descanses", the warm Venezuelan goodnight
+
+pronunciation_focus: >
+  b and v are the same sound in Spanish. At the start, or after m or n, it's a
+  firm b: Venezuela, vivo. Between vowels it's soft, the lips barely touching:
+  in vives the first v is firm and the second soft.
+sound_examples: ["vivo", "vives", "Venezuela"]
+
+new_items:
+  - {id: "donde-vives", es: "¿dónde vives?", en: "where do you live? (informal)"}
+  - {id: "vivo-en", es: "vivo en...", en: "I live in...", notes: "Vivo en Estados Unidos. Vivo en Caracas.", accept: ["yo vivo en..."]}
+  - {id: "donde-vive-usted", es: "¿dónde vive usted?", en: "where do you live? (formal)"}
+  - {id: "vive-en", es: "vive en...", en: "he / she lives in... (or formal: you live in...)", notes: "Ella vive en Maracaibo.", accept: ["él vive en...", "ella vive en...", "usted vive en..."]}
+  - {id: "la-ciudad", es: "la ciudad", en: "the city"}
+  - {id: "mi-casa", es: "mi casa", en: "my house / my home", notes: "Venezuelans say 'mi casa es tu casa' (make yourself at home) and mean it."}
+  - {id: "cerca", es: "cerca", en: "near, close by", notes: "cerca de aquí = near here.", accept: ["cerca de aquí", "muy cerca"]}
+  - {id: "lejos", es: "lejos", en: "far, far away", notes: "muy lejos = very far."}
+  - {id: "que-descanses", es: "que descanses", en: "rest well (a warm goodnight)", tier: culture, notes: "Said at night, in person or as the last message of the day. To an older person: que descanse."}
+
+swap_a_word:
+  - {en: "Say you live in the United States.", es: "Vivo en Estados Unidos.", frame: "vivo en ___", accept: ["vivo en ...", "yo vivo en ..."], notes: "(Or wherever you live: any place works.)"}
+  - {en: "Say she lives in Caracas.", es: "Ella vive en Caracas.", frame: "ella vive en ___", accept: ["Vive en Caracas."]}
+  - {en: "Say you live near here.", es: "Vivo cerca de aquí.", frame: "vivo ___", accept: ["Vivo cerca.", "Vivo muy cerca de aquí.", "Vivo muy cerca.", "Yo vivo cerca de aquí.", "Yo vivo cerca."]}
+  - {en: "Say you live very far away.", es: "Vivo muy lejos.", frame: "vivo ___", accept: ["Vivo lejos.", "Yo vivo muy lejos.", "Yo vivo lejos."]}
+  - {en: "Ask an older woman where she lives.", es: "¿Dónde vive usted?", frame: "¿dónde ___?", accept: ["Señora, ¿dónde vive usted?", "¿Y usted, dónde vive?", "¿Dónde vive usted, señora?", "¿Usted dónde vive?"]}
+  - {en: "Say you're from Venezuela, but you live in Mexico.", es: "Soy de Venezuela, pero vivo en México.", frame: "soy de ___, pero vivo en ___", accept: ["Yo soy de Venezuela, pero vivo en México."]}
+
+connected_speech:
+  - {es: "¿Dónde vives? ¿Cerca de aquí?", task: count_words}
+  - {es: "Vivo en Caracas, pero soy de Maracaibo.", task: repeat}
+  - {es: "Ella vive muy lejos, en Estados Unidos.", task: spot, target: "lejos", notes: "Listen for 'Ehtados' again."}
+  - {es: "Bueno, buenas noches, mi amor. Que descanses.", task: spot, target: "que descanses"}
+
+dialogue:
+  setting: Late evening, leaving Ana's (C) apartment in Caracas. Her brother Luis (A), your friend, walks out with you.
+  learner_role: B
+  speakers: {A: male, C: female}
+  lines:
+    - {speaker: A, es: "Bueno, {name}, ¿dónde vives? ¿Cerca?", en: "So, {name}, where do you live? Close by?"}
+    - {speaker: B, es: "No, vivo lejos, en Estados Unidos. ¿Y tú?", en: "No, I live far away, in the United States. And you?"}
+    - {speaker: A, es: "Yo también vivo lejos, en La Guaira.", en: "I live far away too, in La Guaira."}
+    - {speaker: C, es: "Y yo vivo aquí, en la ciudad. Mi casa es tu casa.", en: "And I live here, in the city. Make yourself at home."}
+    - {speaker: B, es: "Muchas gracias. Buenas noches, Luis. Que descanses.", en: "Thank you very much. Good night, Luis. Rest well."}
+    - {speaker: A, es: "Igualmente, {name}. ¡Chao!", en: "You too, {name}. Bye!"}
+
+conversation:
+  name: Ana
+  gender: female
+  speaker: C
+  role: "Luis's sister, about the learner's age; it's late and the learner is leaving your apartment in Caracas; you use tú"
+  steps:
+    - "Say good evening and ask where they live (¿dónde vives?)."
+    - "React (¿cerca o lejos?) and say where you live (vivo aquí, en la ciudad)."
+    - "Ask where they're from (¿de dónde eres?), unless they already said."
+    - "Say something warm about it (¡chévere!) or say mi casa es tu casa."
+    - "Say goodnight the warm way (buenas noches, que descanses)."
+
+culture_note: >
+  "Que descanses" is how many Venezuelans close the day, face to face or as the
+  last WhatsApp message at night, especially with family and people they're close
+  to. La Guaira, where Luis lives, is the coastal state just north of Caracas,
+  where the airport is.

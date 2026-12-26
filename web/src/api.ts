@@ -2,12 +2,12 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando'
+  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
-/** Say a line that fits: your line in the dialogue, another speaker's (swap), or a scene (situation). */
-export const isLine = (kind: StepKind) => kind === 'turn' || kind === 'swap' || kind === 'situation'
+/** Say a line that fits: your line in the dialogue, another speaker's (swap), a scene (situation), or a frame with one word changed (build). */
+export const isLine = (kind: StepKind) => kind === 'turn' || kind === 'swap' || kind === 'situation' || kind === 'build'
 export type CanDoRating = 'yes' | 'mostly' | 'not_yet'
 
 export interface Summary {
@@ -36,6 +36,8 @@ export interface Summary {
   fix_ok?: number
   fix_total?: number
   situations_ok?: number
+  build_ok?: number
+  build_total?: number
   situations_total?: number
   swap_ok?: number
   swap_total?: number

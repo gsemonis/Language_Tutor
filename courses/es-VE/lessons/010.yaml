@@ -1,0 +1,71 @@
+id: 10
+unit: 2
+title: Números 11–20
+goals:
+  - Count from eleven to twenty and understand them at natural speed
+  - Give your phone number and ask for someone's
+
+pronunciation_focus: >
+  In Latin America z, and c before e or i, sound like s: doce = "DOH-seh",
+  trece = "TREH-seh", once = "OHN-seh", quince = "KEEN-seh". Dieciséis to
+  diecinueve are diez y seis... run together: "dyeh-see-SAYS".
+sound_examples: ["doce", "trece", "quince", "dieciséis"]
+
+new_items:
+  - {id: "once", es: "once", en: "eleven (11)"}
+  - {id: "doce", es: "doce", en: "twelve (12)"}
+  - {id: "trece", es: "trece", en: "thirteen (13)"}
+  - {id: "catorce", es: "catorce", en: "fourteen (14)"}
+  - {id: "quince", es: "quince", en: "fifteen (15)"}
+  - {id: "dieciseis", es: "dieciséis", en: "sixteen (16)", notes: "diez y seis, run together."}
+  - {id: "diecisiete", es: "diecisiete", en: "seventeen (17)"}
+  - {id: "dieciocho", es: "dieciocho", en: "eighteen (18)"}
+  - {id: "diecinueve", es: "diecinueve", en: "nineteen (19)"}
+  - {id: "veinte", es: "veinte", en: "twenty (20)"}
+  - {id: "mi-numero-es", es: "mi número es...", en: "my number is...", notes: "Venezuelan mobile numbers start 0412, 0414, 0424...: 'cero cuatro catorce...'."}
+  - {id: "cual-es-tu-numero", es: "¿cuál es tu número?", en: "what's your number?", notes: "cuál = which, what. tu = your (no accent; tú with an accent = you)."}
+
+swap_a_word:
+  - {en: "Say your number starts 0414.", es: "Mi número es cero cuatro catorce.", frame: "mi número es ___", accept: ["mi número es ..."], notes: "(Any number works; it doesn't need to be your real one.)"}
+  - {en: "Ask a friend for her number.", es: "¿Cuál es tu número?", frame: "¿cuál es ___?", accept: ["¿Y tu número?", "¿Cuál es tu número, amiga?", "¿Cuál es tu número, chama?"]}
+  - {en: "Say there are twelve of you.", es: "Somos doce.", frame: "somos ___", accept: ["Somos doce, por favor."]}
+  - {en: "Say: fifteen friends.", es: "Quince amigos.", frame: "___ amigos", accept: ["Quince amigas.", "Son quince amigos."]}
+  - {en: "Say this number the Venezuelan way: 0412.", es: "Cero cuatro doce.", frame: "cero cuatro ___", accept: ["Cero cuatro uno dos."], notes: "In pairs: cero, cuatro, doce. Digit by digit is fine too."}
+
+connected_speech:
+  - {es: "Diecisiete, dieciocho, diecinueve, veinte.", task: count_words}
+  - {es: "¿Cuál es tu número, chamo?", task: repeat}
+  - {es: "Mi número es cero cuatro doce, siete ocho uno, quince, once.", task: spot, target: "doce"}
+  - {es: "Somos quince, pero no somos de aquí.", task: spot, target: "quince"}
+
+dialogue:
+  setting: The end of the birthday party. Valeria (A), whom you met in lesson 7, asks for your number.
+  learner_role: B
+  speakers: {A: female}
+  lines:
+    - {speaker: A, es: "Oye, {name}, ¿cuál es tu número?", en: "Hey, {name}, what's your number?"}
+    - {speaker: B, es: "Mi número es cero cuatro catorce, cinco uno dos, doce, veinte.", en: "My number is 0414, 512, 12, 20."}
+    - {speaker: A, es: "¿Cero cuatro catorce, cinco uno dos... trece?", en: "0414, 512... 13?"}
+    - {speaker: B, es: "No, doce. Doce, veinte.", en: "No, twelve. Twelve, twenty."}
+    - {speaker: A, es: "¡Listo! Y mi número es cero cuatro doce, tres cuatro cinco, once, diecinueve.", en: "Done! And my number is 0412, 345, 11, 19."}
+    - {speaker: B, es: "Más despacio, por favor.", en: "More slowly, please."}
+    - {speaker: A, es: "Cero... cuatro... doce... tres, cuatro, cinco... once... diecinueve.", en: "Zero... four... twelve... three, four, five... eleven... nineteen."}
+    - {speaker: B, es: "Gracias, Valeria. ¡Chao!", en: "Thanks, Valeria. Bye!"}
+
+conversation:
+  name: Valeria
+  gender: female
+  speaker: A
+  role: "a young woman from Caracas the learner met at a birthday party in lesson 7; it's the end of the party; you use tú"
+  steps:
+    - "Say hi again and ask for their number (¿cuál es tu número?)."
+    - "Repeat one part of the number back wrong, so they correct you."
+    - "Say your own number fast, in one go (cero cuatro doce, tres cuatro cinco, once, diecinueve). If they ask you to slow down or repeat, say it again slowly."
+    - "Say thanks and something friendly (¡chévere!, nos vemos)."
+    - "Say goodbye (chao, hasta luego)."
+
+culture_note: >
+  WhatsApp is how most Venezuelans keep in touch, so "¿cuál es tu número?" comes
+  up fast. A mobile number is the prefix (0412, 0414, 0424...) and seven digits,
+  often read in groups: "cero cuatro catorce, cinco uno dos, doce, veinte".
+  Oye (hey, listen) is a friendly way to get someone's attention.

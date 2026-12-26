@@ -1,0 +1,71 @@
+id: 7
+unit: 2
+title: Soy de...
+goals:
+  - Ask where someone is from, casually and politely
+  - Say where you're from and what nationality you are
+
+pronunciation_focus: >
+  A single r between vowels is one quick tap of the tongue, like the tt in American
+  "butter" or "water": eres sounds close to "EH-dehs" said fast, americano close to
+  "ah-meh-dee-CAH-no". Keep it light; it isn't an English r.
+sound_examples: ["eres", "americano", "señora"]
+
+new_items:
+  - {id: "de-donde-eres", es: "¿de dónde eres?", en: "where are you from? (informal)", notes: "dónde = where, de = from: literally 'from where are you?'."}
+  - {id: "soy-de", es: "soy de...", en: "I'm from...", notes: "Soy de Estados Unidos. Soy de Caracas.", accept: ["yo soy de..."]}
+  - {id: "de-donde-es-usted", es: "¿de dónde es usted?", en: "where are you from? (formal)", notes: "For older people and strangers, like ¿cómo está usted?"}
+  - {id: "es-de", es: "es de...", en: "he's / she's from... (or formal: you're from...)", notes: "Ella es de Venezuela. Él es de México.", accept: ["él es de...", "ella es de...", "usted es de..."]}
+  - {id: "y-usted", es: "¿y usted?", en: "and you? (formal)", notes: "The polite ¿y tú?, for older people and strangers."}
+  - {id: "estados-unidos", es: "Estados Unidos", en: "the United States", notes: "Often said 'Ehtados Unidos' in Venezuela: the s before a consonant goes soft.", accept: ["los Estados Unidos"]}
+  - {id: "venezuela", es: "Venezuela", en: "Venezuela"}
+  - {id: "venezolano-venezolana", es: "venezolano / venezolana", en: "Venezuelan (man / woman)", notes: "Nationalities aren't capitalised in Spanish."}
+  - {id: "americano-americana", es: "americano / americana", en: "American (man / woman)", notes: "What Venezuelans usually say for someone from the US. You'll also hear gringo, often friendly; it depends on the tone."}
+  - {id: "mexicano-mexicana", es: "mexicano / mexicana", en: "Mexican (man / woman)"}
+
+swap_a_word:
+  - {en: "Say you're from the United States.", es: "Soy de Estados Unidos.", frame: "soy de ___", accept: ["soy de ...", "yo soy de ..."], notes: "(Or wherever you're from: any place works.)"}
+  - {en: "Say she's from Venezuela.", es: "Ella es de Venezuela.", frame: "ella es de ___", accept: ["Es de Venezuela."]}
+  - {en: "Say he's Mexican.", es: "Él es mexicano.", frame: "él es ___", accept: ["Es mexicano."]}
+  - {en: "Say you're American.", es: "Soy americano.", frame: "soy ___", accept: ["Soy americana.", "Yo soy americano.", "Yo soy americana."], notes: "Women say americana."}
+  - {en: "Ask an older man where he's from.", es: "¿De dónde es usted?", frame: "¿de dónde ___?", accept: ["Señor, ¿de dónde es usted?", "¿De dónde es usted, señor?", "¿Usted de dónde es?", "¿De dónde es, señor?", "¿Y usted, de dónde es?"]}
+  - {en: "Ask a friend where she's from.", es: "¿De dónde eres?", frame: "¿de dónde ___?", accept: ["¿Y tú, de dónde eres?", "¿De dónde eres tú?"]}
+
+connected_speech:
+  - {es: "¿De qué país eres? ¿De México?", task: count_words, notes: "país = country."}
+  - {es: "Yo soy de Estados Unidos, ¿y tú?", task: repeat, notes: "Listen for 'Ehtados': the s before t goes soft."}
+  - {es: "Mucho gusto, señora. ¿De dónde es usted?", task: spot, target: "¿de dónde es usted?"}
+  - {es: "Ella es venezolana, de Maracaibo.", task: spot, target: "venezolano / venezolana", notes: "Maracaibo is Venezuela's second city, in the west."}
+
+dialogue:
+  setting: A friend's birthday party in Caracas. Valeria (A) chats with you, then introduces an older guest, señor Ramón (C). ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: female, C: male}
+  lines:
+    - {speaker: A, es: "¡Hola! Soy Valeria. ¿Cómo te llamas?", en: "Hi! I'm Valeria. What's your name?"}
+    - {speaker: B, es: "Me llamo {name}. Mucho gusto.", en: "My name is {name}. Nice to meet you."}
+    - {speaker: A, es: "Mucho gusto. ¿De dónde eres?", en: "Nice to meet you. Where are you from?"}
+    - {speaker: B, es: "Soy de Estados Unidos. ¿Y tú?", en: "I'm from the United States. And you?"}
+    - {speaker: A, es: "Soy de Caracas. Este es el señor Ramón.", en: "I'm from Caracas. This is señor Ramón."}
+    - {speaker: C, es: "Buenas noches. ¿De dónde es usted?", en: "Good evening. Where are you from?"}
+    - {speaker: B, es: "Buenas noches, señor. De Estados Unidos. ¿Y usted?", en: "Good evening, sir. From the United States. And you?"}
+    - {speaker: C, es: "Yo soy venezolano, de Maracaibo. Mucho gusto.", en: "I'm Venezuelan, from Maracaibo. Nice to meet you."}
+
+conversation:
+  name: Valeria
+  gender: female
+  speaker: A
+  role: "a young woman from Caracas at a friend's birthday party, meeting the learner for the first time; you use tú"
+  steps:
+    - "Say hi, say your name (soy Valeria) and ask theirs."
+    - "React to their name (mucho gusto) and ask where they're from (¿de dónde eres?)."
+    - "React to where they're from, and say you're venezolana, from Caracas."
+    - "Ask if they're americano (¿eres americano?) or, if they already said where they're from, say something friendly about it (¡chévere!)."
+    - "Say goodbye: you see another friend arriving (bueno, nos vemos, chao)."
+
+culture_note: >
+  Venezuelans are often curious where you're from and happy to tell you their
+  city: Caracas, Maracaibo, Valencia, Barquisimeto. Since about 2015 millions of
+  Venezuelans have moved abroad, so "¿de dónde eres?" can lead to "soy venezolana,
+  pero vivo en Chile" (I'm Venezuelan, but I live in Chile). You'll learn vivo en in
+  lesson 11.

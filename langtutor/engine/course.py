@@ -46,6 +46,17 @@ class Situation:
 
 
 @dataclass(frozen=True)
+class Build:
+    """Swap a word (from unit 2): an English prompt; the learner says a known frame with
+    one slot changed. Checked by code only."""
+    en: str  # the prompt: "Say you're from Mexico."
+    es: str  # the answer, shown and played afterwards
+    frame: str = ""  # shown as a hint: "soy de ___"
+    accept: tuple[str, ...] = ()  # other right answers; "..." matches anything ("soy de ...")
+    notes: str = ""
+
+
+@dataclass(frozen=True)
 class DialogueLine:
     speaker: str
     es: str
@@ -67,6 +78,7 @@ class Lesson:
     review: bool = False
     review_lessons: list[int] = field(default_factory=list)
     situations: list[Situation] = field(default_factory=list)  # review lessons
+    builds: list[Build] = field(default_factory=list)  # swap a word (yaml: swap_a_word)
     can_do: list[str] = field(default_factory=list)  # review lessons: the learner rates each
     pronunciation_focus: str = ""  # the lesson's sound tip, shown at the start
     sound_examples: list[str] = field(default_factory=list)  # words to hear with the tip
@@ -137,6 +149,8 @@ def load_lesson(path: Path) -> Lesson:
         situations=[Situation(x["en"], x["es"], tuple(x.get("accept", ())), x.get("notes", ""))
                     for x in d.get("situations") or []],
         can_do=[str(x) for x in d.get("can_do_check") or []],
+        builds=[Build(x["en"], x["es"], x.get("frame", ""), tuple(x.get("accept", ())), x.get("notes", ""))
+                for x in d.get("swap_a_word") or []],
         pronunciation_focus=" ".join(str(d.get("pronunciation_focus", "")).split()),
         sound_examples=[str(x) for x in d.get("sound_examples") or []],
         culture_note=" ".join(str(d.get("culture_note", "")).split()),
@@ -179,6 +193,9 @@ def validate(course: Course) -> list[str]:
         for lid in lesson.review_lessons:
             if lid not in course.lessons:
                 problems.append(f"lesson {lesson.id}: review_items refers to missing lesson {lid}")
+        for b in lesson.builds:
+            if not b.en or not b.es:
+                problems.append(f"lesson {lesson.id}: swap_a_word entry needs en and es")
         for cs in lesson.connected_speech:
             if cs.task not in ("count_words", "repeat", "spot"):
                 problems.append(f"lesson {lesson.id}: connected_speech task {cs.task!r} unknown")

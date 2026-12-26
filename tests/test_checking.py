@@ -14,6 +14,11 @@ from langtutor.engine.checking import Verdict, check
         ("con permiso", "Compermiso.", True, Verdict.CORRECT, "phonetic"),  # n before p is said m
         ("un beso", "um beso", True, Verdict.CORRECT, "phonetic"),
         ("con permiso", "compermiso", False, Verdict.NEAR_MISS, "near"),  # typed: still spelled with n
+        ("seis", "6", True, Verdict.CORRECT, "numbers"),  # Whisper writes numbers as digits
+        ("mi número es cero cuatro catorce, quince, veinte", "Mi número es 0414-15-20.", True, Verdict.CORRECT, "numbers"),
+        ("somos doce", "Somos 12.", True, Verdict.CORRECT, "numbers"),
+        ("somos doce", "Somos 11.", True, Verdict.NEAR_MISS, "near"),
+        ("seis", "6", False, Verdict.WRONG, "none"),  # typed: the word is the point
         ("me llamo...", "Me llamo Gabriel", True, Verdict.CORRECT, "exact"),
         ("¿cómo se dice ... en español?", "como se dice dog en español", True, Verdict.CORRECT, "exact"),
         ("encantado / encantada", "encantada", True, Verdict.CORRECT, "exact"),

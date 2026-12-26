@@ -5,6 +5,7 @@ Pipeline (docs/engine_design.md, section 5):
   2. exact or accepted match                       -> correct
   3. same letters ignoring spaces ("epa lechamo")  -> correct   (Whisper splits slang oddly)
   4. same sound under Spanish/Venezuelan rules     -> correct   (spoken answers only)
+     (and numbers written as digits: "6" for seis, "0414" for cero cuatro catorce)
   5. close (one word off, or similar enough)       -> near_miss
   6. nothing usable                                -> unclear   (ask again, not counted)
   7. otherwise                                     -> wrong
@@ -86,6 +87,24 @@ def phonetic(text: str) -> str:
     return re.sub(r"n(?= ?[pbm])", "m", " ".join(words))
 
 
+_NUMBERS = {w: str(n) for n, w in enumerate(
+    "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince "
+    "dieciseis diecisiete dieciocho diecinueve veinte".split())}
+
+
+def _digits(text: str) -> str:
+    """Number words as digits, and digit groups run together: speech recognition writes
+    "cero cuatro catorce, quince" as "0414 15" or "0414-15". Input is normalised."""
+    words = [_NUMBERS.get(w, w) for w in text.split()]
+    out: list[str] = []
+    for w in words:
+        if out and w.isdigit() and out[-1].isdigit():
+            out[-1] += w
+        else:
+            out.append(w)
+    return " ".join(out)
+
+
 def _edit_distance(a: str, b: str) -> int:
     prev = list(range(len(b) + 1))
     for i, ca in enumerate(a, 1):
@@ -139,6 +158,11 @@ def check(expected: str, response: str, *, accept: tuple[str, ...] = (), spoken:
     for form, _ in forms:
         if _matches(normalise(form).replace(" ", ""), resp.replace(" ", "")):
             return CheckResult(Verdict.CORRECT, matched=form, rule="spaces")
+
+    if spoken and any(c.isdigit() for c in resp):
+        for form, _ in forms:
+            if _matches(_digits(normalise(form)), _digits(resp)):
+                return CheckResult(Verdict.CORRECT, matched=form, rule="numbers")
 
     if spoken:
         for form, _ in forms:

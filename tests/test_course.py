@@ -8,7 +8,7 @@ COURSE = Path("courses/es-VE")
 def test_real_course_is_valid():
     course = load_course(COURSE)
     assert validate(course) == []
-    assert len(course.items) == 58
+    assert sum(1 for it in course.items.values() if it.lesson_id <= 6) == 58  # unit 1
     assert course.item("buenos-dias").es == "buenos días"
     assert course.item("no").es == "no"  # quoted: unquoted `no` would load as False
 

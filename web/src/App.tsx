@@ -488,6 +488,11 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
             </li>
           )}
           {!!s.chat_turns && <li>Talked with the tutor: {s.chat_turns} turns</li>}
+          {!!s.build_total && (
+            <li>
+              Your own sentences, first try: {s.build_ok} of {s.build_total}
+            </li>
+          )}
           {!!s.situations_total && (
             <li>
               Situations: {s.situations_ok} of {s.situations_total} fit
@@ -673,6 +678,14 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {step.en && <p className="en">{step.en}</p>}
           {step.notes && <p className="notes">{step.notes}</p>}
           {!pending && <p className="instruction">Listen, then hold the button and say it.</p>}
+        </section>
+      ) : step.kind === 'build' ? (
+        <section className="card">
+          <p className="instruction">Make your own. Say it in Spanish:</p>
+          <h2 className="en big">{step.en}</h2>
+          {step.task && <p className="muted">Pattern: {step.task}</p>}
+          {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
+          {(pending || feedback?.revealed) && step.notes && <p className="notes">{step.notes}</p>}
         </section>
       ) : step.kind === 'situation' ? (
         <section className="card">

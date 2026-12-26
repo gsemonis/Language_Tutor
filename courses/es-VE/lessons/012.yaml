@@ -1,0 +1,90 @@
+id: 12
+unit: 2
+title: Repaso 2
+review: true
+goals:
+  - Meet someone new and talk about where you're from and where you live
+  - Understand numbers to twenty and phone numbers at natural speed
+
+review_items: [7, 8, 9, 10, 11]  # lessons whose items are reviewed today
+
+session_plan:
+  - "Recall round: the unit's weakest items, worst first"
+  - "Quick listening: every unit item in rotating voices"
+  - "Situations: a scene in English; the learner says something that fits"
+  - Connected speech below
+  - The dialogue below, then again with the roles swapped
+  - The conversation with the tutor
+  - "Self-check: can_do list for unit 2"
+
+new_items: []
+
+# Scenes in English; the learner says something that fits. `es` is shown afterwards;
+# `accept` lists other good answers ("..." matches anything). Anything else is judged by the tutor.
+situations:
+  - en: "A woman about your age at a party asks \"¿De dónde eres?\" Answer, and ask her back."
+    es: "Soy de Estados Unidos. ¿Y tú?"
+    accept: ["Soy de ... ¿y tú?", "Yo soy de ... ¿y tú?", "Soy de ... ¿y tú? ¿De dónde eres?", "Soy americano. ¿Y tú?", "Soy americana. ¿Y tú?",
+             "Soy de ... ¿de dónde eres?"]
+  - en: "An older man asks where you live. Answer, and ask him back politely."
+    es: "Vivo en Estados Unidos. ¿Y usted?"
+    accept: ["Vivo en ... ¿y usted?", "Yo vivo en ... ¿y usted?", "Vivo en ... ¿y usted? ¿Dónde vive?", "Vivo en ... ¿dónde vive usted?"]
+    notes: "With an older man: ¿y usted?, not ¿y tú?"
+  - en: "A waiter asks \"¿Cuántos son?\" There are four of you."
+    es: "Somos cuatro."
+    accept: ["Somos cuatro, por favor.", "Cuatro.", "Cuatro, por favor.", "Buenas noches. Somos cuatro."]
+  - en: "Morning. A close friend has just woken up. Ask her, the caring Venezuelan way, how she slept."
+    es: "Buenos días. ¿Cómo amaneciste?"
+    accept: ["¿Cómo amaneciste?", "¡Buenos días! ¿Cómo amaneciste?", "Buenos días, ¿cómo amaneciste?"]
+  - en: "A new friend asks for your number. Give this one: 0414 512 15 20."
+    es: "Mi número es cero cuatro catorce, cinco uno dos, quince, veinte."
+    accept: ["Cero cuatro catorce, cinco uno dos, quince, veinte."]
+  - en: "Late at night you're leaving a friend's house. Wish her goodnight, the warm way."
+    es: "Buenas noches. Que descanses."
+    accept: ["Que descanses.", "Chao, que descanses.", "Buenas noches, que descanses. Chao.", "Que descanses. Chao."]
+
+connected_speech:
+  - {es: "¿De dónde eres? ¿De aquí o de Valencia?", task: count_words}
+  - {es: "Nosotros somos de Maracaibo, ¿y ustedes?", task: spot, target: "somos"}
+  - {es: "Mi número es cero cuatro doce, nueve uno tres, dieciséis, catorce.", task: spot, target: "dieciséis"}
+  - {es: "Ella es venezolana, pero vive muy lejos.", task: repeat}
+  - {es: "Bueno, chamo, buenas noches. Que descanses.", task: spot, target: "que descanses"}
+
+dialogue:
+  setting: A Sunday afternoon at a beach near La Guaira, where you are with four friends. Andrea (A) and her father, señor Pedro (C), are at the next table. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: female, C: male}
+  lines:
+    - {speaker: A, es: "¡Hola! ¿Eres de aquí?", en: "Hi! Are you from here?"}
+    - {speaker: B, es: "No, soy de Estados Unidos. Me llamo {name}.", en: "No, I'm from the United States. My name is {name}."}
+    - {speaker: A, es: "Mucho gusto, {name}. Soy Andrea, y él es mi papá.", en: "Nice to meet you, {name}. I'm Andrea, and he's my dad."}
+    - {speaker: C, es: "Buenas tardes. ¿Y dónde vive usted?", en: "Good afternoon. And where do you live?"}
+    - {speaker: B, es: "Buenas tardes, señor. Vivo en Estados Unidos, muy lejos.", en: "Good afternoon, sir. I live in the United States, very far away."}
+    - {speaker: C, es: "¡Muy lejos! Nosotros somos de Caracas. ¿Cuántos son ustedes?", en: "Very far! We're from Caracas. How many of you are there?"}
+    - {speaker: B, es: "Somos cinco.", en: "There are five of us."}
+    - {speaker: A, es: "¡Bienvenidos a Venezuela!", en: "Welcome to Venezuela!"}
+
+conversation:
+  name: Andrea
+  gender: female
+  speaker: A
+  role: "a young woman from Caracas at the next table at a beach near La Guaira, meeting the learner for the first time; you use tú"
+  steps:
+    - "Say hi and ask if they're from here (¿eres de aquí?)."
+    - "React, say your name (soy Andrea) and ask theirs, unless they've said it."
+    - "Say you're from Caracas and ask where they live (¿dónde vives?)."
+    - "Ask how many they are (¿cuántos son?) or, if they mention friends, say something friendly about it."
+    - "Ask for their number (¿cuál es tu número?) and repeat it back. (Any number is fine; they don't need to give a real one.)"
+    - "Say goodbye warmly (chao, nos vemos)."
+
+can_do_check:
+  - "I can ask where someone is from and say where I'm from, with tú and with usted."
+  - "I can say someone's nationality (venezolano, americana...)."
+  - "I can count from 0 to 20 and give or understand a phone number."
+  - "I can say where I live, near or far, and ask others where they live."
+  - "I can use ¿cómo amaneciste? and que descanses with someone I'm close to."
+
+culture_note: >
+  On a Venezuelan beach, the people at the next table may well start talking to
+  you, ask where you're from and end up sharing their food. Once the numbers come
+  out, so does WhatsApp.
