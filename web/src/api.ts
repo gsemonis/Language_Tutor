@@ -266,9 +266,10 @@ export const api = {
     call<{ audio: string }>(`/api/sessions/${step.session_id}/chat/slow`, json({ step_id: step.id })),
   wordPieces: (sid: number, word: string, weak: number) =>
     call<{ word: string; pieces: WordPiece[] }>(`/api/sessions/${sid}/word`, json({ word, weak })),
-  wordScore: (sid: number, piece: string, audio: Blob) => {
+  wordScore: (sid: number, piece: string, word: string, audio: Blob) => {
     const form = new FormData()
     form.append('piece', piece)
+    form.append('word', word)
     form.append('audio', audio, 'word.webm')
     return call<{ pron: PronScore | null }>(`/api/sessions/${sid}/word/score`, { method: 'POST', body: form })
   },

@@ -84,6 +84,12 @@ def test_a_piece_is_scored_against_the_teacher_and_changes_nothing():
     fb = s.score_piece("learner.wav", "vere")
     assert fb.native == 100.0 and not fb.close and fb.words[0]["syllables"][1]["weak"]
     assert s.store.db.execute("SELECT COUNT(*) FROM review_log").fetchone()[0] == logged
+    s.score_piece("learner.wav", "vere", "chévere")
+    tries = [r for r in s.results if r["kind"] == "word_try"]
+    assert [(r["item_id"], r["piece"]) for r in tries] == [("vere", "vere"), ("chévere", "vere")]
+    from langtutor.engine.progress import lesson_stats
+    stats = lesson_stats(s.store, COURSE, s.session_id)
+    assert {w["word"] for w in stats["syllable_help"]} == {"vere", "chévere"}
     with pytest.raises(ValueError):
         s.score_piece("learner.wav", "ve re; drop")
 

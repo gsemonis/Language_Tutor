@@ -678,13 +678,13 @@ def word_pieces(sid: int, body: WordBody) -> dict[str, Any]:
 
 
 @app.post("/api/sessions/{sid}/word/score")
-def word_score(sid: int, piece: str = Form(...), audio: UploadFile = File(...)) -> dict[str, Any]:
+def word_score(sid: int, piece: str = Form(...), word: str = Form(""), audio: UploadFile = File(...)) -> dict[str, Any]:
     """Score one try at a build-up piece. Changes nothing in the schedule."""
     with tutor.lock:
         s = tutor.session(sid)
         wav = _save_upload(s, sid, f"word-{''.join(c for c in piece.lower() if c.isalpha())[:20]}", audio)
         try:
-            pron = s.score_piece(wav, piece)
+            pron = s.score_piece(wav, piece, word)
         except ValueError as e:
             raise HTTPException(400, str(e)) from e
         return {"pron": asdict(pron) if pron else None}

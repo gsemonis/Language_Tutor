@@ -75,6 +75,15 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
     }
     if summary.get("build_total"):
         stats["own_sentences_right_first_try"] = _of(summary.get("build_ok", 0), summary.get("build_total", 0))
+    tries = [r for r in results if r.get("kind") == "word_try"]
+    if tries:  # syllable help: as many tries as the learner wants; best and last per piece
+        words: dict[str, dict[str, Any]] = {}
+        for r in tries:
+            p = words.setdefault(r["item_id"], {}).setdefault(r["piece"], {"tries": 0, "best": 0.0, "last": 0.0})
+            p["tries"] += 1
+            p["best"], p["last"] = max(p["best"], r["pron"]), r["pron"]
+        stats["syllable_help"] = [{"word": w, "pieces": [{"piece": k, **v} for k, v in ps.items()]}
+                                  for w, ps in words.items()]
     texted = [r for r in results if r.get("kind") == "text"]
     if texted:
         t = texted[-1]

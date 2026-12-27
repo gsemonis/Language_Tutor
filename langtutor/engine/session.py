@@ -1363,12 +1363,19 @@ class LessonSession:
                         "slow": self.voice.say(piece, role="teacher", slow=True)})
         return out
 
-    def score_piece(self, audio: Audio, piece: str) -> PronScore | None:
-        """Score one try at a build-up piece against the teacher's clip. Not logged or rated."""
-        piece = piece.strip().lower()
+    def score_piece(self, audio: Audio, piece: str, word: str = "") -> PronScore | None:
+        """Score one try at a build-up piece against the teacher's clip. Not rated; the
+        score is kept in the session's results for the progress note."""
+        piece, word = piece.strip().lower(), word.strip().lower()
         if not piece or len(piece) > 40 or not all(c.isalpha() for c in piece):
             raise ValueError(f"not a word: {piece!r}")
-        return self._score(audio, Target(piece, (), piece), scorer=self.word_pron)
+        pron = self._score(audio, Target(piece, (), piece), scorer=self.word_pron)
+        if pron is not None:
+            self.results.append({"kind": "word_try", "item_id": word if word.isalpha() else piece, "piece": piece,
+                                 "final": False, "mixed": False, "pron": pron.overall, "native": pron.native,
+                                 "close": pron.close})
+            self._save()
+        return pron
 
     def _word_tip(self, word: str, weak: int, sound: int | None = None) -> str:
         """The tip for the sound that's usually weak in that syllable (else its first

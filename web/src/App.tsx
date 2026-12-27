@@ -1531,7 +1531,7 @@ function WordPractice(props: {
     if (!piece.scored) return setResult('unscored')
     setBusy(true)
     try {
-      const { pron } = await api.wordScore(sid, piece.es, blob)
+      const { pron } = await api.wordScore(sid, piece.es, word, blob)
       setResult(pron ?? 'unscored')
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
