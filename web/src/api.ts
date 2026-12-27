@@ -2,7 +2,7 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build' | 'word'
+  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build' | 'word' | 'text'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -59,6 +59,20 @@ export interface ChatInfo {
   well_done?: string // fix: on the first takeaway
 }
 
+/** A line of a dialogue or conversation, or a message in the texting exercise. */
+export interface ChatLine {
+  speaker: string
+  es: string
+  en: string
+  you: boolean
+  full?: string // text: the message in full standard spelling
+  better?: string // text: your message corrected, if it had a real mistake
+  why?: string
+  forms?: { short: string; full: string; new: boolean }[] // text: short forms in the message
+  voice?: number // text: index into audio for a voice note, else -1
+  answered?: boolean // text: a voice note you've replied to (its text can be shown)
+}
+
 export interface Step {
   id: number
   session_id: number
@@ -77,7 +91,7 @@ export interface Step {
   goals: string[]
   examples: string[]
   task: '' | 'count_words' | 'spot' | 'repeat'
-  lines: { speaker: string; es: string; en: string; you: boolean }[]
+  lines: ChatLine[]
   chat: ChatInfo | null
   pieces: WordPiece[] // word: the build-up, weak syllable first, the whole word last
   summary: (Summary & { for_today?: string; drill?: string | null }) | null
@@ -244,6 +258,8 @@ export const api = {
     })
   },
   note: (sid: number) => call<LessonNote>(`/api/sessions/${sid}/note`),
+  text: (step: Step, text: string) =>
+    call<{ step: Step }>(`/api/sessions/${step.session_id}/text`, json({ step_id: step.id, text })),
   chatRedo: (step: Step) =>
     call<{ step: Step }>(`/api/sessions/${step.session_id}/chat/redo`, json({ step_id: step.id })),
   chatSlow: (step: Step) =>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
+  type ChatLine,
   isLine,
   isRecall,
   type CanDoRating,
@@ -468,7 +469,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   // Keyboard: hold Space to speak, Enter to go on, R to replay.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || asking || drilling || step.kind === 'word') return // syllable help has its own keys
+      if (e.repeat || asking || drilling || step.kind === 'word' || step.kind === 'text') return // own keys
       if ((e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && !e.target.disabled)
         return // typing an answer
       if (e.code === 'Space') {
@@ -656,6 +657,27 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </button>
         </div>
         <p className="keys muted">Keys: Enter to start</p>
+      </main>
+    )
+  }
+
+  if (step.kind === 'text' && step.chat) {
+    return (
+      <main className="lesson">
+        <header>
+          <button className="link" onClick={onExit}>
+            ← Lessons
+          </button>
+          <span className="phase">
+            {step.phase_title} · {step.position} of {step.total}
+          </span>
+          <button className="link ask-link" onClick={() => setAsking('ask')}>
+            Ask
+          </button>
+        </header>
+        {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
+        <TextChat key={step.session_id} step={step} onStep={setStep} onDone={advance} onSkip={skipChat} busy={busy} />
+        {error && <p className="error">{error}</p>}
       </main>
     )
   }
@@ -1276,6 +1298,175 @@ function CanDo({ step, busy, onDone }: { step: Step; busy: boolean; onDone: (rat
         Continue
       </button>
     </section>
+  )
+}
+
+/** A message with its short forms underlined; tap one to see it written out. */
+function TextWithForms({ line }: { line: ChatLine }) {
+  const [open, setOpen] = useState<string | null>(null)
+  const forms = line.forms ?? []
+  if (!forms.length) return <span className="es">{line.es}</span>
+  const parts = line.es.split(/([^\p{L}]+)/u)
+  return (
+    <span className="es">
+      {parts.map((p, i) => {
+        const f = forms.find((x) => x.short.toLowerCase() === p.toLowerCase())
+        if (!f) return <span key={i}>{p}</span>
+        const shown = open === f.short || (f.new && open === null)
+        return (
+          <button key={i} className={`form ${f.new ? 'new' : ''}`} onClick={() => setOpen(open === f.short ? '' : f.short)}>
+            {p}
+            {shown && <span className="full"> = {f.full || 'laughing'}{f.new ? ' (new)' : ''}</span>}
+          </button>
+        )
+      })}
+    </span>
+  )
+}
+
+/** The texting exercise: a WhatsApp-style chat with the lesson's character. You type;
+ * short forms and missing accents are fine; a real mistake gets a "Better:" line. */
+function TextChat(props: {
+  step: Step
+  busy: boolean
+  onStep: (s: Step) => void
+  onDone: () => void
+  onSkip: () => void
+}) {
+  const { step, onStep, onDone, onSkip } = props
+  const chat = step.chat!
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [help, setHelp] = useState({ turn: -1, level: 0 })
+  const [meaning, setMeaning] = useState<number | null>(null) // a message showing its full form and meaning
+  const box = useRef<HTMLTextAreaElement>(null)
+  const end = useRef<HTMLDivElement>(null)
+  const hint = help.turn === chat.turn ? help.level : 0
+
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: 'nearest' })
+    if (!chat.ended) box.current?.focus()
+  }, [step, chat.ended])
+
+  const send = async () => {
+    const text = draft.trim()
+    if (!text || busy || chat.ended) return
+    setBusy(true)
+    setError('')
+    try {
+      const r = await api.text(step, text)
+      setDraft('')
+      onStep(r.step)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <section className="card texting">
+        <p className="instruction">
+          {chat.character} is texting you. Your goal: {chat.task} Write normally: short forms and missing accents are
+          fine.
+        </p>
+        <div className="messages">
+          {step.lines.map((l, i) => {
+            const voice = l.voice !== undefined && l.voice >= 0
+            return (
+              <div key={i} className={`msg ${l.you ? 'you' : 'them'}`}>
+                {voice ? (
+                  <div className="bubble">
+                    <button className="voice" onClick={() => play(step.audio[l.voice!])}>
+                      ▶ Voice note
+                    </button>
+                    {l.answered ? <p className="es">{l.full}</p> : <p className="muted small">Text shown after you reply</p>}
+                  </div>
+                ) : (
+                  <div className="bubble" onClick={() => !l.you && setMeaning(meaning === i ? null : i)}>
+                    {l.you ? <span className="es">{l.es}</span> : <TextWithForms line={l} />}
+                  </div>
+                )}
+                {!l.you && meaning === i && !voice && (
+                  <p className="meaning">
+                    <span className="es">{l.full}</span> · {l.en}
+                  </p>
+                )}
+                {l.you && l.better && (
+                  <p className="better">
+                    Better: <span className="es">{l.better}</span>
+                    {l.why && <span className="muted"> · {l.why}</span>}
+                  </p>
+                )}
+              </div>
+            )
+          })}
+          {busy && <p className="muted thinking">{chat.character} is typing…</p>}
+          <div ref={end} />
+        </div>
+        {!chat.ended && <p className="muted small">Tap a message for its meaning.</p>}
+        {!chat.ended && hint > 0 && (
+          <p className="hint">
+            💡 {chat.hint_en}
+            {hint > 1 && chat.hint_es && (
+              <>
+                <br />
+                <span className="es">{chat.hint_es}</span>
+              </>
+            )}
+          </p>
+        )}
+        {chat.ended && <p className="instruction">That's the end of the chat. ¡Chévere!</p>}
+      </section>
+      {error && <p className="error">{error}</p>}
+      <div className="controls">
+        {chat.ended ? (
+          <button className="primary big" disabled={props.busy} onClick={onDone}>
+            Continue
+          </button>
+        ) : (
+          <>
+            <form
+              className="compose"
+              onSubmit={(e) => {
+                e.preventDefault()
+                send()
+              }}
+            >
+              <textarea
+                ref={box}
+                rows={2}
+                value={draft}
+                maxLength={300}
+                placeholder="Escribe…"
+                disabled={busy}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault()
+                    send()
+                  }
+                }}
+              />
+              <button className="primary" disabled={busy || !draft.trim()}>
+                Send
+              </button>
+            </form>
+            <div className="row wrap">
+              <button disabled={hint >= (chat.hint_es ? 2 : 1)} onClick={() => setHelp({ turn: chat.turn ?? 0, level: hint + 1 })}>
+                {hint === 0 ? 'Help' : 'Show the Spanish'}
+              </button>
+              <button disabled={busy || props.busy} onClick={onSkip}>
+                Skip the chat
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      <p className="keys muted">{chat.ended ? '' : 'Keys: Enter to send · Shift+Enter for a new line'}</p>
+    </>
   )
 }
 

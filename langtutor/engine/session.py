@@ -65,6 +65,8 @@ from langtutor.speech.base import Audio, SpeechToText
 from langtutor.speech.sounds import is_vowel, segments, syllables
 from langtutor.tutor.chat import MAX_TURNS as CHAT_MAX_TURNS, MIN_TURNS as CHAT_MIN_TURNS
 from langtutor.tutor.llm import TutorUnavailable
+from langtutor.tutor.texting import MAX_TURNS as TEXT_MAX_TURNS, MIN_TURNS as TEXT_MIN_TURNS, NEW_FORMS, \
+    allowed_forms, forms_in
 from langtutor.tutor.situation import situation_fits
 
 log = logging.getLogger(__name__)
@@ -77,7 +79,8 @@ CHOICE_KINDS = ("hear", "read")  # rated steps answered by picking a meaning
 RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
 KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
-EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build", "word")  # not rated
+EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build", "word",
+               "text")  # not rated
 SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build")  # answered by speaking
 LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: checked, logged, not rated
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
@@ -86,6 +89,8 @@ REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things
 CAN_DO_RATINGS = ("yes", "mostly", "not_yet")
 DRILL_ITEMS = 3  # phrases in a sound drill
 CHAT_FROM_LESSON = 3  # earlier lessons have too few phrases for a conversation
+TEXT_FROM_LESSON = 8  # the texting exercise (decided 2026-12-27)
+FORMS_SEEN = "texting_forms_seen"  # setting: short forms already introduced (JSON list)
 CHAT_NAMES = {"female": "Daniela", "male": "Andrés"}  # when the setting names no one
 TYPED_KINDS = ("type",)  # steps answered by typing
 CHOICES = 4  # meanings offered in a hear step
@@ -282,6 +287,7 @@ PHASE_TITLES = {
     "cando": "Can you do it?",
     "build": "Make your own",
     "word": "Hard words",
+    "text": "Texting",
 }
 
 
@@ -300,6 +306,7 @@ class LessonSession:
         sound_tips: dict[str, Any] | None = None,
         partner: Any = None,
         practice: dict[str, Any] | None = None,
+        texter: Any = None,
     ) -> None:
         """Start a new session, or with `state` (from `state()`), pick up a saved one.
         With `practice` (from practice_spec), a practice round instead of a lesson."""
@@ -317,7 +324,9 @@ class LessonSession:
         self.sound_tips = {k: v if isinstance(v, str) else v.get("tip", "") for k, v in (sound_tips or {}).items()}
         self._position_tips = {k: v for k, v in (sound_tips or {}).items() if isinstance(v, dict)}
         self.partner = partner  # ChatPartner for the end-of-lesson conversation, or None
+        self.texter = texter  # TextPartner for the texting exercise, or None
         self._chat: dict[str, Any] | None = None
+        self._texting: dict[str, Any] | None = None
         self._carry: dict[str, Any] = {}  # from the last lesson's note: review_first, sound_drill, for_today
         self.rng = rng or random.Random()
         self.name = store.get_setting("learner_name")
@@ -339,6 +348,7 @@ class LessonSession:
             self._answer_heard = bool(state.get("answer_heard", False))
             self._undo = state.get("undo")
             self._chat = state.get("chat")
+            self._texting = state.get("text")
             self._carry = state.get("carry") or {}
             self._step_counter = int(state["step_counter"])
             self.results = list(state["results"])
@@ -376,6 +386,7 @@ class LessonSession:
             "answer_heard": self._answer_heard,
             "undo": self._undo,
             "chat": self._chat,
+            "text": self._texting,
             "carry": self._carry,
             "step_counter": self._step_counter,
             "results": self.results,
@@ -389,7 +400,8 @@ class LessonSession:
     @classmethod
     def resume(cls, session_id: int, course: Course, store: Store, stt: SpeechToText, voice: Voice,
                pron: PronScorer | None = None, language: str = "es",
-               sound_tips: dict[str, Any] | None = None, partner: Any = None) -> "LessonSession | None":
+               sound_tips: dict[str, Any] | None = None, partner: Any = None,
+               texter: Any = None) -> "LessonSession | None":
         """Load a saved session, or None if there's no saved state for it."""
         raw = store.session_state(session_id)
         if not raw:
@@ -401,7 +413,7 @@ class LessonSession:
                                          for lid, n in state["practice"].get("builds", [])):
             return None
         return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state,
-                   sound_tips=sound_tips, partner=partner)
+                   sound_tips=sound_tips, partner=partner, texter=texter)
 
     # --- plan ---------------------------------------------------------------------
     def _plan(self) -> list[tuple[str, str]]:
@@ -448,6 +460,8 @@ class LessonSession:
                       if line.speaker == self.lesson.learner_role]
         if self.partner is not None and self.lesson.id >= CHAT_FROM_LESSON:
             extra.append(("chat", ""))
+        if self.texter is not None and self.lesson.id >= TEXT_FROM_LESSON:
+            extra.append(("text", ""))
         drill = [("drill", i) for i in self._drill_items(self._carry.get("sound_drill"))]
         return [("intro", "")] + drill + plan + mix + extra
 
@@ -483,6 +497,8 @@ class LessonSession:
             plan += [("swap", str(n)) for n, ln in enumerate(lesson.dialogue) if ln.speaker != lesson.learner_role]
         if self.partner is not None:
             plan.append(("chat", ""))
+        if self.texter is not None and lesson.id >= TEXT_FROM_LESSON:
+            plan.append(("text", ""))
         if lesson.can_do:
             plan.append(("cando", ""))
         drill = [("drill", i) for i in self._drill_items(self._carry.get("sound_drill"))]
@@ -683,6 +699,8 @@ class LessonSession:
         lesson = self.lesson
         if kind == "chat":
             return self._chat_step()
+        if kind == "text":
+            return self._text_step()
         if kind == "fix":
             return self._fix_step(int(key))
         if kind == "cando":
@@ -861,6 +879,8 @@ class LessonSession:
         """Move past an intro or listen step."""
         if self.current.kind == "chat" and self._chat and self._chat.get("ended"):
             return self._end_chat()
+        if self.current.kind == "text" and self._texting and self._texting.get("ended"):
+            return self._end_text()
         if self.current.kind not in ("intro", "listen", "dialogue", "word"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
         self._undo = None
@@ -1530,6 +1550,118 @@ class LessonSession:
         self._save()
         return self.current
 
+    # --- the texting exercise ------------------------------------------------------------
+    def _text_context(self) -> dict[str, Any]:
+        ctx = self._chat_context() if self._chat else None
+        if ctx is None:
+            lesson = self.lesson
+            ctx = {"lesson_id": lesson.id, "lesson_title": lesson.title, "goals": list(lesson.goals),
+                   "setting": self._hide_name(_setting_text(lesson.dialogue_setting) or "Two friends chatting."),
+                   "role": lesson.conversation.get("role", ""),
+                   "known": [f"{it.es} = {it.en}" for it in self.course.items_up_to(lesson.id)],
+                   "learner_gender": self.store.get_setting("learner_gender") or ""}
+        ctx = {k: v for k, v in ctx.items() if k not in ("steps", "max_turns")}
+        ctx.update(character=self._texting["character"], gender=self._texting["gender"],
+                   forms_known=self._texting["forms_known"], forms_new=self._texting["forms_new"])
+        return ctx
+
+    def _text_step(self) -> Step:
+        if self.texter is None:
+            self._queue.pop(0)  # no tutor: go on without it
+            return self._build_step()
+        if self._texting is None:
+            name, gender, variant = self._chat_character()
+            known_text = " ".join(it.es for it in self.course.items_up_to(self.lesson.id))
+            seen = set(json.loads(self.store.get_setting(FORMS_SEEN) or "[]"))
+            allowed = allowed_forms(self.texter.forms, known_text)
+            self._texting = {"character": name, "gender": gender, "variant": variant, "messages": [], "ended": False,
+                          "forms_known": [f for f in allowed if f["short"] in seen],
+                          "forms_new": [f for f in allowed if f["short"] not in seen][:NEW_FORMS],
+                          "voice": self.lesson.id >= self.texter.voice_from}
+            try:
+                o = self.texter.open(self._text_context(), session_id=self.session_id)
+            except TutorUnavailable as e:
+                log.warning("texting skipped: %s", e)
+                self._texting = None
+                self._queue.pop(0)
+                return self._build_step()
+            self._texting["task"] = o.task_en
+            self._texting["messages"].append(self._them_message(o))
+        t = self._texting
+        msgs = t["messages"]
+        replies = sum(1 for m in msgs if m["you"])
+        new = {f["short"] for f in t["forms_new"]}
+        lines, audio = [], []
+        for i, m in enumerate(msgs):
+            line = {"speaker": "You" if m["you"] else t["character"], "you": m["you"],
+                    "es": self._fill(m["text"]), "en": "" if m["you"] else self._fill(m.get("en", ""), english=True),
+                    "full": self._fill(m.get("full", "")), "better": self._fill(m.get("better") or ""),
+                    "why": self._fill(m.get("why") or "", english=True),
+                    "forms": [{**f, "new": f["short"] in new} for f in forms_in(m["text"], self.texter.forms)]
+                    if not m["you"] else [],
+                    "voice": -1}
+            if m.get("voice"):
+                line["voice"] = len(audio)
+                line["answered"] = any(x["you"] for x in msgs[i + 1:])  # text shown once replied to
+                audio.append(self.voice.say(self._fill(m["full"], audio=True), role="listening",
+                                            variant=t.get("variant", 2)))
+            lines.append(line)
+        last = msgs[-1]
+        step = Step(
+            id=self._step_counter, kind="text", item_id="text", phase_title=PHASE_TITLES["text"],
+            es=self._fill(last["text"]), en=self._fill(last.get("en", ""), english=True),
+            lines=lines, audio=audio, prompt_audio=False,
+            position=min(replies + 1, TEXT_MAX_TURNS), total=TEXT_MAX_TURNS,
+            chat={"character": t["character"], "task": self._fill(t.get("task", ""), english=True),
+                  "hint_en": self._fill(last.get("hint_en", ""), english=True),
+                  "hint_es": self._fill(last.get("hint_es", "")),
+                  "turn": replies, "max_turns": TEXT_MAX_TURNS, "ended": t["ended"]},
+        )
+        self._shown_at = time.monotonic()
+        return step
+
+    def _them_message(self, r: Any) -> dict[str, Any]:
+        them = sum(1 for m in (self._texting or {}).get("messages", []) if not m["you"])
+        return {"you": False, "text": r.text, "full": r.full, "en": r.en, "hint_en": r.hint_en,
+                "hint_es": r.hint_es, "voice": bool(self._texting and self._texting.get("voice") and them == 1)}
+
+    def text_answer(self, text: str) -> Step:
+        """The learner's typed message: the character replies; a real mistake gets a
+        "Better:" version on the learner's message. Not rated."""
+        self._undo = None
+        if self.current.kind != "text" or not self._texting or self._texting["ended"]:
+            raise ValueError("not expecting a message")
+        text = " ".join(text.split())[:300]
+        if not _words(text):
+            raise ValueError("Type a message first.")
+        msgs = self._texting["messages"] + [{"you": True, "text": self._hide_name(text)}]
+        r = self.texter.reply(self._text_context(), msgs, session_id=self.session_id)  # TutorUnavailable: caller
+        if r.better and _normal(r.better) != _normal(text):
+            msgs[-1]["better"], msgs[-1]["why"] = r.better, r.why or ""
+        msgs.append(self._them_message(r))
+        self._texting["messages"] = msgs
+        replies = sum(1 for m in msgs if m["you"])
+        self._texting["ended"] = (r.finished and replies >= TEXT_MIN_TURNS) or replies >= TEXT_MAX_TURNS
+        self._step_counter += 1
+        self.current = self._build_step()
+        self._save()
+        return self.current
+
+    def _end_text(self) -> Step:
+        t = self._texting
+        mine = [m for m in t["messages"] if m["you"]]
+        used = {f["short"] for m in t["messages"] if not m["you"] for f in forms_in(m["text"], self.texter.forms)} \
+            if self.texter else set()
+        seen = set(json.loads(self.store.get_setting(FORMS_SEEN) or "[]"))
+        self.store.set_setting(FORMS_SEEN, json.dumps(sorted(seen | used)))
+        self.results.append({"kind": "text", "item_id": "text", "final": True, "mixed": False,
+                             "replies": len(mine), "corrected": [[m["text"], m["better"]] for m in mine if m.get("better")],
+                             "forms_new": sorted(used & {f["short"] for f in t["forms_new"]})})
+        self._queue.pop(0)
+        self.current = self._next_step()
+        self._save()
+        return self.current
+
     def _fix_step(self, n: int) -> Step:
         chat = self._chat
         t = chat["takeaways"][n]
@@ -1557,7 +1689,7 @@ class LessonSession:
                 "recall": "say it from the English", "mix": "say it from the English", "type": "type it from the English",
                 "say": "repeat after the teacher", "listen": "listening to a new phrase",
                 "speech": "natural-speed listening", "dialogue": "the lesson's conversation",
-                "turn": "their line in the conversation", "intro": "lesson start", "done": "lesson finished",
+                "turn": "their line in the conversation", "text": "a text chat (typing, WhatsApp style)", "intro": "lesson start", "done": "lesson finished",
                 "chat": "the end-of-lesson conversation with the tutor", "drill": "a short sound drill", "fix": "saying a conversation takeaway better",
                 "situation": "review: say something that fits a scene described in English",
                 "swap": "review: saying another speaker's line in the conversation",
@@ -1621,6 +1753,8 @@ class LessonSession:
             "read_total": len({r["item_id"] for r in self.results if r["kind"] == "read"}),
             "undos": sum(1 for r in self.results if r["kind"] == "undo"),
             "chat_turns": sum(1 for t in (self._chat or {}).get("turns", []) if t["you"]),
+            "text_replies": sum(1 for m in (self._texting or {}).get("messages", []) if m["you"]),
+            "text_corrected": sum(1 for m in (self._texting or {}).get("messages", []) if m["you"] and m.get("better")),
             "well_done": (self._chat or {}).get("well_done", ""),
             "fix_ok": sum(1 for r in self.results if r["kind"] == "fix" and r.get("first_try")),
             "fix_total": sum(1 for r in self.results if r["kind"] == "fix"),

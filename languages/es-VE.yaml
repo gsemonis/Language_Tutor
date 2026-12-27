@@ -16,6 +16,24 @@ tutor:
     differences only when they matter. Never teach Spain-only forms (vosotros, vale, tío) unless
     asked. Use tú with friends and people your age, usted with elders and in formal situations.
 
+# The texting exercise (langtutor/tutor/texting.py). Short forms the character may use,
+# introduced a couple per chat in this order, each only once its full words are known.
+# Common across Latin American texting (Pimsleur, Preply, Lingoda lists, 2026-12-27);
+# not checked as Venezuelan in particular. full "" = no words to know first.
+texting:
+  voice_notes_from_lesson: 10   # from then, one message per chat is a voice note
+  short_forms:
+    - {short: jaja, full: ""}
+    - {short: q, full: que}
+    - {short: bn, full: bien}
+    - {short: tb, full: también}
+    - {short: dnd, full: dónde}
+    - {short: xq, full: porque}
+    - {short: mñn, full: mañana}
+    - {short: ntp, full: no te preocupes}
+    - {short: pa, full: para}
+    - {short: tqm, full: te quiero mucho}
+
 stt:
   engine: whisper
   # Latin American fine-tune (built by env/convert_latam_model.sh): faster and closer to

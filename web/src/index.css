@@ -433,3 +433,24 @@ details.unit .lessons {
 .practice-more:hover {
   background: var(--card);
 }
+
+/* The texting exercise */
+.texting { text-align: left; }
+.texting .messages { display: flex; flex-direction: column; gap: 0.5rem; margin: 0.8rem 0; }
+.texting .msg { display: flex; flex-direction: column; max-width: 85%; }
+.texting .msg.them { align-self: flex-start; align-items: flex-start; }
+.texting .msg.you { align-self: flex-end; align-items: flex-end; }
+.texting .bubble { padding: 0.5rem 0.8rem; border-radius: 1rem; background: var(--line); cursor: default; }
+.texting .msg.them .bubble { border-bottom-left-radius: 0.3rem; cursor: pointer; }
+.texting .msg.you .bubble { background: color-mix(in srgb, var(--accent) 30%, transparent); border-bottom-right-radius: 0.3rem; }
+.texting .bubble p { margin: 0.3rem 0 0; }
+.texting .form { all: unset; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.texting .form.new { text-decoration-style: solid; color: var(--accent); }
+.texting .form .full { color: var(--muted); font-size: 0.85em; }
+.texting .meaning, .texting .better { margin: 0.2rem 0.3rem 0; font-size: 0.9em; }
+.texting .better { color: var(--ok); }
+.texting .voice { padding: 0.3rem 0.7rem; }
+.small { font-size: 0.85em; }
+.compose { display: flex; gap: 0.5rem; width: 100%; }
+.compose textarea { flex: 1; font: inherit; font-size: 1.05rem; padding: 0.5rem; border-radius: 8px; resize: none;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg); }

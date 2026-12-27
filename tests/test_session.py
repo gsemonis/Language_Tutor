@@ -42,8 +42,10 @@ def make(rng_seed=0, pron=None, skip_intro=True):
 
 def act(s, answer_for=lambda step: step.es):
     """Do the current step: next for intro/listen, the right meaning for hear, else speak."""
-    if s.current.kind in ("intro", "listen", "dialogue"):
+    if s.current.kind in ("intro", "listen", "dialogue", "word"):
         s.advance()
+    elif s.current.kind == "text":
+        s.skip()
     elif s.current.choices:
         s.choose(s.current.choices.index(s.current.en))
     elif s.current.kind == "type":

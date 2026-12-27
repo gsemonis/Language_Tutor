@@ -43,19 +43,18 @@ does it mean?" by ear, recall in groups of four, then a mixed review (at most 45
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; syllable help (a weak word shown by syllable, then built up from the weak syllable, also as "Hard words" in Practice more); an "Ask" button
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
 weakest first, quick listening, situations, roles swapped, can-do check); "make your own"
-(swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand;
+(swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand; texting (a WhatsApp-style chat with the lesson's character, from lesson 8);
 lessons grouped by unit on the home page; a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Units 1-2 (lessons 1-12) are written; units 3-15 are outlined.
 
-**Lessons taken:** 1-6 (2026-12-20 to 12-26; lessons 3-5 ran 26-37 min). Accuracy holds
-steady through a lesson; speaking from memory 81-91% right, by ear 95-100%. Lesson 7
-(unit 2 starts) is next.
+**Lessons taken:** 1-7 (2026-12-20 to 12-27; lessons 3-5 ran 26-37 min). Accuracy holds
+steady through a lesson; speaking from memory 81-91% right, by ear 95-100%. Lesson 7: Whisper
+misheard short answers (es de, americano), now rescued by the pronunciation score; tú/usted
+is the real sticking point. Lesson 8 is next, the first with texting.
 
 **Next, in order:**
-1. After lesson 7: re-review how much the progress notes may change (for now only early
-   reviews and one sound drill), and see how Make your own and syllable help went.
-2. The texting exercise (a short WhatsApp-style chat per lesson), during lessons 7-11.
-3. Unit 3: draft around lesson 11 (Claude Code drafts, a separate Opus agent reviews),
+1. After lesson 8: see how texting went (prompt, short forms, corrections).
+2. Unit 3: draft around lesson 11 (Claude Code drafts, a separate Opus agent reviews),
    finish with the lesson 12 report before lesson 13.
 
 **Planned features and parked ideas:** docs/roadmap.md.

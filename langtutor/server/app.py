@@ -37,6 +37,7 @@ from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
 from langtutor.tutor.ask import ask as tutor_ask
 from langtutor.tutor.chat import ChatPartner
+from langtutor.tutor.texting import TextPartner
 from langtutor.tutor.notes import NoteWriter
 from langtutor import recordings
 from langtutor.engine.progress import lesson_stats, review_candidates, unit_stats
@@ -80,6 +81,10 @@ class Tutor:
         self.llm = LLM(self.store)
         self.partner = ChatPartner(self.llm, language=self.profile.name, instruction=self.instruction,
                                    dialect=self.profile.tutor.get("dialect", ""))
+        self.texter = TextPartner(self.llm, language=self.profile.name, instruction=self.instruction,
+                                  dialect=self.profile.tutor.get("dialect", ""),
+                                  forms=self.profile.texting.get("short_forms") or [],
+                                  voice_from=int(self.profile.texting.get("voice_notes_from_lesson", 10**6)))
         self.notes = NoteWriter(self.llm, language=self.profile.name, instruction=self.instruction,
                                 dialect=self.profile.tutor.get("dialect", ""),
                                 sounds=list((self.profile.pronunciation.get("tips") or {}).keys()))
@@ -202,7 +207,7 @@ class Tutor:
             s = LessonSession.resume(
                 sid, self.course, self.store, self.stt, self.speaker,
                 pron=self.pron, language=self.profile.language,
-                sound_tips=self.profile.pronunciation.get("tips"), partner=self.partner,
+                sound_tips=self.profile.pronunciation.get("tips"), partner=self.partner, texter=self.texter,
             )
             if s is None:
                 raise HTTPException(404, "That lesson can't be resumed. Start it again from the lesson list.")
@@ -331,7 +336,7 @@ def start(body: StartBody) -> dict[str, Any]:
         s = LessonSession(
             tutor.course, body.lesson_id, tutor.store, tutor.stt, tutor.speaker,
             pron=tutor.pron, language=tutor.profile.language,
-            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner,
+            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner, texter=tutor.texter,
         )
         tutor.sessions = {s.session_id: s}  # one learner, one open lesson
         tutor.prewarm(s)
@@ -361,7 +366,7 @@ def practice() -> dict[str, Any]:
         s = LessonSession(
             tutor.course, spec["base"], tutor.store, tutor.stt, tutor.speaker,
             pron=tutor.pron, language=tutor.profile.language,
-            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner, practice=spec,
+            sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner, texter=tutor.texter, practice=spec,
         )
         s.pron = None  # answers aren't scored (Azure's free quota); s.word_pron still is
         tutor.sessions = {s.session_id: s}
@@ -629,6 +634,26 @@ def practice(sid: int, item_id: str = Form(...), audio: UploadFile = File(...)) 
             raise HTTPException(404, f"No item {item_id!r}") from e
         wav = _save_upload(s, sid, f"practice-{item_id}", audio)
         return {"feedback": s.practice(item_id, wav).to_dict()}
+
+
+class TextBody(BaseModel):
+    step_id: int
+    text: str
+
+
+@app.post("/api/sessions/{sid}/text")
+def text_message(sid: int, body: TextBody) -> dict[str, Any]:
+    """The learner's message in the texting exercise; returns the chat with the reply."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        tutor.check_step(s, body.step_id)
+        try:
+            s.text_answer(body.text)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        except TutorUnavailable as e:
+            raise HTTPException(503, str(e)) from e
+        return {"step": tutor.step_json(s)}
 
 
 class WordBody(BaseModel):
