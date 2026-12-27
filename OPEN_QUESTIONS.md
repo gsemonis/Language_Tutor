@@ -7,6 +7,7 @@ it here; git history keeps the discussion.
 ## 1. Later reviews
 - **Progress notes (after lesson 7):** decide whether the note may change more than early reviews and one sound drill.
 - **Speed-based Easy (lesson 12 review):** it switches itself on after 14 days of history (about 2027-01-03). Check its thresholds, and the native-reference pronunciation thresholds, against real logs.
+- **"con permiso" (when it comes up again):** the scorer marks the n of "con" weak in every try (4 of 4), because the learner says it as m ("compermiso"). In natural speech n before p does come out as m, so the flag is probably the scorer's; the learner chose (2026-12-26) to keep it flagged for now and practise. Look again at the recordings and scores then; "permiso" is among the hard words for the same reason.
 - **Lessons up to an hour (when needed):** the learner is fine with up to an hour a day if the review load calls for it (2026-12-26). Check Azure's free speech quota first: 5 hours a month. A rough estimate from the recordings puts lessons 4-5 at 2.5-4.5 hours a month, so measure real usage before going longer.
 
 ## 2. Course review (2026-12-20; evidence in docs/teaching_research.md, section 9)

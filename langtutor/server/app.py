@@ -31,7 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from langtutor.engine.course import load_course, personalise
-from langtutor.engine.session import PRACTICE_LESSON, LessonSession, Step, practice_spec
+from langtutor.engine.session import PRACTICE_LESSON, LessonSession, Step, hard_words, practice_spec
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
@@ -188,8 +188,12 @@ class Tutor:
         d = asdict(step)
         d["audio"] = [self.audio_url(p) for p in step.audio]
         d["slow_audio"] = self.audio_url(step.slow_audio) if step.slow_audio else None
+        d["pieces"] = self.pieces_json(step.pieces)
         d["session_id"] = s.session_id
         return d
+
+    def pieces_json(self, pieces: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [{**p, "audio": self.audio_url(p["audio"]), "slow": self.audio_url(p["slow"])} for p in pieces]
 
     def session(self, sid: int) -> LessonSession:
         """The open session, loading it from the database if the server restarted."""
@@ -337,7 +341,8 @@ def start(body: StartBody) -> dict[str, Any]:
 @app.post("/api/practice")
 def practice() -> dict[str, Any]:
     """A practice round (about 10 minutes): continue one left partway, or start one on
-    the phrases up to the last lesson finished. No pronunciation scoring."""
+    the phrases up to the last lesson finished. Answers aren't scored for pronunciation;
+    the hard words (syllable help) are."""
     with tutor.lock:
         sid = tutor.store.open_session_id(PRACTICE_LESSON)
         if sid is not None:
@@ -351,12 +356,14 @@ def practice() -> dict[str, Any]:
         done = [l.id for l in tutor.course.lessons.values() if tutor.store.lesson_status(l.id) == "done"]
         if not done:
             raise HTTPException(404, "Finish a lesson first: practice reviews what you've learned.")
-        spec = practice_spec(tutor.course, max(done), random.Random())
+        words = hard_words(tutor.store, tutor.profile.language) if tutor.pron else []
+        spec = practice_spec(tutor.course, max(done), random.Random(), words=words)
         s = LessonSession(
             tutor.course, spec["base"], tutor.store, tutor.stt, tutor.speaker,
-            pron=None, language=tutor.profile.language,
+            pron=tutor.pron, language=tutor.profile.language,
             sound_tips=tutor.profile.pronunciation.get("tips"), partner=tutor.partner, practice=spec,
         )
+        s.pron = None  # answers aren't scored (Azure's free quota); s.word_pron still is
         tutor.sessions = {s.session_id: s}
         tutor.prewarm(s)
         return {"step": tutor.step_json(s)}
@@ -622,6 +629,40 @@ def practice(sid: int, item_id: str = Form(...), audio: UploadFile = File(...)) 
             raise HTTPException(404, f"No item {item_id!r}") from e
         wav = _save_upload(s, sid, f"practice-{item_id}", audio)
         return {"feedback": s.practice(item_id, wav).to_dict()}
+
+
+class WordBody(BaseModel):
+    word: str
+    weak: int  # the weak syllable, counted from 0
+
+
+@app.post("/api/sessions/{sid}/word")
+def word_pieces(sid: int, body: WordBody) -> dict[str, Any]:
+    """Syllable help for a word: the pieces to build it up from its weak syllable."""
+    word = body.word.strip().lower()
+    if not word or len(word) > 40 or not all(c.isalpha() for c in word):
+        raise HTTPException(400, "Not a word.")
+    with tutor.lock:
+        s = tutor.session(sid)
+        if s.word_pron is None:
+            raise HTTPException(503, "Pronunciation scoring is off.")
+        pieces = s.word_pieces(word, body.weak)
+        if not pieces:
+            raise HTTPException(400, "That word has only one syllable.")
+        return {"word": word, "pieces": tutor.pieces_json(pieces)}
+
+
+@app.post("/api/sessions/{sid}/word/score")
+def word_score(sid: int, piece: str = Form(...), audio: UploadFile = File(...)) -> dict[str, Any]:
+    """Score one try at a build-up piece. Changes nothing in the schedule."""
+    with tutor.lock:
+        s = tutor.session(sid)
+        wav = _save_upload(s, sid, f"word-{''.join(c for c in piece.lower() if c.isalpha())[:20]}", audio)
+        try:
+            pron = s.score_piece(wav, piece)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        return {"pron": asdict(pron) if pron else None}
 
 
 @app.get("/api/sessions/{sid}/note")

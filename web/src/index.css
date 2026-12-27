@@ -350,7 +350,13 @@ header .link {
 .oops { align-self: center; }
 
 .sounds { font-size: 1.4rem; margin: 0.4rem 0 0; letter-spacing: 0.02em; }
-.sounds .seg + .seg::before { content: '·'; color: var(--muted); margin: 0 0.15em; }
+.sounds > .seg + .seg::before,
+.sounds .syl + .syl::before { content: '·'; color: var(--muted); margin: 0 0.15em; }
+.sounds .syl.weak .seg:not(.weak) { color: var(--low); }
+.practise-word { display: block; margin: 0.4rem 0; }
+.word-practice .ladder { display: flex; gap: 0.6rem; flex-wrap: wrap; color: var(--muted); margin: 0 0 0.3rem; }
+.word-practice .ladder span + span::before { content: '→'; margin-right: 0.6rem; }
+.word-practice .ladder .now { color: inherit; font-weight: 700; }
 .sounds .seg.weak { color: var(--low); text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
 .tip { margin: 0.3rem 0 0.5rem; }
 

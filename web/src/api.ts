@@ -2,7 +2,7 @@
 
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
-  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build'
+  | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build' | 'word'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -79,6 +79,7 @@ export interface Step {
   task: '' | 'count_words' | 'spot' | 'repeat'
   lines: { speaker: string; es: string; en: string; you: boolean }[]
   chat: ChatInfo | null
+  pieces: WordPiece[] // word: the build-up, weak syllable first, the whole word last
   summary: (Summary & { for_today?: string; drill?: string | null }) | null
 }
 
@@ -90,11 +91,30 @@ export interface SoundScore {
   weak: boolean
 }
 
+/** A syllable of a scored word: sounds[start:end]. */
+export interface SyllableScore {
+  text: string
+  start: number
+  end: number
+  weak: boolean
+}
+
 export interface WordScore {
   word: string
   accuracy: number
   error: string
   sounds?: SoundScore[]
+  syllables?: SyllableScore[]
+}
+
+export type PronScore = { overall: number; native: number | null; close: boolean | null; words: WordScore[]; tip?: string }
+
+/** Syllable help: one piece of a word's build-up (re, vere, chévere). */
+export interface WordPiece {
+  es: string
+  scored: boolean // false for a lone syllable the scorer can't judge reliably
+  audio: string
+  slow: string
 }
 
 export interface Feedback {
@@ -106,7 +126,7 @@ export interface Feedback {
   retry: boolean
   revealed: boolean
   rating: string
-  pron: { overall: number; native: number | null; close: boolean | null; words: WordScore[]; tip?: string } | null
+  pron: PronScore | null
   practice?: boolean // set by the app for "say it again" tries
   heardAnswer?: boolean // set by the app after "Hear it" on a recall step
   canUndo?: boolean // set by the app: a wrong pick that can be taken back
@@ -228,6 +248,14 @@ export const api = {
     call<{ step: Step }>(`/api/sessions/${step.session_id}/chat/redo`, json({ step_id: step.id })),
   chatSlow: (step: Step) =>
     call<{ audio: string }>(`/api/sessions/${step.session_id}/chat/slow`, json({ step_id: step.id })),
+  wordPieces: (sid: number, word: string, weak: number) =>
+    call<{ word: string; pieces: WordPiece[] }>(`/api/sessions/${sid}/word`, json({ word, weak })),
+  wordScore: (sid: number, piece: string, audio: Blob) => {
+    const form = new FormData()
+    form.append('piece', piece)
+    form.append('audio', audio, 'word.webm')
+    return call<{ pron: PronScore | null }>(`/api/sessions/${sid}/word/score`, { method: 'POST', body: form })
+  },
   practice: (step: Step, audio: Blob) => {
     const form = new FormData()
     form.append('item_id', step.item_id)

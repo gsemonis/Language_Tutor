@@ -8,9 +8,12 @@ import {
   type Gender,
   type LessonInfo,
   type LessonNote,
+  type PronScore,
   type Step,
   type TutorAnswer,
   type UnitInfo,
+  type WordPiece,
+  type WordScore,
 } from './api'
 import { openMic, play, playAll, Recorder, stopPlayback, unlockAudio } from './audio'
 import './index.css'
@@ -246,6 +249,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   const [typed, setTyped] = useState('') // type step: the answer box
   const [asking, setAsking] = useState<false | 'ask' | 'why'>(false) // the Ask panel is open (why: after a miss)
   const [help, setHelp] = useState({ step: 0, level: 0 }) // chat: 1 English idea, 2 also the Spanish
+  const [drilling, setDrilling] = useState<{ word: string; weak: number; tip: string } | null>(null) // syllable help open
   const hint = help.step === step.id ? help.level : 0
   const typeBox = useRef<HTMLInputElement>(null)
   const recorder = useRef(new Recorder())
@@ -464,7 +468,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   // Keyboard: hold Space to speak, Enter to go on, R to replay.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.repeat || asking) return
+      if (e.repeat || asking || drilling || step.kind === 'word') return // syllable help has its own keys
       if ((e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) && !e.target.disabled)
         return // typing an answer
       if (e.code === 'Space') {
@@ -652,6 +656,35 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </button>
         </div>
         <p className="keys muted">Keys: Enter to start</p>
+      </main>
+    )
+  }
+
+  if (drilling || step.kind === 'word') {
+    const word = drilling ? drilling.word : step.es
+    return (
+      <main className="lesson">
+        <header>
+          <button className="link" onClick={onExit}>
+            ← Lessons
+          </button>
+          <span className="phase">
+            {drilling ? 'Syllable help' : `${step.phase_title} · ${step.position} of ${step.total}`}
+          </span>
+          <span />
+        </header>
+        <WordPractice
+          key={drilling ? `${word}-${drilling.weak}` : step.id}
+          sid={step.session_id}
+          word={word}
+          weak={drilling?.weak ?? 0}
+          pieces={drilling ? undefined : step.pieces}
+          tip={drilling ? drilling.tip : step.notes}
+          doneLabel={drilling ? 'Back to the lesson' : 'Next'}
+          busy={busy}
+          onDone={drilling ? () => setDrilling(null) : advance}
+        />
+        {error && <p className="error">{error}</p>}
       </main>
     )
   }
@@ -857,7 +890,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       )}
 
       {feedback && (
-        <FeedbackPanel fb={feedback} typed={step.kind === 'type'} onWhy={canWhy ? () => setAsking('why') : undefined} />
+        <FeedbackPanel
+          fb={feedback}
+          typed={step.kind === 'type'}
+          onWhy={canWhy ? () => setAsking('why') : undefined}
+          onPractise={(word, weak) => {
+            stopPlayback()
+            playToken.current++
+            setDrilling({ word, weak, tip: feedback.pron?.tip ?? '' })
+          }}
+        />
       )}
       {error && <p className="error">{error}</p>}
 
@@ -1237,7 +1279,205 @@ function CanDo({ step, busy, onDone }: { step: Step; busy: boolean; onDone: (rat
   )
 }
 
-function FeedbackPanel({ fb, typed = false, onWhy }: { fb: Feedback; typed?: boolean; onWhy?: () => void }) {
+/** Syllable help: build a word up from its weak syllable (re, vere, chévere). Each piece
+ * plays first; hold to say it; scored pieces show how each sound went. Nothing here
+ * counts towards the schedule. */
+function WordPractice(props: {
+  sid: number
+  word: string
+  weak: number
+  pieces?: WordPiece[]
+  tip: string
+  doneLabel: string
+  busy: boolean
+  onDone: () => void
+}) {
+  const { sid, word, weak, tip, doneLabel, onDone } = props
+  const [pieces, setPieces] = useState<WordPiece[] | null>(props.pieces?.length ? props.pieces : null)
+  const [i, setI] = useState(0)
+  const [result, setResult] = useState<PronScore | 'unscored' | null>(null)
+  const [tries, setTries] = useState(0)
+  const [recording, setRecording] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const recorder = useRef(new Recorder())
+
+  useEffect(() => {
+    if (pieces) return
+    api.wordPieces(sid, word, weak).then(
+      (r) => setPieces(r.pieces),
+      (e) => setError(e instanceof Error ? e.message : String(e)),
+    )
+  }, [sid, word, weak, pieces])
+
+  const piece = pieces?.[i]
+  useEffect(() => {
+    if (piece) play(piece.audio)
+    return () => stopPlayback()
+  }, [piece])
+
+  const last = !!pieces && i === pieces.length - 1
+  const next = () => {
+    if (busy || recording) return
+    if (last || !pieces) return onDone()
+    setResult(null)
+    setTries(0)
+    setI(i + 1)
+  }
+  const start = () => {
+    if (!piece || busy || recorder.current.recording) return
+    stopPlayback()
+    recorder.current.start()
+    setRecording(true)
+  }
+  const stop = async () => {
+    if (!recorder.current.recording || !piece) return
+    setRecording(false)
+    const blob = await recorder.current.stop()
+    if (!blob) return setError('Hold the button down while you speak.')
+    setError('')
+    setTries((t) => t + 1)
+    if (!piece.scored) return setResult('unscored')
+    setBusy(true)
+    try {
+      const { pron } = await api.wordScore(sid, piece.es, blob)
+      setResult(pron ?? 'unscored')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Keys: hold Space to speak, Enter for the next piece, R to replay.
+  const keys = useRef({ start, stop, next, replay: () => piece && play(piece.audio) })
+  useEffect(() => {
+    keys.current = { start, stop, next, replay: () => piece && play(piece.audio) }
+  })
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        keys.current.start()
+      } else if (e.code === 'Enter') keys.current.next()
+      else if (e.code === 'KeyR') keys.current.replay()
+    }
+    const up = (e: KeyboardEvent) => {
+      if (e.code === 'Space') {
+        e.preventDefault()
+        keys.current.stop()
+      }
+    }
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+    }
+  }, [])
+
+  const good = result !== null && result !== 'unscored' && result.close !== false
+  return (
+    <>
+      <section className="card word-practice">
+        <p className="instruction">Build “{word}” up from the hard part. Listen, then say each piece.</p>
+        {pieces && (
+          <p className="ladder es">
+            {pieces.map((p, k) => (
+              <span key={k} className={k === i ? 'now' : k < i ? 'done' : ''}>
+                {p.es}
+              </span>
+            ))}
+          </p>
+        )}
+        <h2 className="es big">{piece?.es ?? word}</h2>
+        {tip && <p className="tip">{tip}</p>}
+      </section>
+      {result && (
+        <section className={`feedback ${result === 'unscored' ? '' : good ? 'correct' : 'near_miss'}`}>
+          {result === 'unscored' ? (
+            <p>A sound this short can't be scored reliably: listen again, compare, and go on when it feels right.</p>
+          ) : (
+            <>
+              <strong>{good ? '¡Eso! Close to the teacher.' : 'Not quite yet. Listen and try again.'}</strong>
+              {result.words.map((w, k) => (w.sounds ? <SoundsLine key={k} w={w} /> : null))}
+              {result.tip && !good && result.tip !== tip && <p className="tip">{result.tip}</p>}
+              <p className="muted">
+                Pronunciation {Math.round(result.overall)}
+                {result.native !== null && ` (Paola scores ${Math.round(result.native)})`}
+              </p>
+            </>
+          )}
+        </section>
+      )}
+      {error && <p className="error">{error}</p>}
+      <div className="controls">
+        <TalkButton label={tries ? 'Hold to say it again' : 'Hold to say it'} busy={busy || !piece} recording={recording} onStart={start} onStop={stop} />
+        <div className="row wrap">
+          <button disabled={!piece} onClick={() => piece && play(piece.audio)}>
+            Hear it again
+          </button>
+          <button disabled={!piece} onClick={() => piece && play(piece.slow)}>
+            Slower
+          </button>
+        </div>
+        <button className={tries ? 'primary big' : ''} disabled={busy || recording || props.busy} onClick={next}>
+          {!pieces || last ? doneLabel : 'Next piece'}
+        </button>
+      </div>
+      <p className="keys muted">Keys: hold Space to speak · Enter for {last ? doneLabel.toLowerCase() : 'the next piece'} · R to replay</p>
+    </>
+  )
+}
+
+/** The weak syllable to build a word up from: the weakest of the weak ones (the later on a tie). */
+function weakSyllable(w: WordScore): number | null {
+  if (!w.syllables || w.syllables.length < 2 || !w.sounds) return null
+  let best: number | null = null
+  let low = Infinity
+  w.syllables.forEach((sy, k) => {
+    if (!sy.weak) return
+    const acc = Math.min(...w.sounds!.slice(sy.start, sy.end).map((x) => x.accuracy))
+    if (acc <= low) {
+      low = acc
+      best = k
+    }
+  })
+  return best
+}
+
+/** A word's sounds grouped by syllable (ché·ve·re), weak syllables and sounds marked. */
+function SoundsLine({ w }: { w: WordScore }) {
+  const seg = (x: NonNullable<WordScore['sounds']>[number], k: number) => (
+    <span
+      key={k}
+      className={`seg ${x.weak ? 'weak' : ''}`}
+      title={`${Math.round(x.accuracy)}${x.native !== null ? ` (Paola ${Math.round(x.native)})` : ''}`}
+    >
+      {x.letters}
+    </span>
+  )
+  return (
+    <p className="sounds es" aria-label={`Sounds in ${w.word}`}>
+      {w.syllables && w.sounds
+        ? w.syllables.map((sy, k) => (
+            <span key={k} className={`syl ${sy.weak ? 'weak' : ''}`}>
+              {w.sounds!.slice(sy.start, sy.end).filter((x) => x.letters).map(seg)}
+            </span>
+          ))
+        : w.sounds!.filter((x) => x.letters).map(seg)}
+    </p>
+  )
+}
+
+function FeedbackPanel(props: {
+  fb: Feedback
+  typed?: boolean
+  onWhy?: () => void
+  onPractise?: (word: string, weak: number) => void
+}) {
+  const { fb, typed = false, onWhy, onPractise } = props
   const ok = fb.verdict === 'correct' || fb.verdict === 'alternative'
   return (
     <section className={`feedback ${fb.verdict}`}>
@@ -1263,21 +1503,19 @@ function FeedbackPanel({ fb, typed = false, onWhy }: { fb: Feedback; typed?: boo
           {fb.pron.words
             .filter((w) => w.sounds?.some((x) => x.weak))
             .map((w, i) => (
-              <p key={i} className="sounds es" aria-label={`Sounds in ${w.word}`}>
-                {w.sounds!
-                  .filter((x) => x.letters)
-                  .map((x, k) => (
-                    <span
-                      key={k}
-                      className={`seg ${x.weak ? 'weak' : ''}`}
-                      title={`${Math.round(x.accuracy)}${x.native !== null ? ` (Paola ${Math.round(x.native)})` : ''}`}
-                    >
-                      {x.letters}
-                    </span>
-                  ))}
-              </p>
+              <SoundsLine key={i} w={w} />
             ))}
           {fb.pron.tip && <p className="tip">{fb.pron.tip}</p>}
+          {onPractise &&
+            fb.pron.words.map((w, i) => {
+              const weak = weakSyllable(w)
+              const word = w.word.toLowerCase().replace(/[^\p{L}]/gu, '')
+              return weak === null || !word ? null : (
+                <button key={i} className="practise-word" onClick={() => onPractise(word, weak)}>
+                  Practise “{word}” syllable by syllable
+                </button>
+              )
+            })}
           <p className="muted">
             Pronunciation {Math.round(fb.pron.overall)}
             {fb.pron.native !== null && ` (Paola scores ${Math.round(fb.pron.native)} on the same words)`}

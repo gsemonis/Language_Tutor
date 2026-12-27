@@ -40,7 +40,7 @@ more from it? If not, it goes under "Parked" in docs/roadmap.md.
 
 **Works:** browser lessons (phone and tablet too, over Tailscale): listen, say, "what
 does it mean?" by ear, recall in groups of four, then a mixed review (at most 45 older
-cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; an "Ask" button
+cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; syllable help (a weak word shown by syllable, then built up from the weak syllable, also as "Hard words" in Practice more); an "Ask" button
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
 weakest first, quick listening, situations, roles swapped, can-do check); "make your own"
 (swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand;
@@ -52,11 +52,11 @@ steady through a lesson; speaking from memory 81-91% right, by ear 95-100%. Less
 (unit 2 starts) is next.
 
 **Next, in order:**
-1. Write unit 3 before lesson 13: Claude Code drafts it, a separate Opus agent reviews it.
-2. Syllable help for hard words (design in docs/roadmap.md).
-3. After lesson 7: re-review how much the progress notes may change (for now only early
-   reviews and one sound drill), using the lesson 6 report.
-4. The texting exercise (a short WhatsApp-style chat per lesson).
+1. After lesson 7: re-review how much the progress notes may change (for now only early
+   reviews and one sound drill), and see how Make your own and syllable help went.
+2. The texting exercise (a short WhatsApp-style chat per lesson), during lessons 7-11.
+3. Unit 3: draft around lesson 11 (Claude Code drafts, a separate Opus agent reviews),
+   finish with the lesson 12 report before lesson 13.
 
 **Planned features and parked ideas:** docs/roadmap.md.
 

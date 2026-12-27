@@ -1,4 +1,5 @@
-"""Split a written word into its sounds, to label per-sound pronunciation scores.
+"""Split a written word into its sounds, to label per-sound pronunciation scores, and
+group those sounds into syllables.
 
 Azure's pronunciation assessment scores each sound for Spanish but doesn't name it
 (names are en-US only). Spanish spelling maps to sound regularly, so the sounds can be
@@ -85,13 +86,64 @@ def spanish(word: str) -> list[Segment]:
     return out
 
 
+# Two consonants that start a syllable together (pla-to, o-tro), by sound label.
+_ONSETS = {a + b for a in ("p", "b", "f", "k", "g", "t", "d") for b in ("r", "l")} - {"dl"}
+_STRONG = "aeo"
+
+
+def _strong(seg: Segment) -> bool:
+    """a, e, o, or an accented i/u (dí-a): a vowel that doesn't glide into its neighbour."""
+    return seg.sound in _STRONG or (seg.sound in "iu" and seg.letters[-1:] in "íú")
+
+
+def spanish_syllables(segs: list[Segment]) -> list[tuple[int, int]]:
+    """Syllables as (start, end) sound indexes, end exclusive: chévere -> ché·ve·re.
+
+    The usual rules: weak vowels (i, u) glide into a neighbour (bue·nos, ciu·dad), two
+    strong ones split (a·ho·ra); one consonant between vowels starts the next syllable
+    (ve·re), of two or more the last starts it (tam·bién), or the last two when they're
+    a pair like pr, tr, bl (o·tro)."""
+    nuclei: list[list[int]] = []  # runs of vowels that share a syllable
+    for i, seg in enumerate(segs):
+        if not is_vowel(seg.sound):
+            continue
+        prev = nuclei[-1][-1] if nuclei else None
+        if prev == i - 1 and not (_strong(segs[prev]) and _strong(seg)):
+            nuclei[-1].append(i)
+        else:
+            nuclei.append([i])
+    if not nuclei:
+        return [(0, len(segs))] if segs else []
+    starts = [0]
+    for left, right in zip(nuclei, nuclei[1:]):
+        gap = right[0] - left[-1] - 1  # consonants between them
+        if gap == 0:
+            starts.append(right[0])
+        elif gap == 1:
+            starts.append(right[0] - 1)
+        else:
+            pair = segs[right[0] - 2].sound + segs[right[0] - 1].sound
+            start = right[0] - (2 if pair in _ONSETS else 1)
+            if not segs[start].letters:  # the second sound of x (ks): the letter stays whole (me·xi)
+                start -= 1
+            starts.append(start)
+    return [(a, b) for a, b in zip(starts, starts[1:] + [len(segs)])]
+
+
 SPLITTERS = {"es": spanish}
+SYLLABLERS = {"es": spanish_syllables}
 
 
 def segments(word: str, language: str) -> list[Segment] | None:
     """The word's sounds, or None if this language has no splitter."""
     split = SPLITTERS.get(language)
     return split(word) if split else None
+
+
+def syllables(segs: list[Segment], language: str) -> list[tuple[int, int]] | None:
+    """The sounds grouped into syllables, or None if this language has no rules for it."""
+    group = SYLLABLERS.get(language)
+    return group(segs) if group else None
 
 
 def is_vowel(sound: str) -> bool:

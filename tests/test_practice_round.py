@@ -45,7 +45,8 @@ def test_a_round_reviews_known_cards_then_builds_then_talks():
     assert kinds.count("build") == session_mod.PRACTICE_BUILDS and kinds[-1] == "chat"
     assert max(i for i, k in enumerate(kinds) if k in ("mix", "hear", "type", "read")) < kinds.index("build")
     assert not any(k in ("listen", "say", "speech", "dialogue", "turn") for k in kinds)
-    assert s.current.phase_title == "Practice" and s.current.goals == session_mod.PRACTICE_GOALS
+    g = session_mod.PRACTICE_GOALS
+    assert s.current.phase_title == "Practice" and s.current.goals == [g[0], g[1], g[3]]  # no hard words yet
     early = practice(store, 5)  # unit 1 has no make-your-own, and no tutor here
     assert early.current.goals == session_mod.PRACTICE_GOALS[:1]
     assert s._chat_max == session_mod.PRACTICE_CHAT_TURNS

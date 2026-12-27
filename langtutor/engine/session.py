@@ -63,7 +63,7 @@ from langtutor.engine.rating import PRON_SOUND_GAP, Attempt, pron_close_to_nativ
 from langtutor.engine.scheduler import ReviewScheduler
 from langtutor.engine.store import Store, iso
 from langtutor.speech.base import Audio, SpeechToText
-from langtutor.speech.sounds import is_vowel, segments
+from langtutor.speech.sounds import is_vowel, segments, syllables
 from langtutor.tutor.chat import MAX_TURNS as CHAT_MAX_TURNS, MIN_TURNS as CHAT_MIN_TURNS
 from langtutor.tutor.llm import TutorUnavailable
 from langtutor.tutor.situation import situation_fits
@@ -78,7 +78,7 @@ CHOICE_KINDS = ("hear", "read")  # rated steps answered by picking a meaning
 RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
 KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
-EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build")  # not rated
+EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build", "word")  # not rated
 SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build")  # answered by speaking
 LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: checked, logged, not rated
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
@@ -102,19 +102,70 @@ PRACTICE_TEXT = 4  # typing / reading cards among them
 PRACTICE_HEAR = 3  # listening cards among them, kept free for the weakest items
 PRACTICE_BUILDS = 3  # make-your-own prompts from recent lessons
 PRACTICE_CHAT_TURNS = 6
+PRACTICE_WORDS = 3  # hard words built up syllable by syllable
 PRACTICE_GOALS = ["Review your weakest and due phrases, aloud and by ear",
-                  "Make your own sentences", "A short conversation with the tutor"]
+                  "Make your own sentences", "Your hard words, syllable by syllable",
+                  "A short conversation with the tutor"]
+
+# Syllable help: a word with a weak syllable built up from that syllable to the end
+# (re, ve·re, ché·ve·re), the teacher first each time (docs/engine_design.md).
+WORD_PIECES_MAX = 4  # pieces in a build-up; longer words skip some in the middle
+WORD_SINGLE_MIN = 85.0  # a one-syllable piece is scored only if the teacher's clip scores this
+HARD_WORD_TRIES = 6  # a word's latest scored tries looked at for "hard words"
+HARD_WORD_WEAK = 2  # ... of which at least this many had a weak syllable
 
 
-def practice_spec(course: Course, base_id: int, rng: random.Random) -> dict[str, Any]:
+def practice_spec(course: Course, base_id: int, rng: random.Random,
+                  words: list[list[Any]] | None = None) -> dict[str, Any]:
     """What a practice round draws on: phrases up to `base_id` (the last lesson finished),
-    a few make-your-own prompts and the conversation scene of one of the last 3 lessons."""
+    a few make-your-own prompts, hard words (from hard_words()) and the conversation scene
+    of one of the last 3 lessons."""
     recent = [l for l in sorted(course.lessons.values(), key=lambda l: l.id) if l.id <= base_id]
     builds = [(l.id, n) for l in recent for n in range(len(l.builds))]
     rng.shuffle(builds)
     scenes = [l.id for l in recent[-4:] if not l.review and l.dialogue and l.id >= CHAT_FROM_LESSON][-3:]
     return {"base": base_id, "chat": rng.choice(scenes) if scenes else 0,
-            "builds": [list(b) for b in builds[:PRACTICE_BUILDS]]}
+            "builds": [list(b) for b in builds[:PRACTICE_BUILDS]], "words": list(words or [])[:PRACTICE_WORDS]}
+
+
+def hard_words(store: Store, language: str, limit: int = PRACTICE_WORDS) -> list[list[Any]]:
+    """Words of two or more syllables that had a weak syllable in at least HARD_WORD_WEAK of
+    their latest HARD_WORD_TRIES scored tries, most often weak first: [[word, syllable, sound],
+    ...], with the syllable that was weak most often and its sound that was weak most often."""
+    tries: dict[str, list[int | None]] = {}  # word -> per try, the weak syllable (or None)
+    weak_sounds: dict[str, list[int]] = {}  # word -> every weak sound, by index
+    for (raw,) in store.db.execute("SELECT pron FROM review_log WHERE pron IS NOT NULL ORDER BY id DESC"):
+        try:
+            words = json.loads(raw).get("words", [])
+        except (ValueError, AttributeError):
+            continue
+        for w in words:
+            word = "".join(c for c in str(w.get("word", "")).lower() if c.isalpha())
+            if not word or len(tries.get(word, [])) >= HARD_WORD_TRIES:
+                continue
+            segs = segments(word, language)
+            spans = syllables(segs, language) if segs else None
+            sounds = w.get("sounds") or []
+            if not spans or len(spans) < 2:
+                continue
+            weak = None
+            if len(sounds) == len(segs):
+                gaps = [(sum(1 for x in sounds[a:b] if x.get("weak")), k) for k, (a, b) in enumerate(spans)]
+                n, k = max(gaps)
+                weak = k if n else None
+                weak_sounds.setdefault(word, []).extend(i for i, x in enumerate(sounds) if x.get("weak"))
+            tries.setdefault(word, []).append(weak)
+    found = []
+    for word, ts in tries.items():
+        weak = [k for k in ts if k is not None]
+        if len(weak) >= HARD_WORD_WEAK:
+            most = max(set(weak), key=lambda k: (weak.count(k), k))
+            a, b = syllables(segments(word, language), language)[most]
+            inside = [i for i in weak_sounds.get(word, []) if a <= i < b]
+            sound = max(set(inside), key=inside.count) if inside else a
+            found.append((len(weak) / len(ts), len(weak), word, most, sound))
+    found.sort(key=lambda f: (-f[0], -f[1], f[2]))
+    return [[word, k, sound] for _, _, word, k, sound in found[:limit]]
 
 
 def practice_lesson(course: Course, spec: dict[str, Any]) -> Lesson:
@@ -175,6 +226,7 @@ class Step:
     goals: list[str] = field(default_factory=list)  # intro
     examples: list[str] = field(default_factory=list)  # intro: example words, one clip each in audio
     task: str = ""  # speech: count_words | spot | repeat
+    pieces: list[dict[str, Any]] = field(default_factory=list)  # word: the build-up [{es, scored, audio, slow}]
     lines: list[dict[str, Any]] = field(default_factory=list)  # dialogue: all lines; turn: the line before
     chat: dict[str, Any] | None = None  # chat: character, task, hints, turn count; fix: what was said
     summary: dict[str, Any] | None = None
@@ -224,6 +276,7 @@ PHASE_TITLES = {
     "swap": "Swap roles",
     "cando": "Can you do it?",
     "build": "Make your own",
+    "word": "Hard words",
 }
 
 
@@ -253,6 +306,7 @@ class LessonSession:
         self.stt = stt
         self.voice = voice
         self.pron = pron
+        self.word_pron = pron  # syllable help scores even where answers aren't (practice rounds)
         self.language = language
         # A tip is text, or {tip, hard, soft, hard_after} for sounds that change with position.
         self.sound_tips = {k: v if isinstance(v, str) else v.get("tip", "") for k, v in (sound_tips or {}).items()}
@@ -466,6 +520,7 @@ class LessonSession:
         self.rng.shuffle(cards)
         plan: list[tuple[str, str]] = [("intro", "")] + cards
         plan += [("build", str(n)) for n in range(len(self.lesson.builds))]
+        plan += [("word", str(n)) for n in range(len((self.practice_round or {}).get("words", [])))]
         if self.partner is not None and self.lesson.dialogue:
             plan.append(("chat", ""))
         return plan
@@ -597,7 +652,7 @@ class LessonSession:
     def _practice_goals(self) -> list[str]:
         """What this round has (no make-your-own before unit 2, no talk without the tutor)."""
         kinds = {k for k, _ in self._queue}
-        return [g for g, k in zip(PRACTICE_GOALS, (None, "build", "chat")) if k is None or k in kinds]
+        return [g for g, k in zip(PRACTICE_GOALS, (None, "build", "word", "chat")) if k is None or k in kinds]
 
     def _intro_step(self) -> Step:
         lesson = self.lesson
@@ -665,6 +720,11 @@ class LessonSession:
                            "you": ln.speaker == lesson.learner_role} for ln in lesson.dialogue]
             step.audio = [self._line_audio(ln) for ln in lesson.dialogue]
             step.prompt_audio = False  # the learner presses play
+        elif kind == "word":
+            word, weak, *sound = self.practice_round["words"][int(key)]
+            step.es, step.pieces = word, self.word_pieces(word, weak)
+            step.notes = self._word_tip(word, weak, sound[0] if sound else None)
+            step.prompt_audio = False  # each piece plays as it appears
         elif kind == "build":
             b = lesson.builds[int(key)]
             step.en, step.es, step.notes, step.task = b.en, self._fill(b.es), b.notes, b.frame
@@ -796,7 +856,7 @@ class LessonSession:
         """Move past an intro or listen step."""
         if self.current.kind == "chat" and self._chat and self._chat.get("ended"):
             return self._end_chat()
-        if self.current.kind not in ("intro", "listen", "dialogue"):
+        if self.current.kind not in ("intro", "listen", "dialogue", "word"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
         self._undo = None
         self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
@@ -1180,16 +1240,18 @@ class LessonSession:
         )
 
     # --- pronunciation ------------------------------------------------------------
-    def _score(self, audio: Audio, target: Target, heard: str = "") -> PronScore | None:
-        if self.pron is None or "…" in target.expected or "..." in target.expected:
+    def _score(self, audio: Audio, target: Target, heard: str = "",
+               scorer: PronScorer | None = None) -> PronScore | None:
+        scorer = scorer or self.pron
+        if scorer is None or "…" in target.expected or "..." in target.expected:
             return None  # placeholders ("me llamo ...") can't be scored word by word
         target = _one_alternative(target, heard)
         text = target.expected
         try:
-            got = self.pron(audio, text)
+            got = scorer(audio, text)
             if got is None:
                 return None
-            native = self._native_score(target)
+            native = self._native_score(target, scorer)
         except Exception as e:  # scoring is a bonus; never break the lesson over it
             log.warning("pronunciation scoring failed for %r: %s", text, e)
             return None
@@ -1222,6 +1284,10 @@ class LessonSession:
                 if weak and seg.sound in self.sound_tips and (weakest is None or gap > weakest[0]):
                     weakest = (gap, seg.letters or seg.sound, self._tip_at(segs, k), w["word"])
             w["sounds"] = out
+            spans = syllables(segs, self.language)
+            if spans:
+                w["syllables"] = [{"text": "".join(s.letters for s in segs[a:b]), "start": a, "end": b,
+                                   "weak": any(x["weak"] for x in out[a:b])} for a, b in spans]
         if weakest is None:
             return ""
         _, letters, tip, word = weakest
@@ -1237,11 +1303,66 @@ class LessonSession:
         hard = k == 0 or segs[k - 1].sound in pos.get("hard_after", [])
         return pos["hard"] if hard else pos["soft"]
 
-    def _native_score(self, target: Target) -> tuple[float, list[list[float]]] | None:
+    # --- syllable help ---------------------------------------------------------------
+    def _spans(self, word: str) -> tuple[list[Any], list[tuple[int, int]]]:
+        segs = segments(word, self.language) or []
+        return segs, (syllables(segs, self.language) or []) if segs else []
+
+    def word_pieces(self, word: str, weak: int) -> list[dict[str, Any]]:
+        """The build-up for `word` from its weak syllable to the end, ending with the whole
+        word: re, ve·re, ché·ve·re (or ché, ché·ve·re when the first syllable is weak).
+        A one-syllable piece is scored only if the teacher's own clip of it scores well."""
+        word = word.lower()
+        segs, spans = self._spans(word)
+        if len(spans) < 2:
+            return []
+        weak = max(0, min(int(weak), len(spans) - 1))
+        text = lambda a, b: "".join(s.letters for s in segs[spans[a][0]:spans[b - 1][1]])
+        pieces = [text(k, len(spans)) for k in range(weak, -1, -1)]
+        if weak == 0:
+            pieces = [text(0, 1), word]
+        if len(pieces) > WORD_PIECES_MAX:
+            pieces = pieces[: WORD_PIECES_MAX - 1] + [pieces[-1]]
+        out = []
+        for i, piece in enumerate(dict.fromkeys(pieces)):
+            scored = self.word_pron is not None
+            if scored and i == 0 and len(self._spans(piece)[1]) == 1:
+                native = self._native_score(Target(piece, (), piece), self.word_pron)
+                scored = bool(native) and native[0] >= WORD_SINGLE_MIN
+            out.append({"es": piece, "scored": scored, "audio": self.voice.say(piece, role="teacher"),
+                        "slow": self.voice.say(piece, role="teacher", slow=True)})
+        return out
+
+    def score_piece(self, audio: Audio, piece: str) -> PronScore | None:
+        """Score one try at a build-up piece against the teacher's clip. Not logged or rated."""
+        piece = piece.strip().lower()
+        if not piece or len(piece) > 40 or not all(c.isalpha() for c in piece):
+            raise ValueError(f"not a word: {piece!r}")
+        return self._score(audio, Target(piece, (), piece), scorer=self.word_pron)
+
+    def _word_tip(self, word: str, weak: int, sound: int | None = None) -> str:
+        """The tip for the sound that's usually weak in that syllable (else its first
+        consonant with a tip), for a hard word in a practice round."""
+        segs, spans = self._spans(word)
+        if not spans or weak >= len(spans):
+            return ""
+        a, b = spans[weak]
+        if sound is not None and a <= sound < b and segs[sound].sound in self.sound_tips:
+            return f"“{segs[sound].letters}” in {word}: {self._tip_at(segs, sound)}"
+        for k in range(a, b):
+            if segs[k].sound in self.sound_tips and not is_vowel(segs[k].sound):
+                return f"“{segs[k].letters}” in {word}: {self._tip_at(segs, k)}"
+        for k in range(a, b):
+            if segs[k].sound in self.sound_tips:
+                return f"“{segs[k].letters}” in {word}: {self._tip_at(segs, k)}"
+        return ""
+
+    def _native_score(self, target: Target, scorer: PronScorer | None = None) -> tuple[float, list[list[float]]] | None:
         key = target.expected
+        scorer = scorer or self.pron
         if key not in self._native:
             clip = self.voice.say(target.audio_text, role="teacher")
-            got = self.pron(clip, target.expected) if self.pron else None
+            got = scorer(clip, target.expected) if scorer else None
             self._native[key] = (got[0], got[2]) if got else None
         return self._native[key]
 
