@@ -1,0 +1,6 @@
+# Copy to backend.hcl (git-ignored) and fill in, then:
+#   terraform init -backend-config=backend.hcl
+resource_group_name  = "rg-tfstate"
+storage_account_name = "<your state storage account>"
+container_name       = "langtutor"
+key                  = "terraform.tfstate"

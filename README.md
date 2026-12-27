@@ -48,11 +48,16 @@ Create the Azure Speech resource and write its key to `.env`:
 az login
 cd infra
 cp terraform.tfvars.example terraform.tfvars   # subscription ID, alert email, budget start month
-terraform init
+cp backend.hcl.example backend.hcl             # where the state lives (an Azure storage container)
+terraform init -backend-config=backend.hcl
 terraform apply
 ./write_env.sh                                 # writes the key and region into ../.env
 cd ..
 ```
+
+The state is kept in an Azure storage container you create beforehand (it holds
+the Speech key, so it never goes in git); sign-in is with `az login`. To keep it
+local instead, delete the `backend "azurerm"` block in `infra/versions.tf`.
 
 This creates a Speech resource on the **free F0 tier** (it stops at the monthly
 limit instead of charging) and a $5 monthly budget alert.
