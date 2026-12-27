@@ -523,16 +523,6 @@ def test_soft_final_s_is_not_flagged():
     assert weak == [] and fb.pron.tip == ""
 
 
-def test_sound_alikes_are_spotted():
-    from langtutor.engine.session import _sounds_alike
-    for heard in ("Cevery", "Savary", "Chevary", "Cheva Ray"):
-        assert _sounds_alike(heard, "chévere")
-    assert _sounds_alike("Pedro", "pero")
-    assert not _sounds_alike("Más", "chévere")
-    assert not _sounds_alike("¿Qué pasa?", "¿qué más?")
-    assert not _sounds_alike("Hasta mañana", "hasta luego")
-
-
 def _misheard_lesson(pron):
     """Lesson 2 up to the recall of chévere, with recognition spelling it "Cevery"."""
     store = Store(":memory:")
@@ -557,6 +547,46 @@ def test_misheard_and_badly_pronounced_answer_still_misses_but_shows_the_sounds(
     fb, _ = s.answer("Cevery")
     assert fb.verdict == "wrong" and fb.retry
     assert fb.pron is not None and fb.pron.overall == 80.0
+
+
+def test_a_misheard_open_phrase_is_scored_without_its_placeholder():
+    """Lesson 7: "es de" said well, heard as "Éste" or spelled out as "S. D." (2026-12-27)."""
+    texts = []
+
+    def pron(audio, text):
+        texts.append(text)
+        return (91.0, [{"word": w, "accuracy": 85.0, "error": "None"} for w in text.split()], [[90.0, 90.0]] * 2)
+
+    s = LessonSession(COURSE, 7, Store(":memory:"), FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0))
+    while not (s.current.kind == "say" and s.current.item_id == "es-de"):
+        act(s)
+    fb, _ = s.answer("S. D.")
+    assert fb.verdict == "correct" and "es de" in texts and not any("." in t for t in texts)
+
+
+def _lesson7_at(item_id, pron):
+    s = LessonSession(COURSE, 7, Store(":memory:"), FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0))
+    while not (s.current.kind == "say" and s.current.item_id == item_id):
+        act(s)
+    return s
+
+
+def test_a_misheard_word_is_rescued_by_its_score_even_when_it_looks_different():
+    """Lesson 7: americano heard as "El mexicano"; Azure scored it 88-92 (2026-12-27)."""
+    good = lambda audio, text: (91.0, [{"word": "americano", "accuracy": 85.0, "error": "None"}], [[90.0] * 8 + [14.0]])
+    fb, _ = _lesson7_at("americano-americana", good).answer("El mexicano.")
+    assert fb.verdict == "correct" and "pronunciation score shows" in fb.note
+
+
+def test_a_swapped_sound_isnt_rescued_even_with_a_high_score():
+    """"mexicana" scored as mexicano: 89.8 overall, but the swapped vowel scores 0."""
+    swapped = lambda audio, text: (89.8, [{"word": "mexicano", "accuracy": 83.0, "error": "None"}], [[95.0] * 8 + [0.0]])
+    fb, _ = _lesson7_at("americano-americana", swapped).answer("El mexicano.")
+    assert fb.verdict == "wrong" and fb.pron is not None
+    missing = lambda audio, text: (91.0, [{"word": "es", "accuracy": 90.0, "error": "None"},
+                                          {"word": "de", "accuracy": 0.0, "error": "Omission"}], [[90.0, 90.0], []])
+    fb, _ = _lesson7_at("es-de", missing).answer("Este.")
+    assert fb.verdict == "wrong"
 
 
 def test_position_tips_pick_firm_or_soft():

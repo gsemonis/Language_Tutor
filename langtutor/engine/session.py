@@ -50,7 +50,6 @@ import logging
 import random
 import re
 import time
-import unicodedata
 from datetime import datetime
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -183,11 +182,16 @@ NATIVE_SOUND_TYPICAL = 90.0  # a sound's usual score from native speech, when th
 MAX_TRIES = 2  # answers per step before the answer is shown
 MAX_RELEARN = 3  # times a missed recall card comes back in one session
 RELEARN_GAP = 3  # steps before a missed card comes back
-# A spoken answer that speech recognition spelled wrong but that sounds like the answer
-# ("Cevery" for "chévere") is checked with pronunciation scoring: accepted when the
-# score is at least this overall, with every word at least SOUND_ALIKE_WORD.
-SOUND_ALIKE_OVERALL = 90.0
+# A spoken answer marked wrong is checked with pronunciation scoring against the answer,
+# since speech recognition mishears short or similar words ("Cevery" for chévere,
+# "Este" for es de, "El mexicano" for americano). Accepted when the score is at least
+# SOUND_ALIKE_OVERALL, every word at least SOUND_ALIKE_WORD with nothing missing, and no
+# sound below SOUND_ALIKE_SOUND: a swapped sound scores 0 ("mexicana" scored as mexicano
+# gets 89.8 overall). Set from the learner's lesson 7 recordings and wrong words said by
+# the teacher voices (2026-12-27): right 88-92, wrong 0-86 or a sound at 0.
+SOUND_ALIKE_OVERALL = 88.0
 SOUND_ALIKE_WORD = 70.0
+SOUND_ALIKE_SOUND = 10.0
 
 
 class Voice(Protocol):
@@ -201,6 +205,7 @@ class PronScore:
     close: bool | None  # close enough to native (feeds Easy, later)
     words: list[dict[str, Any]]  # [{word, accuracy, error, sounds?: [{letters, sound, accuracy, native, weak}]}]
     tip: str = ""  # how to make the weakest sound, if one stood out
+    lowest: float | None = None  # the lowest score of any sound
 
 
 # Scores an answer: (audio, reference text) -> (overall, per-word [{word, accuracy, error}],
@@ -946,12 +951,16 @@ class LessonSession:
         """Rate or retry after a spoken or typed answer has been checked."""
         item, expected = target.item, target.expected
         spoken = audio is not None
-        if spoken and result.verdict is Verdict.WRONG and any(_sounds_alike(r, expected) for r in responses if r):
+        if spoken and result.verdict is Verdict.WRONG and any(responses):
             # Speech recognition may have misspelled a word that was said right: let the
             # pronunciation score decide, and show it either way.
-            fb.pron = self._score(audio, target, " ".join(responses))
+            open_end = target.expected.rstrip().rstrip(".…").rstrip()  # "es de..." is scored as "es de"
+            scored = replace(target, expected=open_end, audio_text=open_end) if "..." in target.expected and \
+                "..." not in open_end and "…" not in open_end else target
+            fb.pron = self._score(audio, scored, " ".join(responses))
             if fb.pron and fb.pron.overall >= SOUND_ALIKE_OVERALL and all(
-                    w["accuracy"] >= SOUND_ALIKE_WORD for w in fb.pron.words):
+                    w["accuracy"] >= SOUND_ALIKE_WORD and w.get("error", "None") == "None" for w in fb.pron.words) \
+                    and (fb.pron.lowest is None or fb.pron.lowest >= SOUND_ALIKE_SOUND):
                 result = replace(result, verdict=Verdict.CORRECT, rule="sound_alike")
                 fb.verdict = "correct"
                 fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
@@ -1259,7 +1268,8 @@ class LessonSession:
         close = pron_close_to_native(overall, native[0], sounds, native[1]) if native else None
         words = [dict(w) for w in words]
         tip = self._label_sounds(words, sounds, native[1] if native else None)
-        return PronScore(overall, native[0] if native else None, close, words, tip)
+        lowest = min((a for w in sounds for a in w), default=None)
+        return PronScore(overall, native[0] if native else None, close, words, tip, lowest)
 
     def _label_sounds(self, words: list[dict[str, Any]], sounds: list[list[float]],
                       native: list[list[float]] | None) -> str:
@@ -1642,17 +1652,6 @@ def _setting_text(setting: str | None) -> str:
 
 
 # Coarse sound classes for spotting sound-alikes: letters speech recognition often swaps.
-_SOUND_CLASS = str.maketrans({"c": "s", "z": "s", "x": "s", "k": "q", "v": "b", "w": "b", "y": "", "h": "",
-                              "j": "g", "ñ": "n", "l": "r", "d": "r"})
-
-
-def _skeleton(text: str) -> str:
-    """Consonants only, in coarse sound classes: "chévere" and "Cevery" -> "sbr"."""
-    plain = unicodedata.normalize("NFD", _normal(text)).encode("ascii", "ignore").decode()
-    plain = plain.replace("ch", "s").replace("ll", "").replace("rr", "r").replace("qu", "q").replace(" ", "")
-    return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiou]", "", plain.translate(_SOUND_CLASS)))
-
-
 def _one_alternative(target: Target, heard: str) -> Target:
     """For "chamo / chama", the form the learner said (closest to what was heard), so
     pronunciation is scored against one word, and so is the teacher's clip."""
@@ -1662,18 +1661,6 @@ def _one_alternative(target: Target, heard: str) -> Target:
     said = _normal(heard)
     best = max(alts, key=lambda a: difflib.SequenceMatcher(None, said, _normal(a)).ratio())
     return Target(best, (), best, target.item)
-
-
-def _sounds_alike(heard: str, expected: str) -> bool:
-    """Same consonant skeleton and about the same number of syllables: worth asking the
-    pronunciation score whether the answer was right."""
-    alts = [a.strip() for a in expected.split(" / ")]
-    for alt in alts:
-        a, b = _skeleton(heard), _skeleton(alt.replace("...", ""))
-        vowels = lambda t: len(re.findall(r"[aeiouáéíóú]+", _normal(t)))
-        if a and a == b and abs(vowels(heard) - vowels(alt)) <= 1:
-            return True
-    return False
 
 
 def _words(text: str) -> list[str]:
