@@ -22,7 +22,7 @@ new_items:
   - {id: "somos", es: "somos", en: "we are", notes: "Somos de Valencia.", accept: ["nosotros somos", "nosotras somos"]}
   - {id: "ellos-ellas", es: "ellos / ellas", en: "they", notes: "ellas only when everyone is female."}
   - {id: "son", es: "son", en: "they are / you all are", notes: "Ellos son de México. ¿Ustedes son de aquí?", accept: ["ellos son", "ellas son", "ustedes son"]}
-  - {id: "ustedes", es: "ustedes", en: "you all", notes: "In Latin America ustedes is for any group, friends or strangers. (Spain's vosotros isn't used.)"}
+  - {id: "ustedes", es: "ustedes", en: "you all (any group, friends too)", notes: "In Latin America ustedes is for any group, friends or strangers. (Spain's vosotros isn't used.)"}
   - {id: "aqui", es: "aquí", en: "here", notes: "Soy de aquí = I'm from here."}
   - {id: "como-amaneciste", es: "¿cómo amaneciste?", en: "how did you wake up? (a caring good morning)", tier: culture, notes: "Very common in Venezuela (and around the Caribbean). Family, partners and close friends ask it in person or by text. Answer: bien, ¿y tú?"}
 

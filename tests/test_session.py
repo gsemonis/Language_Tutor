@@ -1,3 +1,4 @@
+import json
 import random
 from pathlib import Path
 
@@ -549,6 +550,29 @@ def test_misheard_and_badly_pronounced_answer_still_misses_but_shows_the_sounds(
     fb, _ = s.answer("Cevery")
     assert fb.verdict == "wrong" and fb.retry
     assert fb.pron is not None and fb.pron.overall == 80.0
+
+
+def test_a_missed_answer_keeps_its_score_but_not_for_hard_words():
+    """Lesson 8: "es de" missed twice, its scores lost (2026-12-27). A miss keeps its score
+    for review, but hard words skip it: the score may be of other words."""
+    from langtutor.engine.session import hard_words
+    s = _misheard_lesson(lambda audio, text: (80.0, [{"word": "chévere", "accuracy": 60.0, "error": "None"}],
+                                              [[100.0, 100.0, 95.0, 40.0, 0.0, 10.0]]))
+    fb, _ = s.answer("Cevery")
+    while fb.retry:
+        fb, _ = s.answer("Cevery")
+    row = s.store.db.execute("SELECT verdict, pron FROM review_log WHERE item_id='chevere' ORDER BY id DESC").fetchone()
+    assert row[0] == "wrong" and json.loads(row[1])["overall"] == 80.0
+    assert hard_words(s.store, "es") == []
+
+
+def test_a_near_miss_of_another_right_answer_counts_as_also_right():
+    """Lesson 8: "todo fino" for ¿todo bien?, heard as "Toro Fino" (2026-12-27)."""
+    s = LessonSession(COURSE, 5, Store(":memory:"), FakeSTT(), FakeVoice(), rng=random.Random(0))
+    while not (s.current.kind in ("recall", "mix") and s.current.item_id == "todo-bien"):
+        act(s)
+    fb, _ = s.answer("Toro Fino.")
+    assert fb.verdict == "alternative" and fb.retry and "todo fino" in fb.note
 
 
 def test_a_misheard_open_phrase_is_scored_without_its_placeholder():

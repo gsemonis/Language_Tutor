@@ -269,18 +269,19 @@ class CanDoBody(BaseModel):
 
 @app.get("/api/lessons")
 def lessons() -> list[dict[str, Any]]:
-    return [
-        {
-            "id": l.id,
-            "unit": l.unit,
-            "title": l.title,
-            "goals": l.goals,
-            "items": len(l.new_items),
-            "status": tutor.store.lesson_status(l.id),
-            "partway": tutor.store.open_session_id(l.id) is not None,
-        }
-        for l in sorted(tutor.course.lessons.values(), key=lambda l: l.id)
-    ]
+    with tutor.lock:  # one database connection, shared by the worker threads
+        return [
+            {
+                "id": l.id,
+                "unit": l.unit,
+                "title": l.title,
+                "goals": l.goals,
+                "items": len(l.new_items),
+                "status": tutor.store.lesson_status(l.id),
+                "partway": tutor.store.open_session_id(l.id) is not None,
+            }
+            for l in sorted(tutor.course.lessons.values(), key=lambda l: l.id)
+        ]
 
 
 class NameBody(BaseModel):

@@ -13,10 +13,6 @@ that stage's can-do statements (listening at natural speed, a spoken conversatio
 the tutor, reading and writing a short text chat), so the next stage can be planned from
 it. Stage 2 (towards A2) gets outlined before day 90. Design both nearer the time.
 
-### Store the teacher's pronunciation scores
-Each lesson re-scores the teacher's clips with Azure for comparison, about half of the
-speech quota. Keep them on disk instead, keyed by text and voice.
-
 ## Parked
 
 Ideas that don't pass the test in CLAUDE.md yet (do they help tomorrow's lesson?).

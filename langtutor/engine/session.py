@@ -138,7 +138,8 @@ def hard_words(store: Store, language: str, limit: int = PRACTICE_WORDS) -> list
     ...], with the syllable that was weak most often and its sound that was weak most often."""
     tries: dict[str, list[int | None]] = {}  # word -> per try, the weak syllable (or None)
     weak_sounds: dict[str, list[int]] = {}  # word -> every weak sound, by index
-    for (raw,) in store.db.execute("SELECT pron FROM review_log WHERE pron IS NOT NULL ORDER BY id DESC"):
+    for (raw,) in store.db.execute(
+            "SELECT pron FROM review_log WHERE pron IS NOT NULL AND verdict IS NOT 'wrong' ORDER BY id DESC"):
         try:
             words = json.loads(raw).get("words", [])
         except (ValueError, AttributeError):
@@ -1050,7 +1051,8 @@ class LessonSession:
 
         fb.revealed = True
         if step.kind in PRODUCE_KINDS:
-            fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms)
+            fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms,
+                                   pron=fb.pron)  # kept for review (misheard?), not for hard words
             self._requeue()
         elif step.kind in ("say", "drill"):
             self._log_say(item, fb)
@@ -1167,7 +1169,10 @@ class LessonSession:
                 continue
             other = self._item(other_id)
             for text in heard:
-                if check(self._text(other.es), text, accept=other.accept, spoken=spoken).correct:
+                # Spoken, a near miss counts too ("Toro fino" for todo fino): it only asks
+                # for the wanted phrase, it doesn't mark the card right.
+                v = check(self._text(other.es), text, accept=other.accept, spoken=spoken).verdict
+                if v is Verdict.CORRECT or (spoken and v is Verdict.NEAR_MISS):
                     return other
         return None
 
