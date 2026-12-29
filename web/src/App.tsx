@@ -3,7 +3,7 @@ import {
   api,
   type ChatLine,
   isLine,
-  isRecall,
+  isRecall, isTyped,
   type CanDoRating,
   type Feedback,
   type Gender,
@@ -86,7 +86,7 @@ function Home(props: {
     api.open().then(({ step }) => setResume(step), () => setResume(null))
   }, [])
 
-  const next = lessons.find((l) => l.status !== 'done')
+  const next = lessons.find((l) => l.status !== 'done' && !l.extra)
   const groups = unitGroups(lessons, units)
   return (
     <main className="home">
@@ -142,10 +142,14 @@ function Home(props: {
       {groups.map((u) => {
         const done = u.lessons.filter((l) => l.status === 'done').length
         return (
-          <details key={u.id} className="unit" open={next ? u.lessons.includes(next) : u === groups.at(-1)}>
+          <details
+            key={u.id}
+            className="unit"
+            open={u.id === 0 ? u.lessons.some((l) => l.status !== 'done') : next ? u.lessons.includes(next) : u === groups.at(-1)}
+          >
             <summary>
               <strong>
-                Unit {u.id}
+                {u.id === 0 ? 'Any time' : `Unit ${u.id}`}
                 {u.title && ` · ${u.title}`}
               </strong>
               <span className="muted">
@@ -201,9 +205,9 @@ function LessonList(props: {
         <li key={l.id} className={l === next ? 'next' : l.status}>
           <div>
             <strong>
-              {l.id}. {l.title}
+              {l.label ?? l.id}. {l.title}
             </strong>
-            <span className="muted"> · {l.items} new</span>
+            {!l.extra && <span className="muted"> · {l.items} new</span>}
             {l.status === 'done' && <span className="badge">done</span>}
             {l === next && <div className="goals">{l.goals.join(' · ')}</div>}
           </div>
@@ -357,7 +361,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   }
 
   const submitTyped = () => {
-    if (step.kind !== 'type' || pending || busy) return
+    if (!isTyped(step.kind) || pending || busy) return
     const latency = Math.max(0, performance.now() - promptEnd.current)
     run(async () => {
       const r = await api.type(step, typed, latency)
@@ -382,7 +386,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
   }
 
   useEffect(() => {
-    if (step.kind === 'type') typeBox.current?.focus()
+    if (isTyped(step.kind)) typeBox.current?.focus()
   }, [step])
 
   // --- the end-of-lesson conversation ---------------------------------------------------
@@ -477,7 +481,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
-        else if ((['listen', 'intro', 'dialogue'].includes(step.kind) || (step.kind === 'chat' && step.chat?.ended)) && !busy)
+        else if ((['listen', 'intro', 'dialogue', 'sound'].includes(step.kind) || (step.kind === 'chat' && step.chat?.ended)) && !busy)
           advance()
       } else if (e.code === 'Slash' && e.shiftKey) {
         e.preventDefault()
@@ -525,6 +529,10 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         <p>
           {s.practice ? (
             'Practice round done.'
+          ) : s.sounds ? (
+            <>
+              Lesson 0, <em>{s.title}</em>, is done. Come back to it any time.
+            </>
           ) : (
             <>
               Lesson {s.lesson_id}, <em>{s.title}</em>, is done.
@@ -532,17 +540,19 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
         </p>
         <ul className="summary">
-          {s.new_items > 0 && <li>{s.new_items} new phrases</li>}
+          {s.new_items > 0 && !s.sounds && <li>{s.new_items} new phrases</li>}
           {s.said_total > 0 && (
             <li>
               Repeated correctly: {s.said_correctly} of {s.said_total}
             </li>
           )}
-          <li>
-            Remembered on the first try in the {s.practice ? 'practice' : s.new_items > 0 ? 'mixed review' : 'recall round'}:{' '}
-            {s.first_try} of{' '}
-            {s.recalled}
-          </li>
+          {!s.sounds && (
+            <li>
+              Remembered on the first try in the {s.practice ? 'practice' : s.new_items > 0 ? 'mixed review' : 'recall round'}:{' '}
+              {s.first_try} of{' '}
+              {s.recalled}
+            </li>
+          )}
           {s.heard_total > 0 && (
             <li>
               Understood by ear on the first try: {s.understood} of {s.heard_total}
@@ -591,7 +601,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           )}
           {s.practise_more.length > 0 && <li>Coming back soon: {s.practise_more.join(', ')}</li>}
         </ul>
-        {!s.practice && <TutorNoteCard sid={step.session_id} />}
+        {!s.practice && !s.sounds && <TutorNoteCard sid={step.session_id} />}
         {s.culture_note && (
           <section className="card culture">
             <p className="instruction">Venezuela note</p>
@@ -661,6 +671,44 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     )
   }
 
+  if (step.kind === 'sound') {
+    return (
+      <main className="lesson">
+        <header>
+          <button className="link" onClick={onExit}>
+            ← Lessons
+          </button>
+          <span className="phase">
+            {step.phase_title} · {step.position} of {step.total}
+          </span>
+          <button className="link ask-link" onClick={() => setAsking('ask')}>
+            Ask
+          </button>
+        </header>
+        {asking && <AskPanel step={step} feedback={null} onClose={() => setAsking(false)} />}
+        <section className="card intro sound">
+          <h1 className="es">{step.en}</h1>
+          {step.notes && <p>{step.notes}</p>}
+          <p className="instruction">Tap to hear{step.item_id === 'names' ? ' each name' : ': the sound on its own, then in words'}:</p>
+          <div className={step.item_id === 'names' ? 'examples alphabet' : 'examples'}>
+            {step.examples.map((w, i) => (
+              <button key={w} onClick={() => step.audio[i] && play(step.audio[i])}>
+                🔊 <span className="es">{w}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+        {error && <p className="error">{error}</p>}
+        <div className="controls">
+          <button className="primary big" disabled={busy} onClick={advance}>
+            {step.item_id === 'names' ? 'Say them' : 'Say the words'}
+          </button>
+        </div>
+        <p className="keys muted">Keys: Enter to go on</p>
+      </main>
+    )
+  }
+
   if (step.kind === 'text' && step.chat) {
     return (
       <main className="lesson">
@@ -711,7 +759,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     )
   }
 
-  const hideSpanish = (isRecall(step.kind) || step.kind === 'type') && !feedback?.revealed && !pending
+  const hideSpanish = (isRecall(step.kind) || isTyped(step.kind)) && !feedback?.revealed && !pending
   return (
     <main className="lesson">
       <header>
@@ -812,7 +860,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         </section>
       ) : step.kind === 'build' ? (
         <section className="card">
-          <p className="instruction">Make your own. Say it in Spanish:</p>
+          <p className="instruction">{step.phase_title === 'Spelling' ? 'Spell it out loud, letter by letter:' : 'Make your own. Say it in Spanish:'}</p>
           <h2 className="en big">{step.en}</h2>
           {step.task && <p className="muted">Pattern: {step.task}</p>}
           {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
@@ -843,10 +891,19 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           <h2 className="en big">{step.en}</h2>
           {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
         </section>
-      ) : step.kind === 'type' ? (
+      ) : isTyped(step.kind) ? (
         <section className="card">
-          <p className="instruction">Type it in Spanish, the way you'd text it:</p>
-          <h2 className="en big">{step.en}</h2>
+          {step.kind === 'spell' ? (
+            <>
+              <p className="instruction">Listen to the letters, then type the word:</p>
+              <button onClick={replay}>🔊 Spell it again</button>
+            </>
+          ) : (
+            <>
+              <p className="instruction">Type it in Spanish, the way you'd text it:</p>
+              <h2 className="en big">{step.en}</h2>
+            </>
+          )}
           {!hideSpanish && <p className="es">{step.es}</p>}
           <form
             className="type-form"
@@ -914,7 +971,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
       {feedback && (
         <FeedbackPanel
           fb={feedback}
-          typed={step.kind === 'type'}
+          typed={isTyped(step.kind)}
           onWhy={canWhy ? () => setAsking('why') : undefined}
           onPractise={(word, weak) => {
             stopPlayback()
@@ -990,7 +1047,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </>
         )}
 
-        {step.kind === 'type' && !pending && (
+        {isTyped(step.kind) && !pending && (
           <div className="row">
             <button disabled={busy} onClick={giveUp}>
               I don't know
@@ -1075,7 +1132,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           ? 'Keys: Enter to continue · U for wrong button · R to replay'
           : pending
           ? 'Keys: Enter to continue · R to replay'
-          : step.kind === 'type'
+          : isTyped(step.kind)
           ? 'Keys: Enter to check'
           : step.kind === 'cando'
           ? ''

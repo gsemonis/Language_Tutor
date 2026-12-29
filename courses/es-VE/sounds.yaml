@@ -1,0 +1,134 @@
+# Lesson 0: Sounds and letters. Outside the numbered lessons: open it any time, no review
+# cards. Part 1 teaches how letters sound, each through words the learner knows (single
+# sounds are too short to score reliably). Part 2 teaches letter names, for spelling.
+# Tips repeat languages/es-VE.yaml (pronunciation.tips) where they overlap.
+title: "Sounds and letters"
+goals:
+  - "Say the five vowels short and pure"
+  - "Say the letters that don't sound like English"
+  - "Know the letter names, and spell a word out loud"
+
+sounds:
+  - id: a
+    letters: "a"
+    tip: "Short and open, like the a in \"father\", but shorter. Same sound wherever it is."
+    hear: "a, a, a"
+    words: [{es: "nada", en: "nothing (de nada = you're welcome)"}, {es: "mañana", en: "tomorrow"}]
+  - id: e
+    letters: "e"
+    tip: "Short and pure, like the e in \"bet\". Don't slide into \"ay\" as in English \"day\"."
+    hear: "e, e, e"
+    words: [{es: "pero", en: "but"}, {es: "siete", en: "seven"}]
+  - id: i
+    letters: "i (and y on its own)"
+    tip: "Like the ee in \"see\", but short. No glide at the end. \"y\" on its own (and) sounds the same."
+    hear: "i, i, i"
+    words: [{es: "sí", en: "yes"}, {es: "aquí", en: "here"}]
+  - id: o
+    letters: "o"
+    tip: "Short and round, like \"oh\" cut short. Don't slide into \"ow\"."
+    hear: "o, o, o"
+    words: [{es: "dos", en: "two"}, {es: "ocho", en: "eight"}]
+  - id: u
+    letters: "u"
+    tip: "Like the oo in \"food\", short, lips rounded."
+    hear: "u, u, u"
+    words: [{es: "uno", en: "one"}, {es: "usted", en: "you (formal)"}]
+  - id: r
+    letters: "r (between vowels, or after a consonant)"
+    tip: "One quick tap of the tongue tip behind the top teeth, like the tt in American \"butter\". Not rolled, and not the English r."
+    hear: "ara, ere, iri"
+    words: [{es: "pero", en: "but"}, {es: "señora", en: "ma'am"}]
+  - id: rr
+    letters: "rr, and r at the start of a word"
+    tip: "Rolled: several quick taps. Try saying \"butter\" fast over and over, then hold the tap. pero (but) and perro (dog) are different words."
+    hear: "rra, rre, rri"
+    words: [{es: "perro", en: "dog"}, {es: "carro", en: "car"}]
+  - id: d
+    letters: "d"
+    tip: "Firm at the start of a word or after n or l: tongue tip against the back of the top teeth. Between vowels it's soft, like the th in \"this\"."
+    hear: "da, ada"
+    words: [{es: "dos", en: "two"}, {es: "nada", en: "nothing"}]
+  - id: b
+    letters: "b and v"
+    tip: "b and v sound the same. Firm at the start (lips closed, no puff of air); between vowels the lips barely touch."
+    hear: "ba, va, aba"
+    words: [{es: "bien", en: "well"}, {es: "nos vemos", en: "see you"}]
+  - id: h
+    letters: "h"
+    tip: "Always silent. hola is \"ola\"."
+    hear: "hola"
+    words: [{es: "hola", en: "hello"}, {es: "hasta luego", en: "see you later"}]
+  - id: j
+    letters: "j, and g before e or i"
+    tip: "Venezuelans say it as a soft h, as in \"hello\". g before e or i sounds the same: gente is \"hente\"."
+    hear: "ja, je, ji"
+    words: [{es: "José", en: "José (a name)"}, {es: "gente", en: "people"}]
+  - id: g
+    letters: "g (before a, o, u), gue, gui"
+    tip: "Like the g in \"go\". To keep that sound before e or i, Spanish writes gue and gui, and the u is silent: guitarra is \"gitarra\"."
+    hear: "ga, go, gue, gui"
+    words: [{es: "gracias", en: "thank you"}, {es: "amigo", en: "friend"}]
+  - id: c
+    letters: "c, z, qu"
+    tip: "c before e or i, and z, sound like s (in Latin America). c before a, o, u is a k, and so is qu: in que and qui the u is silent."
+    hear: "ce, ci, za, ca, que, qui"
+    words: [{es: "cinco", en: "five"}, {es: "¿qué más?", en: "what's up?"}]
+  - id: s
+    letters: "s"
+    tip: "Like the s in \"see\", never like z. In Venezuela an s at the end of a syllable is often softened to an h or dropped: \"ehtoy\" for estoy. Both are understood."
+    hear: "sa, se, si"
+    words: [{es: "seis", en: "six"}, {es: "gracias", en: "thank you"}]
+  - id: ll
+    letters: "ll and y"
+    tip: "Like the y in \"yes\", a bit stronger. In Venezuela ll and y sound the same."
+    hear: "lla, ya"
+    words: [{es: "me llamo", en: "my name is"}, {es: "ella", en: "she"}]
+  - id: ñ
+    letters: "ñ"
+    tip: "Like the ny in \"canyon\": one sound, tongue flat against the roof of the mouth."
+    hear: "ña, ñe, ño"
+    words: [{es: "mañana", en: "tomorrow"}, {es: "señor", en: "sir"}]
+  - id: ch
+    letters: "ch"
+    tip: "Like the ch in \"church\"."
+    hear: "cha, che, chi"
+    words: [{es: "chévere", en: "great"}, {es: "ocho", en: "eight"}]
+
+# Letter names. In Venezuela people spelling out loud say "be larga" (b) and "ve corta" (v)
+# to tell the two apart, since they sound the same.
+letters_tip: "When spelling, Venezuelans say \"be larga\" for b and \"ve corta\" for v, since the two sound the same. w is \"doble ve\", y is \"ye\" (older people say \"i griega\"), and z is \"zeta\" (said \"seta\")."
+letters:
+  - {letter: "a", name: "a"}
+  - {letter: "b", name: "be larga"}
+  - {letter: "c", name: "ce"}
+  - {letter: "d", name: "de"}
+  - {letter: "e", name: "e"}
+  - {letter: "f", name: "efe"}
+  - {letter: "g", name: "ge"}
+  - {letter: "h", name: "hache"}
+  - {letter: "i", name: "i"}
+  - {letter: "j", name: "jota"}
+  - {letter: "k", name: "ka"}
+  - {letter: "l", name: "ele"}
+  - {letter: "m", name: "eme"}
+  - {letter: "n", name: "ene"}
+  - {letter: "ñ", name: "eñe"}
+  - {letter: "o", name: "o"}
+  - {letter: "p", name: "pe"}
+  - {letter: "q", name: "cu"}
+  - {letter: "r", name: "erre"}
+  - {letter: "s", name: "ese"}
+  - {letter: "t", name: "te"}
+  - {letter: "u", name: "u"}
+  - {letter: "v", name: "ve corta"}
+  - {letter: "w", name: "doble ve"}
+  - {letter: "x", name: "equis"}
+  - {letter: "y", name: "ye"}
+  - {letter: "z", name: "zeta"}
+letter_group: 4  # letter names said back per step
+
+# Hear a word spelled out, type it.
+spell_by_ear: [hola, chao, bien, nueve]
+# Spell a word out loud.
+spell_aloud: [yo, pana, amigo]

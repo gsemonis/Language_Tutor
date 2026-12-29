@@ -43,7 +43,7 @@ does it mean?" by ear, recall in groups of four, then a mixed review (at most 45
 cards, including typing and reading cards; "Oops, wrong button" undoes a slip); sound-by-sound pronunciation tips; syllable help (a weak word shown by syllable, then built up from the weak syllable, also as "Hard words" in Practice more); an "Ask" button
 for questions to the tutor (Claude Haiku); an end-of-lesson spoken conversation with the tutor (from lesson 3) and its takeaways; "Why?" after a miss; a progress note after each lesson (and a unit report after review lessons) that adjusts the next lesson; natural-speed lines; the dialogue (listen, then say your lines); review lessons (recall round
 weakest first, quick listening, situations, roles swapped, can-do check); "make your own"
-(swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand; texting (a WhatsApp-style chat with the lesson's character, from lesson 8);
+(swap a word in a known frame, from unit 2); "Practice more", an extra 10-minute round on demand; texting (a WhatsApp-style chat with the lesson's character, from lesson 8); lesson 0, "Sounds and letters" (how letters sound, letter names, spelling; any time, no review cards);
 lessons grouped by unit on the home page; a Slower button; "also right" for same-meaning answers; sound tip at the start, culture note at the end; pronunciation scores; review schedule;
 resuming. Units 1-2 (lessons 1-12) are written; units 3-15 are outlined.
 

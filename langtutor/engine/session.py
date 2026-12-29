@@ -66,6 +66,7 @@ from langtutor.speech.sounds import is_vowel, segments, syllables
 from langtutor.tutor.chat import MAX_TURNS as CHAT_MAX_TURNS, MIN_TURNS as CHAT_MIN_TURNS
 from langtutor.tutor.llm import TutorUnavailable
 from langtutor.tutor.texting import NEW_FORMS, allowed_forms, forms_in
+from langtutor.engine.sounds import SOUNDS_LESSON, SHOWN_AS, sounds_lesson
 from langtutor.tutor.situation import situation_fits
 
 log = logging.getLogger(__name__)
@@ -79,7 +80,7 @@ RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
 KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
 EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build", "word",
-               "text")  # not rated
+               "text", "sound")  # not rated
 SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build")  # answered by speaking
 LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: checked, logged, not rated
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
@@ -99,7 +100,7 @@ CHAT_FROM_LESSON = 3  # earlier lessons have too few phrases for a conversation
 TEXT_FROM_LESSON = 8  # the texting exercise (decided 2026-12-27)
 FORMS_SEEN = "texting_forms_seen"  # setting: short forms already introduced (JSON list)
 CHAT_NAMES = {"female": "Daniela", "male": "Andrés"}  # when the setting names no one
-TYPED_KINDS = ("type",)  # steps answered by typing
+TYPED_KINDS = ("type", "spell")  # steps answered by typing (spell: lesson 0, a word spelled out)
 CHOICES = 4  # meanings offered in a hear step
 MAX_DUE = 45  # due cards from earlier lessons per session (30 until 2026-12-26; the learner is fine with up to an hour)
 MAX_NEW_TEXT = {"write": 8, "read": 4}  # typing / reading cards seen for the first time, per session
@@ -296,6 +297,8 @@ PHASE_TITLES = {
     "build": "Make your own",
     "word": "Hard words",
     "text": "Texting",
+    "sound": "Sounds",
+    "spell": "Spelling",
 }
 
 
@@ -320,7 +323,12 @@ class LessonSession:
         With `practice` (from practice_spec), a practice round instead of a lesson."""
         self.course = course
         self.practice_round = practice if practice is not None else (state or {}).get("practice")
-        self.lesson = practice_lesson(course, self.practice_round) if self.practice_round else course.lessons[lesson_id]
+        # Lesson 0, sounds and letters: its own words, no review cards (engine/sounds.py).
+        self.sounds = sounds_lesson(course) if lesson_id == SOUNDS_LESSON and not self.practice_round else None
+        if self.practice_round:
+            self.lesson = practice_lesson(course, self.practice_round)
+        else:
+            self.lesson = self.sounds.lesson if self.sounds else course.lessons[lesson_id]
         self.store = store
         self.scheduler = ReviewScheduler(store)
         self.stt = stt
@@ -367,7 +375,7 @@ class LessonSession:
         self.session_id = store.start_session(PRACTICE_LESSON if self.practice_round else lesson_id,
                                               track=not self.practice_round)
         self.started = datetime.now()
-        self._carry = {} if self.practice_round else self._take_note()  # the note is for the next lesson
+        self._carry = {} if self.practice_round or self.sounds else self._take_note()  # the note is for the next lesson
         self._queue: list[tuple[str, str]] = self._plan()  # (kind, item_id)
         self._relearns: dict[str, int] = {}
         self._tries = 0
@@ -415,7 +423,9 @@ class LessonSession:
         if not raw:
             return None
         state = json.loads(raw)
-        if state.get("version") != STATE_VERSION or state.get("lesson_id") not in course.lessons:
+        lesson_ok = state.get("lesson_id") in course.lessons or (
+            state.get("lesson_id") == SOUNDS_LESSON and bool(course.sounds.get("sounds")))
+        if state.get("version") != STATE_VERSION or not lesson_ok:
             return None
         if state.get("practice") and any(lid not in course.lessons or n >= len(course.lessons[lid].builds)
                                          for lid, n in state["practice"].get("builds", [])):
@@ -425,6 +435,8 @@ class LessonSession:
 
     # --- plan ---------------------------------------------------------------------
     def _plan(self) -> list[tuple[str, str]]:
+        if self.sounds:
+            return [("intro", "")] + list(self.sounds.plan)
         new = [it.id for it in self.lesson.new_items]
         for item_id in new:
             self.scheduler.introduce(item_id)
@@ -598,6 +610,8 @@ class LessonSession:
         return [i for _, i in sorted(found)[:DRILL_ITEMS]]
 
     def _item(self, item_id: str) -> Item:
+        if self.sounds and item_id in self.sounds.items:
+            return self.sounds.items[item_id]
         return self.course.item(item_id)
 
     def _text(self, text: str) -> str:
@@ -624,7 +638,10 @@ class LessonSession:
         if kind == "intro":
             return self._intro_step()
         if kind in EXTRA_KINDS:
-            return self._extra_step(kind, item_id)
+            step = self._extra_step(kind, item_id)
+            if self.sounds and kind == "build":  # lesson 0: spell a word out loud
+                step.phase_title, step.position, step.total = self.sounds.place(kind, item_id)
+            return step
         item = self._item(item_id)
         if kind == "drill":
             remaining = sum(1 for k, _ in self._queue if k == "drill")
@@ -675,6 +692,22 @@ class LessonSession:
             tip = self.sound_tips.get(sound, "")
             step.phase_title = f"{PHASE_TITLES['drill']} · {sound}"
             step.notes = f"From your last lesson: the {sound} sound. {tip}".strip()
+        if self.sounds:
+            step.phase_title, step.position, step.total = self.sounds.place(kind, item_id)
+            if kind == "spell":
+                step.prompt_audio = True
+        self._shown_at = time.monotonic()
+        return step
+
+    def _sound_step(self, key: str) -> Step:
+        """Lesson 0: a sound's tip, the sound on its own and its words (or the alphabet);
+        each entry plays when tapped. Moved past with advance()."""
+        sec = self.sounds.sections[key]
+        title, position, total = self.sounds.place("sound", key)
+        step = Step(id=self._step_counter, kind="sound", item_id=key, phase_title=title, en=title.split(" · ")[-1],
+                    notes=sec.tip, examples=list(sec.shown),
+                    audio=[self.voice.say(t, role="teacher") for t in sec.spoken],
+                    prompt_audio=key != "names", position=position, total=total)  # the sound plays on its own first
         self._shown_at = time.monotonic()
         return step
 
@@ -694,7 +727,7 @@ class LessonSession:
             examples=list(lesson.sound_examples),
             audio=[self.voice.say(w, role="teacher") for w in lesson.sound_examples],
             prompt_audio=False,
-            phase_title="Practice" if self.practice_round else f"Lesson {lesson.id}",
+            phase_title="Practice" if self.practice_round else f"Lesson {SHOWN_AS if self.sounds else lesson.id}",
             summary={"for_today": self._fill(self._carry.get("for_today", ""), english=True),
                      "drill": self._carry.get("sound_drill") if any(k == "drill" for k, _ in self._queue) else None}
             if self._carry else None,
@@ -705,6 +738,8 @@ class LessonSession:
     # --- natural speed and the conversation ----------------------------------------
     def _extra_step(self, kind: str, key: str) -> Step:
         lesson = self.lesson
+        if kind == "sound":
+            return self._sound_step(key)
         if kind == "chat":
             return self._chat_step()
         if kind == "text":
@@ -889,7 +924,7 @@ class LessonSession:
             return self._end_chat()
         if self.current.kind == "text" and self._texting and self._texting.get("ended"):
             return self._end_text()
-        if self.current.kind not in ("intro", "listen", "dialogue", "word"):
+        if self.current.kind not in ("intro", "listen", "dialogue", "word", "sound"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
         self._undo = None
         self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
@@ -979,7 +1014,10 @@ class LessonSession:
         """Rate or retry after a spoken or typed answer has been checked."""
         item, expected = target.item, target.expected
         spoken = audio is not None
-        if spoken and result.verdict is Verdict.WRONG and any(responses):
+        # Lesson 0 rescues near misses too: spelled letters are where recognition guesses most
+        # ("J. O." for "ye, o").
+        rescue = result.verdict is Verdict.WRONG or (self.sounds is not None and result.verdict is Verdict.NEAR_MISS)
+        if spoken and rescue and any(responses):
             # Speech recognition may have misspelled a word that was said right: let the
             # pronunciation score decide, and show it either way.
             open_end = target.expected.rstrip().rstrip(".…").rstrip()  # "es de..." is scored as "es de"
@@ -1054,6 +1092,8 @@ class LessonSession:
             fb.retry = True
             self._hint_used = self._hint_used or bool(result.differing)
             fb.note = fb.note or _retry_note(result.verdict, result.differing)
+            if step.kind == "spell":  # the word is the answer: don't show it before the last try
+                fb.note, fb.differing, fb.expected = "Not quite. Listen to the letters again.", [], ""
             return fb, step
 
         fb.revealed = True
@@ -1798,6 +1838,8 @@ class LessonSession:
             "build_ok": sum(1 for r in self.results if r["kind"] == "build" and r.get("first_try")),
             "build_total": sum(1 for r in self.results if r["kind"] == "build"),
             "practice": bool(self.practice_round),
+            "sounds": bool(self.sounds),
+            "shown_as": SHOWN_AS if self.sounds else self.lesson.id,
         }
         if not self.finished:
             self.finished = True

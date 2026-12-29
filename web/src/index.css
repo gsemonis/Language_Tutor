@@ -286,6 +286,13 @@ button.link {
   gap: 0.5rem;
   margin-top: 0.75rem;
 }
+.examples.alphabet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+}
+.examples.alphabet button {
+  text-align: left;
+}
 .culture {
   text-align: left;
   margin: 1rem 0;

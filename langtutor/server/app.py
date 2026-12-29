@@ -31,6 +31,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from langtutor.engine.course import load_course, personalise
+from langtutor.engine.sounds import SHOWN_AS as SOUNDS_SHOWN_AS, SOUNDS_LESSON, available as sounds_available
 from langtutor.engine.session import PRACTICE_LESSON, LessonSession, Step, hard_words, practice_spec
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
@@ -173,6 +174,8 @@ class Tutor:
             for item in s.lesson.new_items:
                 if s.finished:
                     return
+                if s.sounds and item.say:  # lesson 0's spelled-out words are typed, not scored
+                    continue
                 try:
                     clip = self.speaker.say(s._audio_text(item), role="teacher")
                     self.pron(clip, s._text(item.es))
@@ -270,9 +273,10 @@ class CanDoBody(BaseModel):
 @app.get("/api/lessons")
 def lessons() -> list[dict[str, Any]]:
     with tutor.lock:  # one database connection, shared by the worker threads
-        return [
+        out = [
             {
                 "id": l.id,
+                "label": l.id,
                 "unit": l.unit,
                 "title": l.title,
                 "goals": l.goals,
@@ -282,6 +286,12 @@ def lessons() -> list[dict[str, Any]]:
             }
             for l in sorted(tutor.course.lessons.values(), key=lambda l: l.id)
         ]
+        if sounds_available(tutor.course):  # lesson 0, sounds and letters: any time, outside the units
+            out.insert(0, {"id": SOUNDS_LESSON, "label": SOUNDS_SHOWN_AS, "unit": 0,
+                           "title": tutor.course.sounds.get("title", ""), "goals": tutor.course.sounds.get("goals", []),
+                           "items": 0, "status": tutor.store.lesson_status(SOUNDS_LESSON),
+                           "partway": tutor.store.open_session_id(SOUNDS_LESSON) is not None, "extra": True})
+        return out
 
 
 class NameBody(BaseModel):
@@ -322,7 +332,8 @@ def set_gender(body: GenderBody) -> dict[str, Any]:
 
 @app.post("/api/sessions")
 def start(body: StartBody) -> dict[str, Any]:
-    if body.lesson_id not in tutor.course.lessons:
+    if body.lesson_id not in tutor.course.lessons and not (
+            body.lesson_id == SOUNDS_LESSON and sounds_available(tutor.course)):
         raise HTTPException(404, f"No lesson {body.lesson_id}")
     with tutor.lock:
         sid = None if body.fresh else tutor.store.open_session_id(body.lesson_id)
@@ -396,7 +407,7 @@ def open_session() -> dict[str, Any]:
             return {"step": None}
         d = tutor.step_json(s)
         d["lesson_title"] = s.lesson.title
-        d["lesson_id"] = s.lesson.id
+        d["lesson_id"] = SOUNDS_SHOWN_AS if s.sounds else s.lesson.id
         d["practice"] = bool(s.practice_round)
         return {"step": d}
 

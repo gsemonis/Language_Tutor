@@ -3,6 +3,10 @@
 export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
   | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build' | 'word' | 'text'
+  | 'sound' | 'spell' // lesson 0: a sound and its words; type a word heard spelled out
+
+/** Steps answered by typing. */
+export const isTyped = (kind: StepKind) => kind === 'type' || kind === 'spell'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
@@ -43,6 +47,7 @@ export interface Summary {
   swap_total?: number
   can_do?: Record<string, CanDoRating> | null
   practice?: boolean // a practice round, not a lesson
+  sounds?: boolean // lesson 0, sounds and letters
 }
 /** The end-of-lesson conversation (chat steps) or a takeaway to say again (fix steps). */
 export interface ChatInfo {
@@ -166,6 +171,8 @@ export type Gender = 'male' | 'female' | 'unspecified'
 
 export interface LessonInfo {
   id: number
+  label?: number // the number shown (lesson 0 is stored as -1)
+  extra?: boolean // outside the units (lesson 0): never "next"
   unit: number
   title: string
   goals: string[]

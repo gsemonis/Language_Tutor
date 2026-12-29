@@ -93,6 +93,7 @@ class Course:
     title: str
     raw: dict[str, Any] = field(repr=False)
     lessons: dict[int, Lesson] = field(default_factory=dict)
+    sounds: dict[str, Any] = field(default_factory=dict, repr=False)  # sounds.yaml: lesson 0 (engine/sounds.py)
 
     @property
     def items(self) -> dict[str, Item]:
@@ -167,6 +168,8 @@ def load_course(course_dir: Path) -> Course:
     for f in sorted((course_dir / "lessons").glob("*.yaml")):
         lesson = load_lesson(f)
         course.lessons[lesson.id] = lesson
+    if (course_dir / "sounds.yaml").exists():
+        course.sounds = yaml.safe_load((course_dir / "sounds.yaml").read_text()) or {}
     return course
 
 
