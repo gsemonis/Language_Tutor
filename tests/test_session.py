@@ -169,6 +169,20 @@ def test_practice_after_answer_changes_nothing():
     assert before == after
 
 
+def test_practice_scores_a_misheard_try():
+    # "Say it again" goes to the pronunciation score even when recognition got it wrong
+    # ("m. m. m. m." for "eme, ene, eñe, o"), and a high score counts it as said.
+    def good(audio, text):
+        return (95.0, [{"word": w, "accuracy": 95.0, "error": "None"} for w in text.split()], [[95.0]])
+
+    s, _ = make(pron=good)
+    fb = s.practice("buenas-tardes", "pizza")
+    assert fb.pron is not None and fb.verdict == "correct" and "pronunciation score" in fb.note
+    s, _ = make(pron=fake_pron)  # 80: not enough
+    fb = s.practice("buenas-tardes", "pizza")
+    assert fb.pron is not None and fb.verdict == "wrong"
+
+
 def test_resume_after_restart_picks_up_the_same_step():
     store = Store(":memory:")
     s = LessonSession(COURSE, 1, store, FakeSTT(), FakeVoice(), rng=random.Random(0))

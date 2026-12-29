@@ -269,7 +269,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     promptEnd.current = performance.now()
     const run = async () => {
       if (step.kind === 'listen' || step.kind === 'dialogue') await playAll(step.audio, cancelled)
-      else if (['say', 'drill', 'hear', 'speech', 'chat', 'fix'].includes(step.kind) && step.audio[0])
+      else if (['say', 'drill', 'hear', 'speech', 'chat', 'fix', 'spell'].includes(step.kind) && step.audio[0])
         await play(step.audio[0])
       else if (partnerAudio(step)) await play(partnerAudio(step)!)
       if (!cancelled()) {

@@ -25,3 +25,6 @@ Ideas that don't pass the test in CLAUDE.md yet (do they help tomorrow's lesson?
 - A native phone app
 - Starting the tutor automatically at login
 - A lesson timer
+- **Page links in the browser** (2026-12-29): hash routes such as `#/session/23` and
+  `#/lesson/3/report`, so the back button and reloads work and past lessons' reports have a
+  link. Small, with no router library and no step-level URLs (the server keeps the place in a lesson).

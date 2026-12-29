@@ -208,6 +208,13 @@ SOUND_ALIKE_WORD = 70.0
 SOUND_ALIKE_SOUND = 10.0
 
 
+def _sounds_alike(pron: "PronScore | None") -> bool:
+    """The pronunciation score shows the expected words were said, whatever recognition wrote."""
+    return bool(pron) and pron.overall >= SOUND_ALIKE_OVERALL and all(
+        w["accuracy"] >= SOUND_ALIKE_WORD and w.get("error", "None") == "None" for w in pron.words) \
+        and (pron.lowest is None or pron.lowest >= SOUND_ALIKE_SOUND)
+
+
 class Voice(Protocol):
     def say(self, text: str, role: str = "teacher", slow: bool = False, variant: int = 0) -> Path: ...
 
@@ -1024,9 +1031,7 @@ class LessonSession:
             scored = replace(target, expected=open_end, audio_text=open_end) if "..." in target.expected and \
                 "..." not in open_end and "…" not in open_end else target
             fb.pron = self._score(audio, scored, " ".join(responses))
-            if fb.pron and fb.pron.overall >= SOUND_ALIKE_OVERALL and all(
-                    w["accuracy"] >= SOUND_ALIKE_WORD and w.get("error", "None") == "None" for w in fb.pron.words) \
-                    and (fb.pron.lowest is None or fb.pron.lowest >= SOUND_ALIKE_SOUND):
+            if _sounds_alike(fb.pron):
                 result = replace(result, verdict=Verdict.CORRECT, rule="sound_alike")
                 fb.verdict = "correct"
                 fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
@@ -1203,8 +1208,15 @@ class LessonSession:
         )
         if result.verdict is Verdict.UNCLEAR:
             fb.note = fb.note or "I didn't catch that. Try again."
-        elif result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
+        else:
+            # Scored even when recognition got it wrong: short sounds and letter names are
+            # where it guesses most ("m. m. m. m." for "eme, ene, eñe, o").
             fb.pron = self._score(audio, target, heard.transcript.text)
+            if result.verdict is not Verdict.CORRECT and _sounds_alike(fb.pron):
+                fb.verdict = "correct"
+                fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
+                           f"you said it.")
+                return fb
         if result.verdict is Verdict.NEAR_MISS and not fb.note:
             fb.note = _retry_note(result.verdict, result.differing).replace(" Try again.", "")
         return fb
