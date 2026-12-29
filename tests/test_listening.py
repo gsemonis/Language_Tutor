@@ -1,6 +1,10 @@
-from langtutor.engine.checking import Verdict
-from langtutor.engine.listening import hear_and_check
+from functools import partial
+
+from langtutor.engine import listening
+from langtutor.engine.checking import Verdict, checker_for
 from langtutor.speech.base import Transcript, Word
+
+hear_and_check = partial(listening.hear_and_check, checker=checker_for("es-VE"))
 
 
 class FakeSTT:

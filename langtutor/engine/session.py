@@ -55,7 +55,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
-from langtutor.engine.checking import Verdict, check
+from langtutor.engine.checking import CheckResult, Verdict, checker_for
 from langtutor.engine.course import Course, Item, Lesson, personalise
 from langtutor.engine.listening import hear_and_check
 from langtutor.engine.rating import PRON_SOUND_GAP, Attempt, pron_close_to_native
@@ -329,6 +329,7 @@ class LessonSession:
         """Start a new session, or with `state` (from `state()`), pick up a saved one.
         With `practice` (from practice_spec), a practice round instead of a lesson."""
         self.course = course
+        self.checker = checker_for(course.language_profile)
         self.practice_round = practice if practice is not None else (state or {}).get("practice")
         # Lesson 0, sounds and letters: its own words, no review cards (engine/sounds.py).
         self.sounds = sounds_lesson(course) if lesson_id == SOUNDS_LESSON and not self.practice_round else None
@@ -976,9 +977,9 @@ class LessonSession:
         target = self._target(step.kind, step.item_id)
         if latency_ms is None:
             latency_ms = int((time.monotonic() - self._shown_at) * 1000)
-        result = check(target.expected, text, accept=target.accept, spoken=False)
+        result = self.checker.check(target.expected, text, accept=target.accept, spoken=False)
         fb = Feedback(verdict=result.verdict.value, heard=text.strip(), expected=target.expected,
-                      note=result.note, differing=result.differing)
+                      note=_check_note(result), differing=result.differing)
         if result.verdict is Verdict.UNCLEAR:
             fb.retry = True
             fb.note = "Type your answer, or press “I don't know”."
@@ -1001,13 +1002,14 @@ class LessonSession:
         if latency_ms is None:
             latency_ms = int((time.monotonic() - self._shown_at) * 1000)
 
-        heard = hear_and_check(self.stt, audio, expected, accept=target.accept, language=self.language)
+        heard = hear_and_check(self.stt, audio, expected, checker=self.checker, accept=target.accept,
+                               language=self.language)
         result = heard.result
         fb = Feedback(
             verdict=result.verdict.value,
             heard=heard.transcript.text,
             expected=expected,
-            note=result.note,
+            note=_check_note(result),
             differing=result.differing,
         )
         if result.verdict is Verdict.UNCLEAR:
@@ -1197,13 +1199,14 @@ class LessonSession:
         kind, _, key = item_id.rpartition(":")
         target = self._target(kind, key)
         expected = target.expected
-        heard = hear_and_check(self.stt, audio, expected, accept=target.accept, language=self.language)
+        heard = hear_and_check(self.stt, audio, expected, checker=self.checker, accept=target.accept,
+                               language=self.language)
         result = heard.result
         fb = Feedback(
             verdict=result.verdict.value,
             heard=heard.transcript.text,
             expected=expected,
-            note=result.note,
+            note=_check_note(result),
             differing=result.differing,
         )
         if result.verdict is Verdict.UNCLEAR:
@@ -1230,7 +1233,7 @@ class LessonSession:
             for text in heard:
                 # Spoken, a near miss counts too ("Toro fino" for todo fino): it only asks
                 # for the wanted phrase, it doesn't mark the card right.
-                v = check(self._text(other.es), text, accept=other.accept, spoken=spoken).verdict
+                v = self.checker.check(self._text(other.es), text, accept=other.accept, spoken=spoken).verdict
                 if v is Verdict.CORRECT or (spoken and v is Verdict.NEAR_MISS):
                     return other
         return None
@@ -1904,6 +1907,17 @@ def _first_letters(text: str) -> str:
     """The first letters of a phrase, as a hint: "adiós" -> "a", "hasta luego" -> "has"."""
     word = text.lstrip("¡¿").split(" ")[0]
     return word[:1] if len(word) <= 4 else word[:3]
+
+
+# What to tell the learner for each note code a checker can return.
+CHECK_NOTES = {
+    "accents": "Correct! With accents it's written: {form}",
+    "enye": "Correct! It's written with ñ: {form}",
+}
+
+
+def _check_note(result: CheckResult) -> str:
+    return CHECK_NOTES[result.note].format(form=result.matched) if result.note else ""
 
 
 def _retry_note(verdict: Verdict, differing: list[str]) -> str:

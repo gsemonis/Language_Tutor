@@ -1,6 +1,8 @@
 import pytest
 
-from langtutor.engine.checking import Verdict, check
+from langtutor.engine.checking import BaseChecker, SpanishChecker, Verdict, VenezuelanChecker, checker_for
+
+check = checker_for("es-VE").check
 
 
 @pytest.mark.parametrize(
@@ -41,7 +43,7 @@ def test_accept_list():
 
 def test_typed_missing_accent_is_correct_with_note():
     r = check("está", "esta", spoken=False)
-    assert r.verdict is Verdict.CORRECT and "está" in r.note
+    assert r.verdict is Verdict.CORRECT and (r.note, r.matched) == ("accents", "está")
 
 
 def test_typed_answer_gets_no_phonetic_leniency():
@@ -50,3 +52,24 @@ def test_typed_answer_gets_no_phonetic_leniency():
 
 def test_near_miss_marks_differing_word():
     assert check("buenas tardes", "buenos tardes").differing == ["buenas"]
+
+
+@pytest.mark.parametrize("code, cls", [
+    ("es-VE", VenezuelanChecker), ("es-MX", SpanishChecker), ("es", SpanishChecker), ("en-US", BaseChecker), ("", BaseChecker),
+])
+def test_checker_falls_back_from_country_to_language_to_neutral(code, cls):
+    assert type(checker_for(code)) is cls
+
+
+def test_venezuelan_sounds_stay_out_of_other_checkers():
+    for expected, said in (("estoy cansado", "ehtoy cansao"), ("dos", "do")):
+        assert checker_for("es-VE").check(expected, said).rule == "phonetic"
+        assert checker_for("es").check(expected, said).verdict is not Verdict.CORRECT
+    assert checker_for("es").check("vamos", "bamos").rule == "phonetic"  # true in all Spanish
+
+
+def test_neutral_checker_has_no_spanish_rules():
+    neutral = checker_for("en-US")
+    assert neutral.check("he likes coffee", "He likes coffee.").verdict is Verdict.CORRECT
+    for expected, said in (("he likes coffee", "he like coffee"), ("two dogs", "two dog"), ("very", "berry")):
+        assert neutral.check(expected, said).verdict is not Verdict.CORRECT

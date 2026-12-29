@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 
-from langtutor.engine.checking import CheckResult, check
+from langtutor.engine.checking import AnswerChecker, CheckResult
 from langtutor.speech.base import Audio, SpeechToText, Transcript
 
 TAIL_MIN_PROBABILITY = 0.5  # made-up endings seen so far scored 0.00-0.49
@@ -37,17 +37,18 @@ def hear_and_check(
     audio: Audio,
     expected: str,
     *,
+    checker: AnswerChecker,
     accept: tuple[str, ...] = (),
     language: str = "es",
 ) -> HeardAnswer:
     first = stt.transcribe(audio, language=language)
-    first_result = check(expected, first.text, accept=accept, spoken=True)
+    first_result = checker.check(expected, first.text, accept=accept, spoken=True)
     if first_result.correct or first_result.verdict.value == "unclear":
         return HeardAnswer(first_result, first, False, first.text)
 
     hint = expected.split(" / ")[0].replace("...", "").strip()
     second = _trim_unsure_tail(stt.transcribe(audio, language=language, hint=hint))
-    second_result = check(expected, second.text, accept=accept, spoken=True)
+    second_result = checker.check(expected, second.text, accept=accept, spoken=True)
     if second_result.correct:
         return HeardAnswer(second_result, second, True, first.text)
     return HeardAnswer(first_result, first, False, first.text)

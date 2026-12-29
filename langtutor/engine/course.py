@@ -94,6 +94,7 @@ class Course:
     raw: dict[str, Any] = field(repr=False)
     lessons: dict[int, Lesson] = field(default_factory=dict)
     sounds: dict[str, Any] = field(default_factory=dict, repr=False)  # sounds.yaml: lesson 0 (engine/sounds.py)
+    language_profile: str = ""  # e.g. "es-VE": languages/<code>.yaml, and which answer checker to use
 
     @property
     def items(self) -> dict[str, Item]:
@@ -164,7 +165,8 @@ def load_lesson(path: Path) -> Lesson:
 def load_course(course_dir: Path) -> Course:
     course_dir = Path(course_dir)
     raw = yaml.safe_load((course_dir / "course.yaml").read_text())
-    course = Course(path=course_dir, title=raw.get("title", ""), raw=raw)
+    course = Course(path=course_dir, title=raw.get("title", ""), raw=raw,
+                    language_profile=raw.get("language_profile", ""))
     for f in sorted((course_dir / "lessons").glob("*.yaml")):
         lesson = load_lesson(f)
         course.lessons[lesson.id] = lesson
