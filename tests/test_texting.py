@@ -88,6 +88,20 @@ def test_replies_get_a_better_line_only_for_real_mistakes_and_the_chat_ends():
     assert stats["texting"]["replies"] == 4 and stats["texting"]["corrections"][0]["better"] == "Soy de Ohio."
 
 
+def test_a_chat_may_close_after_two_replies_in_unit_2_and_the_limits_reach_the_prompt():
+    """Lessons 8-9 ran six replies and padded (2026-12-28): units 1-2 now take 2-4."""
+    texter = FakeTexter(finish_at=1)
+    s = lesson(8, texter)
+    assert (texter.contexts[0]["min_turns"], texter.contexts[0]["max_turns"]) == (2, 4)
+    assert s.current.total == 4
+    s.text_answer("Soy de Ohio.")
+    assert not s.current.chat["ended"]  # a goodbye before the fewest is ignored
+    assert s.text_answer("Chao.").chat["ended"]
+    from langtutor.tutor.texting import TextPartner
+    system = TextPartner(None, language="Spanish", instruction="English", dialect="")._system(texter.contexts[0])
+    assert "2 to 4" in system and "usted" in system
+
+
 def test_the_name_isnt_sent_and_empty_messages_are_refused():
     store = Store(":memory:")
     store.set_setting("learner_name", "Ana")

@@ -96,11 +96,23 @@ def test_name_is_never_sent():
 
 def test_conversation_stops_at_max_turns_even_if_not_finished():
     s, _ = to_chat(FakePartner(finish_at=99))
-    for _ in range(8):
+    most = s.current.chat["max_turns"]
+    for _ in range(most - 1):
         s.chat_answer("bien")
+    assert not s.current.chat["ended"]
+    s.chat_answer("bien")
     assert s.current.chat["ended"]
     with pytest.raises(ValueError):
         s.chat_answer("más")
+
+
+def test_conversation_and_texting_lengths_grow_with_the_unit():
+    """Units 1-2: 3-6 spoken turns, 2-4 texts (2026-12-28); then one more each unit."""
+    from langtutor.engine.session import turn_limits, CHAT_TURNS_START, TEXT_TURNS_START
+    assert [turn_limits(u, CHAT_TURNS_START, 10) for u in (1, 2, 3, 4)] == [(3, 6), (3, 6), (4, 7), (5, 8)]
+    assert [turn_limits(u, TEXT_TURNS_START, 8) for u in (2, 3, 9)] == [(2, 4), (3, 5), (6, 8)]
+    s, _ = to_chat(FakePartner(finish_at=99))
+    assert s.current.chat["max_turns"] == 6
 
 
 def test_early_goodbye_is_ignored_before_min_turns():

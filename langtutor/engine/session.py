@@ -65,8 +65,7 @@ from langtutor.speech.base import Audio, SpeechToText
 from langtutor.speech.sounds import is_vowel, segments, syllables
 from langtutor.tutor.chat import MAX_TURNS as CHAT_MAX_TURNS, MIN_TURNS as CHAT_MIN_TURNS
 from langtutor.tutor.llm import TutorUnavailable
-from langtutor.tutor.texting import MAX_TURNS as TEXT_MAX_TURNS, MIN_TURNS as TEXT_MIN_TURNS, NEW_FORMS, \
-    allowed_forms, forms_in
+from langtutor.tutor.texting import NEW_FORMS, allowed_forms, forms_in
 from langtutor.tutor.situation import situation_fits
 
 log = logging.getLogger(__name__)
@@ -86,6 +85,14 @@ LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: che
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
 REVIEW_TEXT = 8  # review lessons: due typing / reading cards
 REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things to say in unit 1 (lesson 6)
+# Conversation and texting length, (fewest, most) learner turns, grow with the unit: in units
+# 1-2, 4-8 spoken turns and 4-6 texts were more than the known phrases could fill (lessons
+# 8-9: the character repeated itself; 2026-12-28). One more per unit after that, up to a cap.
+CHAT_TURNS_START = (3, 6)
+TEXT_TURNS_START = (2, 4)
+TURNS_GROW_FROM_UNIT = 3
+CHAT_TURNS_CAP = 10
+TEXT_TURNS_CAP = 8
 CAN_DO_RATINGS = ("yes", "mostly", "not_yet")
 DRILL_ITEMS = 3  # phrases in a sound drill
 CHAT_FROM_LESSON = 3  # earlier lessons have too few phrases for a conversation
@@ -105,7 +112,7 @@ PRACTICE_MISSED = 5  # at most this many of them missed earlier today
 PRACTICE_TEXT = 4  # typing / reading cards among them
 PRACTICE_HEAR = 3  # listening cards among them, kept free for the weakest items
 PRACTICE_BUILDS = 3  # make-your-own prompts from recent lessons
-PRACTICE_CHAT_TURNS = 6
+PRACTICE_CHAT_TURNS = 6  # at most; never more than the latest lesson's limit
 PRACTICE_WORDS = 3  # hard words built up syllable by syllable
 PRACTICE_GOALS = ["Review your weakest and due phrases, aloud and by ear",
                   "Make your own sentences", "Your hard words, syllable by syllable",
@@ -1436,13 +1443,24 @@ class LessonSession:
                 "gender": self._chat["gender"], "role": lesson.conversation.get("role", ""),
                 "steps": list(lesson.conversation.get("steps") or []), "known": known,
                 "learner_gender": self.store.get_setting("learner_gender") or "",
-                "max_turns": self._chat_max}
+                "min_turns": self._chat_min, "max_turns": self._chat_max}
 
     @property
     def _chat_max(self) -> int:
+        _, most = turn_limits(self.lesson.unit, CHAT_TURNS_START, CHAT_TURNS_CAP)
         if self.practice_round:
-            return PRACTICE_CHAT_TURNS
-        return REVIEW_CHAT_TURNS if self.lesson.review else CHAT_MAX_TURNS
+            return min(PRACTICE_CHAT_TURNS, most)
+        return REVIEW_CHAT_TURNS if self.lesson.review else most
+
+    @property
+    def _chat_min(self) -> int:
+        if self.lesson.review and not self.practice_round:
+            return CHAT_MIN_TURNS
+        return turn_limits(self.lesson.unit, CHAT_TURNS_START, CHAT_TURNS_CAP)[0]
+
+    @property
+    def _text_limits(self) -> tuple[int, int]:
+        return turn_limits(self.lesson.unit, TEXT_TURNS_START, TEXT_TURNS_CAP)
 
     def _chat_step(self) -> Step:
         if self.partner is None:
@@ -1523,7 +1541,7 @@ class LessonSession:
         turns.append(them)
         self._chat["turns"] = turns
         you_turns = sum(1 for t in turns if t["you"])
-        self._chat["ended"] = (r.finished and you_turns >= CHAT_MIN_TURNS) or you_turns >= self._chat_max
+        self._chat["ended"] = (r.finished and you_turns >= self._chat_min) or you_turns >= self._chat_max
         self._step_counter += 1
         self.current = self._build_step()
         self._save()
@@ -1572,7 +1590,8 @@ class LessonSession:
                    "role": lesson.conversation.get("role", ""),
                    "known": [f"{it.es} = {it.en}" for it in self.course.items_up_to(lesson.id)],
                    "learner_gender": self.store.get_setting("learner_gender") or ""}
-        ctx = {k: v for k, v in ctx.items() if k not in ("steps", "max_turns")}
+        ctx = {k: v for k, v in ctx.items() if k not in ("steps",)}
+        ctx["min_turns"], ctx["max_turns"] = self._text_limits
         ctx.update(character=self._texting["character"], gender=self._texting["gender"],
                    forms_known=self._texting["forms_known"], forms_new=self._texting["forms_new"])
         return ctx
@@ -1623,11 +1642,11 @@ class LessonSession:
             id=self._step_counter, kind="text", item_id="text", phase_title=PHASE_TITLES["text"],
             es=self._fill(last["text"]), en=self._fill(last.get("en", ""), english=True),
             lines=lines, audio=audio, prompt_audio=False,
-            position=min(replies + 1, TEXT_MAX_TURNS), total=TEXT_MAX_TURNS,
+            position=min(replies + 1, self._text_limits[1]), total=self._text_limits[1],
             chat={"character": t["character"], "task": self._fill(t.get("task", ""), english=True),
                   "hint_en": self._fill(last.get("hint_en", ""), english=True),
                   "hint_es": self._fill(last.get("hint_es", "")),
-                  "turn": replies, "max_turns": TEXT_MAX_TURNS, "ended": t["ended"]},
+                  "turn": replies, "max_turns": self._text_limits[1], "ended": t["ended"]},
         )
         self._shown_at = time.monotonic()
         return step
@@ -1653,7 +1672,8 @@ class LessonSession:
         msgs.append(self._them_message(r))
         self._texting["messages"] = msgs
         replies = sum(1 for m in msgs if m["you"])
-        self._texting["ended"] = (r.finished and replies >= TEXT_MIN_TURNS) or replies >= TEXT_MAX_TURNS
+        fewest, most = self._text_limits
+        self._texting["ended"] = (r.finished and replies >= fewest) or replies >= most
         self._step_counter += 1
         self.current = self._build_step()
         self._save()
@@ -1798,6 +1818,15 @@ def _setting_text(setting: str | None) -> str:
 
 
 # Coarse sound classes for spotting sound-alikes: letters speech recognition often swaps.
+def turn_limits(unit: int, start: tuple[int, int], cap: int) -> tuple[int, int]:
+    """(fewest, most) learner turns for a conversation or text chat in this unit: `start`
+    until TURNS_GROW_FROM_UNIT, then one more each unit, the most up to `cap`."""
+    grow = max(0, unit - TURNS_GROW_FROM_UNIT + 1)
+    fewest, most = start
+    most2 = min(cap, most + grow)
+    return min(most2, fewest + (most2 - most)), most2
+
+
 def _one_alternative(target: Target, heard: str) -> Target:
     """For "chamo / chama", the form the learner said (closest to what was heard), so
     pronunciation is scored against one word, and so is the teacher's clip."""

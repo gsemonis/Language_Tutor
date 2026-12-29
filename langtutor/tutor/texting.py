@@ -21,7 +21,7 @@ from pydantic import BaseModel, Field
 from langtutor.tutor.chat import _learner
 from langtutor.tutor.llm import LLM
 
-MAX_TURNS = 6  # learner replies
+MAX_TURNS = 6  # learner replies, unless the session passes its own limits (shorter early on)
 MIN_TURNS = 4  # the character may close the chat from here
 NEW_FORMS = 2  # short forms introduced per chat
 
@@ -67,8 +67,12 @@ the same message written properly.
 - Vary your reactions: don't start every message the same way (not "chevere!" each time; at most once or twice in the whole chat). Laughter (jaja) at most twice in the whole chat.
 - Never leave a placeholder like "..." or "X": make up the detail (a whole phone number, a \
 city, a name) and write it out.
-- Every message moves the chat forward; never ask again something already asked or answered. \
-Ask how they are only once, in any form.
+- Your first message opens the chat: greet them and start the topic. Don't answer a question \
+nobody has asked yet.
+- Every message moves the chat forward; never ask again something already asked or answered, \
+and don't repeat what you've already said about yourself. Ask how they are only once, in any form.
+- Keep one register all chat. If you call the learner usted, stay polite: no slang such as \
+pana, chamo, epa or épale. If you use tú, stay with tú.
 - Steer toward: {goals}.
 
 The learner's messages:
@@ -76,16 +80,20 @@ The learner's messages:
 - Short forms, missing accents, missing ¿ ¡ and lowercase are NOT mistakes in a text chat. Nor \
 are short answers ("bien", "sí, de Ohio"): people text that way.
 - A real mistake (wrong word, wrong form such as tú/usted or soy/es, a missing word that \
-makes it wrong, or a reply that ignores your question) goes in `better`: their message corrected, in full standard spelling, \
+makes it wrong, or a reply that ignores your question) goes in `better`. If you call the \
+learner usted, they should use usted with you too: a tú form to you (eres, tienes, tú, te, \
+¿y tú?) is a real mistake ("¿de dónde eres?" -> "¿De dónde es usted?"): their message corrected, in full standard spelling, \
 changing as little as possible, with `why`. Otherwise `better` and `why` are null. They are \
 only about the learner's last message.
 - If you can't tell what they meant, ask the way a person would ("¿cómo así?", "no entendí").
 - If they write in English, reply in character with a simple question that helps them say it \
 in {language}.
 
-Length: aim for {min_turns} to {max_turns} learner messages. If the learner says goodbye from \
-message {min_turns} on, say goodbye back and close (finished=true). On learner message \
-{max_turns}, close it with a goodbye that fits.
+Length: short. This learner knows few phrases yet, so the chat is {min_turns} to {max_turns} \
+learner messages. Once the goal is done and the learner has written {min_turns} messages, close \
+it with a goodbye (finished=true) rather than asking more. If the learner says goodbye from \
+message {min_turns} on, say goodbye back and close. On learner message {max_turns}, close it \
+with a goodbye that fits.
 
 Hints: hint_en is an idea for the learner's next message; hint_es is just that message in full \
 standard spelling, using known phrases. On a closing message, the hint is how to say bye.
@@ -136,7 +144,9 @@ class TextPartner:
             if old:
                 parts.append("Short forms you may use freely: " + ", ".join(f"{f['short']} ({f['full'] or 'laughter'})" for f in old) + ".")
             if new:
-                parts.append("New today, use each one in your first two messages: " + ", ".join(f"{f['short']} ({f['full'] or 'laughter'})" for f in new) + ".")
+                parts.append("New today: " + ", ".join(f"{f['short']} ({f['full'] or 'laughter'})" for f in new)
+                             + ". Use each where it fits naturally, early in the chat if you can; leave one "
+                             "out rather than force it into a message where it makes no sense.")
             forms = " ".join(parts) + " No other short forms or abbreviations."
         else:
             forms = "Don't use short forms or abbreviations yet."
@@ -144,7 +154,7 @@ class TextPartner:
                              setting=ctx["setting"], role=f", {ctx['role']}" if ctx.get("role") else "",
                              learner=_learner(ctx), forms=forms,
                              goals="; ".join(ctx.get("goals") or []) or "a friendly chat",
-                             min_turns=MIN_TURNS, max_turns=MAX_TURNS, dialect=self.dialect)
+                             min_turns=_limits(ctx)[0], max_turns=_limits(ctx)[1], dialect=self.dialect)
 
     def open(self, ctx: dict[str, Any], session_id: int | None = None) -> TextOpening:
         user = _render(ctx, []) + "\n\nSend your first message, and write the learner's goal."
@@ -153,12 +163,20 @@ class TextPartner:
 
     def reply(self, ctx: dict[str, Any], messages: list[dict[str, Any]], session_id: int | None = None) -> TextReply:
         n = sum(1 for m in messages if m["you"])
-        note = f"\n\nThat was learner message {n} of at most {MAX_TURNS}."
-        if n >= MAX_TURNS:
+        fewest, most = _limits(ctx)
+        note = f"\n\nThat was learner message {n} of at most {most}."
+        if n >= most:
             note += " Close the chat now."
+        elif n >= fewest:
+            note += " If the goal is done, close the chat now with a goodbye."
         user = _render(ctx, messages) + note + "\n\nYour next message:"
         return self.llm.parse("text", self._system(ctx), user, TextReply, session_id=session_id,
                               request={"context": ctx, "messages": messages}, max_tokens=3000)
+
+
+def _limits(ctx: dict[str, Any]) -> tuple[int, int]:
+    """(fewest, most) learner messages: from the session if it gives them."""
+    return int(ctx.get("min_turns") or MIN_TURNS), int(ctx.get("max_turns") or MAX_TURNS)
 
 
 def _render(ctx: dict[str, Any], messages: list[dict[str, Any]]) -> str:

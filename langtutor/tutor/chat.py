@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 from langtutor.tutor.llm import LLM
 
 MAX_TURNS = 8  # learner turns
-MIN_TURNS = 4  # the character may close the scene from here
+MIN_TURNS = 4  # the character may close the scene from here (the session may pass fewer)
 WRAP_FROM = 6  # turn at which the character starts closing the scene
 
 
@@ -149,7 +149,7 @@ class ChatPartner:
         return SYSTEM.format(character=ctx["character"], gender=gender, language=self.language,
                              setting=ctx["setting"], goals="; ".join(ctx.get("goals") or []) or "a friendly chat",
                              wrap_from=_limits(ctx)[0], max_turns=_limits(ctx)[1], dialect=self.dialect,
-                             learner=_learner(ctx), min_turns=MIN_TURNS,
+                             learner=_learner(ctx), min_turns=int(ctx.get("min_turns") or MIN_TURNS),
                              role=f", {ctx['role']}" if ctx.get("role") else "", steps=_steps(ctx))
 
     def open(self, ctx: dict[str, Any], session_id: int | None = None) -> Opening:
@@ -197,7 +197,8 @@ def _steps(ctx: dict[str, Any]) -> str:
 def _limits(ctx: dict[str, Any]) -> tuple[int, int]:
     """(turn to start closing the scene, last turn): longer in review lessons."""
     max_turns = int(ctx.get("max_turns") or MAX_TURNS)
-    return max_turns - (MAX_TURNS - WRAP_FROM), max_turns
+    wrap_from = max_turns - (MAX_TURNS - WRAP_FROM)
+    return max(wrap_from, int(ctx.get("min_turns") or 0)), max_turns
 
 
 def _render(ctx: dict[str, Any], turns: list[dict[str, Any]]) -> str:
