@@ -22,7 +22,8 @@ class FakeTexter:
 
     def _msg(self, cls, n, **kw):
         return cls(text=f"hola {n} q tal? jaja", full=f"Hola {n}, ¿qué tal?", en=f"hi {n}", better=None, why=None,
-                   hint_en="say hi", hint_es="Hola.", finished=n >= self.finish_at, **kw)
+                   hint_en="say hi", hint_es="Hola.", goal_done=n >= self.finish_at,
+                   finished=n >= self.finish_at, **kw)
 
     def open(self, ctx, session_id=None):
         self.contexts.append(ctx)
@@ -133,3 +134,34 @@ def test_texting_resumes():
     s.text_answer("Hola.")
     back = LessonSession.resume(s.session_id, COURSE, store, FakeSTT(), FakeVoice(), texter=FakeTexter())
     assert back.current.kind == "text" and len(back.current.lines) == 3
+
+
+def test_a_goodbye_before_the_goal_is_done_is_asked_again():
+    # Lesson 10: the character said bye after two replies, with half the goal undone.
+    from langtutor.tutor.texting import TextPartner
+
+    class FakeLLM:
+        def __init__(self, replies):
+            self.replies, self.users = list(replies), []
+
+        def parse(self, kind, system, user, schema, **kw):
+            self.users.append(user)
+            return self.replies.pop(0)
+
+    def msg(finished, goal_done):
+        return TextReply(text="t", full="t", en="t", better=None, why=None, hint_en="h", hint_es="h",
+                         goal_done=goal_done, finished=finished)
+
+    ctx = {"character": "Valeria", "setting": "A party.", "min_turns": 2, "max_turns": 4,
+           "task": "Give your number and ask for Valeria's."}
+    msgs = [{"you": False, "text": "hola"}, {"you": True, "text": "hola"},
+            {"you": False, "text": "q mas"}, {"you": True, "text": "bien"}]
+    llm = FakeLLM([msg(True, False), msg(False, False)])
+    r = TextPartner(llm, language="Spanish", instruction="English", dialect="").reply(ctx, msgs)
+    assert not r.finished and len(llm.users) == 2 and "isn't done" in llm.users[1]
+    assert "ask for Valeria's" in llm.users[0]  # the goal is in the prompt
+    llm = FakeLLM([msg(True, True)])  # goal done: the goodbye stands
+    assert TextPartner(llm, language="Spanish", instruction="English", dialect="").reply(ctx, msgs).finished
+    msgs4 = msgs + [{"you": False, "text": "x"}, {"you": True, "text": "y"}] * 2
+    llm = FakeLLM([msg(True, False)])  # at the most turns: closes anyway
+    assert TextPartner(llm, language="Spanish", instruction="English", dialect="").reply(ctx, msgs4).finished

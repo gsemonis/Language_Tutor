@@ -121,6 +121,24 @@ def test_near_miss_gets_a_hint():
     assert fb.verdict == "near_miss" and fb.retry and "buenas" in fb.note
 
 
+def test_a_near_miss_said_right_is_rescued_by_the_score_but_not_a_swapped_sound():
+    # "diece ocho" for dieciocho scored 95 (lesson 10): recognition split the word.
+    def pron(score, lowest):
+        return lambda audio, text: (score, [{"word": w, "accuracy": score, "error": "None"} for w in text.split()],
+                                    [[score, lowest]])
+
+    s, _ = make(pron=pron(95.0, 90.0))
+    while not (s.current.kind == "say" and s.current.item_id == "buenas-tardes"):
+        act(s)
+    fb, _ = s.answer("buenos tardes")
+    assert fb.verdict == "correct" and "pronunciation score" in fb.note
+    s, _ = make(pron=pron(95.0, 0.0))  # the a said as o scores near 0: a real slip
+    while not (s.current.kind == "say" and s.current.item_id == "buenas-tardes"):
+        act(s)
+    fb, _ = s.answer("buenos tardes")
+    assert fb.verdict == "near_miss" and fb.retry
+
+
 def test_silence_is_not_counted():
     s, _ = make()
     while s.current.kind == "listen":

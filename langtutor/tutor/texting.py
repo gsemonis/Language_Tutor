@@ -38,6 +38,8 @@ class TextReply(BaseModel):
                                         "language. Else null")
     hint_en: str = Field(description="An idea for the learner's next message, in the instruction language")
     hint_es: str = Field(description="A simple way to write that, in full standard spelling, using phrases they know")
+    goal_done: bool = Field(description="True only if every part of the learner's goal has happened in the "
+                                        "chat, counting this message")
     finished: bool = Field(description="True if your message closes the chat")
 
 
@@ -74,6 +76,9 @@ and don't repeat what you've already said about yourself. Ask how they are only 
 - Keep one register all chat. If you call the learner usted, stay polite: no slang such as \
 pana, chamo, epa or épale. If you use tú, stay with tú.
 - Steer toward: {goals}.
+- Use each known phrase only with the meaning the list gives it. "¿Cuántos son?" asks how \
+many people there are, not how many digits; if a phrase doesn't fit what you mean, say \
+something else.
 
 The learner's messages:
 - Don't correct inside your message, and don't explain grammar.
@@ -90,8 +95,9 @@ only about the learner's last message.
 in {language}.
 
 Length: short. This learner knows few phrases yet, so the chat is {min_turns} to {max_turns} \
-learner messages. Once the goal is done and the learner has written {min_turns} messages, close \
-it with a goodbye (finished=true) rather than asking more. If the learner says goodbye from \
+learner messages. Once the goal is done (every part of it: if it says to give a number and ask \
+for yours, both have happened) and the learner has written {min_turns} messages, close it with \
+a goodbye (finished=true) rather than asking more. Until then, steer toward the part still missing. If the learner says goodbye from \
 message {min_turns} on, say goodbye back and close. On learner message {max_turns}, close it \
 with a goodbye that fits.
 
@@ -170,8 +176,17 @@ class TextPartner:
         elif n >= fewest:
             note += " If the goal is done, close the chat now with a goodbye."
         user = _render(ctx, messages) + note + "\n\nYour next message:"
-        return self.llm.parse("text", self._system(ctx), user, TextReply, session_id=session_id,
-                              request={"context": ctx, "messages": messages}, max_tokens=3000)
+        r = self.llm.parse("text", self._system(ctx), user, TextReply, session_id=session_id,
+                           request={"context": ctx, "messages": messages}, max_tokens=3000)
+        if r.finished and not r.goal_done and n < most:
+            # Lesson 10 closed after two replies with half the goal undone: ask once more.
+            user = (_render(ctx, messages) + f"\n\nThat was learner message {n} of at most {most}. "
+                    "The goal isn't done yet, so don't close: write a message that moves toward the "
+                    "part still missing.\n\nYour next message:")
+            r = self.llm.parse("text", self._system(ctx), user, TextReply, session_id=session_id,
+                               request={"context": ctx, "messages": messages, "retry": "goal not done"},
+                               max_tokens=3000)
+        return r
 
 
 def _limits(ctx: dict[str, Any]) -> tuple[int, int]:
@@ -181,6 +196,8 @@ def _limits(ctx: dict[str, Any]) -> tuple[int, int]:
 
 def _render(ctx: dict[str, Any], messages: list[dict[str, Any]]) -> str:
     lines = [f"Lesson {ctx.get('lesson_id')}: {ctx.get('lesson_title')}"]
+    if ctx.get("task"):
+        lines.append(f"The learner's goal for this chat: {ctx['task']}")
     if ctx.get("known"):
         lines.append("Phrases the learner has met (today's are last):\n" + "\n".join(f"- {k}" for k in ctx["known"]))
     if messages:

@@ -1023,9 +1023,10 @@ class LessonSession:
         """Rate or retry after a spoken or typed answer has been checked."""
         item, expected = target.item, target.expected
         spoken = audio is not None
-        # Lesson 0 rescues near misses too: spelled letters are where recognition guesses most
-        # ("J. O." for "ye, o").
-        rescue = result.verdict is Verdict.WRONG or (self.sounds is not None and result.verdict is Verdict.NEAR_MISS)
+        # Near misses too: spelled letters ("J. O." for "ye, o") and split words ("diece ocho" for
+        # dieciocho, scored 95; lesson 10). A swapped sound ("buenos tardes") scores near 0 and
+        # isn't rescued.
+        rescue = result.verdict in (Verdict.WRONG, Verdict.NEAR_MISS)
         if spoken and rescue and any(responses):
             # Speech recognition may have misspelled a word that was said right: let the
             # pronunciation score decide, and show it either way.
@@ -1648,7 +1649,8 @@ class LessonSession:
         ctx = {k: v for k, v in ctx.items() if k not in ("steps",)}
         ctx["min_turns"], ctx["max_turns"] = self._text_limits
         ctx.update(character=self._texting["character"], gender=self._texting["gender"],
-                   forms_known=self._texting["forms_known"], forms_new=self._texting["forms_new"])
+                   forms_known=self._texting["forms_known"], forms_new=self._texting["forms_new"],
+                   task=self._texting.get("task", ""))
         return ctx
 
     def _text_step(self) -> Step:
