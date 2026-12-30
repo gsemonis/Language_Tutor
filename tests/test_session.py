@@ -608,7 +608,8 @@ def test_a_near_miss_of_another_right_answer_counts_as_also_right():
 
 
 def test_a_misheard_open_phrase_is_scored_without_its_placeholder():
-    """Lesson 7: "es de" said well, heard as "Éste" or spelled out as "S. D." (2026-12-27)."""
+    """Lesson 7: "es de" said well, heard as "Éste" (2026-12-27). es de now has a whole phrase,
+    so this uses soy de...: an open phrase is scored as "soy de", without its placeholder."""
     texts = []
 
     def pron(audio, text):
@@ -616,10 +617,10 @@ def test_a_misheard_open_phrase_is_scored_without_its_placeholder():
         return (91.0, [{"word": w, "accuracy": 85.0, "error": "None"} for w in text.split()], [[90.0, 90.0]] * 2)
 
     s = LessonSession(COURSE, 7, Store(":memory:"), FakeSTT(), FakeVoice(), pron=pron, rng=random.Random(0))
-    while not (s.current.kind == "say" and s.current.item_id == "es-de"):
+    while not (s.current.kind == "say" and s.current.item_id == "soy-de"):
         act(s)
-    fb, _ = s.answer("S. D.")
-    assert fb.verdict == "correct" and "es de" in texts and not any("." in t for t in texts)
+    fb, _ = s.answer("Sólo.")
+    assert fb.verdict == "correct" and "soy de" in texts and not any("." in t for t in texts)
 
 
 def _lesson7_at(item_id, pron):
@@ -689,3 +690,25 @@ def test_open_session_per_lesson_and_left_behind_when_restarted():
     assert store.open_session_id() == b.session_id
     run_through(b)
     assert store.open_session_id() is None  # the abandoned first copy isn't offered again
+
+
+def test_an_item_with_a_whole_phrase_is_said_as_the_phrase():
+    # "es de..." on its own is misheard even in the teacher's voice; say "Ella es de Venezuela."
+    s = LessonSession(COURSE, 7, Store(":memory:"), FakeSTT(), FakeVoice(), rng=random.Random(0))
+    seen = {}
+    while s.current.kind != "done":
+        st = s.current
+        if st.item_id == "es-de" and st.kind not in seen:
+            seen[st.kind] = (st.en, st.es)
+            if st.kind == "say":
+                fb, _ = s.answer("Es de Venezuela.")  # the fragment, or another place, still counts
+                assert fb.verdict == "correct"
+                continue
+            if st.kind == "recall":
+                fb, _ = s.answer("S. D.")  # letters for the fragment
+                assert fb.verdict == "correct"
+                continue
+        act(s)
+    assert seen["say"] == ("she's from Venezuela", "Ella es de Venezuela.")
+    assert seen["recall"] == ("she's from Venezuela", "Ella es de Venezuela.")
+    assert seen["hear"][1] == "es de..."  # hearing and reading keep the fragment

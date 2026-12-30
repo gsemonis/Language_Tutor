@@ -74,6 +74,7 @@ log = logging.getLogger(__name__)
 LISTEN_VOICES = 3  # each new item heard in this many voices
 GROUP_SIZE = 4  # new items taught together before moving on
 RECALL_KINDS = ("recall", "mix")  # English shown, say the Spanish (produce facet)
+WHOLE_KINDS = ("say", *RECALL_KINDS)  # said steps that use an item's whole phrase, if it has one
 PRODUCE_KINDS = (*RECALL_KINDS, "type")  # English shown, give the Spanish (said or typed)
 CHOICE_KINDS = ("hear", "read")  # rated steps answered by picking a meaning
 RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
@@ -695,6 +696,9 @@ class LessonSession:
             phase_title=self._phase_title(kind, item),
             choices=choices,
         )
+        if kind in WHOLE_KINDS and item.whole_es:
+            step.en, step.es = item.whole_en, self._text(item.whole_es)
+            step.audio = [self.voice.say(self._text(item.whole_es), role="teacher")]
         if kind == "drill":
             sound = self._carry.get("sound_drill") or ""
             tip = self.sound_tips.get(sound, "")
@@ -871,6 +875,10 @@ class LessonSession:
             better = self._chat["takeaways"][int(key)]["better"]
             return Target(self._fill(better, check=True), (), self._fill(better, audio=True))
         item = self._item(key)
+        if kind in WHOLE_KINDS and item.whole_es:
+            # The fragment on its own ("es de" for "Ella es de Venezuela.") still counts.
+            return Target(self._text(item.whole_es), (self._text(item.es), *item.accept),
+                          self._text(item.whole_es), item)
         return Target(self._text(item.es), item.accept, self._audio_text(item), item)
 
     def _in_mix(self) -> bool:

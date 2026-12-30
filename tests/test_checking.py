@@ -79,3 +79,19 @@ def test_neutral_checker_has_no_spanish_rules():
     assert neutral.check("he likes coffee", "He likes coffee.").verdict is Verdict.CORRECT
     for expected, said in (("he likes coffee", "he like coffee"), ("two dogs", "two dog"), ("very", "berry")):
         assert neutral.check(expected, said).verdict is not Verdict.CORRECT
+
+
+@pytest.mark.parametrize("said", ["S. D.", "Sd.", "Es D.", "S.D."])
+def test_letters_written_by_speech_recognition_are_read_as_sounds(said):
+    # Whisper writes a short "es de" as letters, even for the teacher's own clip (lesson 10).
+    r = check("es de...", said)
+    assert r.verdict is Verdict.CORRECT and r.rule == "letters"
+
+
+def test_letters_for_a_different_sound_stay_a_near_miss():
+    assert check("es de...", "S. T.").verdict is Verdict.NEAR_MISS  # es te: one sound off
+    assert check("es de...", "Este.").verdict is not Verdict.CORRECT  # a real word, said differently
+
+
+def test_letters_aren_t_read_as_sounds_in_other_languages():
+    assert checker_for("en-US").check("es de", "S. D.").verdict is not Verdict.CORRECT

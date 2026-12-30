@@ -6,7 +6,8 @@ Pipeline (docs/engine_design.md, section 5):
      (typed: also a spelling slip the language lets pass, such as n for ñ)
   3. same letters ignoring spaces ("epa lechamo")  -> correct   (Whisper splits slang oddly)
   4. numbers written as digits ("6" for seis, "0414" for cero cuatro catorce), then the
-     same sound under the language's rules         -> correct   (spoken answers only)
+     same sound under the language's rules, then letters read as sounds ("S. D." for
+     "es de")                                      -> correct   (spoken answers only)
   5. close (one word off, or similar enough)       -> near_miss
   6. nothing usable                                -> unclear   (ask again, not counted)
   7. otherwise                                     -> wrong
@@ -77,6 +78,11 @@ class BaseChecker:
         """Language step: texts with the same key sound the same. `text` is normalised."""
         return text
 
+    def letter_sounds(self, text: str) -> str:
+        """Language step: `text` with letters written by speech recognition ("s d") replaced
+        by the sounds they stand for ("es de"). `text` is normalised."""
+        return text
+
     def check(self, expected: str, response: str, *, accept: tuple[str, ...] = (),
               spoken: bool = True) -> CheckResult:
         resp = self.normalise(response or "")
@@ -119,6 +125,17 @@ class BaseChecker:
                 exp_key, resp_key = self.sound_key(self.normalise(form)), self.sound_key(resp)
                 if self.matches(exp_key, resp_key) or self.matches(exp_key.replace(" ", ""), resp_key.replace(" ", "")):
                     return CheckResult(Verdict.CORRECT, matched=form, rule="phonetic")
+
+        if spoken:
+            # Speech recognition writes a short answer it can't place as letters: "S. D." for
+            # "es de" (the teacher's own clip too). Read the letters as the sounds they stand for.
+            said = self.letter_sounds(resp)
+            if said != resp:
+                for form, _ in forms:
+                    exp_key, said_key = self.sound_key(self.normalise(form)), self.sound_key(said)
+                    if self.matches(exp_key, said_key):
+                        return CheckResult(Verdict.CORRECT, matched=form, rule="letters")
+                resp = said  # "S. T." is then a near miss on "es te", not wrong
 
         return self._closest([form for form, _ in forms], resp, spoken)
 

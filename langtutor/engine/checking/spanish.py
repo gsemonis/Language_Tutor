@@ -14,6 +14,19 @@ class SpanishChecker(BaseChecker):
         "cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince "
         "dieciseis diecisiete dieciocho diecinueve veinte".split())}
 
+    # How a letter written by speech recognition sounds: Whisper writes "S" for "es" and "D"
+    # for "de". Vowels and y are left alone: they're Spanish words (a, o, e, u, y).
+    letter_sound = {**{c: "e" + c for c in "flmns"}, **{c: c + "e" for c in "bdgptv"}, "c": "se", "z": "se"}
+
+    def letter_sounds(self, text: str) -> str:
+        # Only whole words made of such letters ("s", "sd"): a short run of consonants
+        # isn't a Spanish word.
+        def said(w: str) -> str:
+            if len(w) <= 3 and all(c in self.letter_sound for c in w):
+                return " ".join(self.letter_sound[c] for c in w)
+            return w
+        return " ".join(said(w) for w in text.split())
+
     def strip_accents(self, text: str) -> str:
         """ñ is kept: it's a letter, not an n with an accent."""
         text = text.replace("ñ", "\0").replace("Ñ", "\0")

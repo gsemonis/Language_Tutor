@@ -26,6 +26,11 @@ class Item:
     accept: tuple[str, ...] = ()  # other correct answers
     say: str = ""  # optional respelled text for audio (e.g. Venezuelan "ehtoy"); display uses `es`
     same_as: tuple[str, ...] = ()  # ids of items with nearly the same meaning (also-right answers)
+    # Optional whole phrase ("Ella es de Venezuela.") said in place of a fragment ("es de...")
+    # when the learner says the item: speech recognition mishears a lone fragment, even the
+    # teacher's own clip, and phrases are learned better in context. yaml: whole: {en:, es:}
+    whole_en: str = ""
+    whole_es: str = ""
 
 
 @dataclass(frozen=True)
@@ -125,6 +130,8 @@ def _item(d: dict[str, Any], lesson_id: int) -> Item:
         accept=tuple(d.get("accept", ())),
         say=d.get("say", ""),
         same_as=tuple(d.get("same_as", ())),
+        whole_en=(d.get("whole") or {}).get("en", ""),
+        whole_es=(d.get("whole") or {}).get("es", ""),
     )
 
 
@@ -193,6 +200,8 @@ def validate(course: Course) -> list[str]:
             for other in it.same_as:
                 if other not in course.items:
                     problems.append(f"{where}: same_as refers to unknown item {other!r}")
+            if bool(it.whole_en) != bool(it.whole_es):
+                problems.append(f"{where}: whole needs en and es")
             if it.tier not in ("core", "culture"):
                 problems.append(f"{where}: unknown tier {it.tier!r}")
         for lid in lesson.review_lessons:

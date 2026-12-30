@@ -15,7 +15,7 @@ new_items:
   - {id: "de-donde-eres", es: "¿de dónde eres?", en: "where are you from? (informal)", notes: "dónde = where, de = from: literally 'from where are you?'."}
   - {id: "soy-de", es: "soy de...", en: "I'm from...", notes: "Soy de Estados Unidos. Soy de Caracas.", accept: ["yo soy de..."]}
   - {id: "de-donde-es-usted", es: "¿de dónde es usted?", en: "where are you from? (formal)", notes: "For older people and strangers, like ¿cómo está usted?"}
-  - {id: "es-de", es: "es de...", en: "he's / she's from... (or formal: you're from...)", notes: "Ella es de Venezuela. Él es de México. Say it as one word, ez-de, with a short e both times, as in bet: not ays day.", accept: ["él es de...", "ella es de...", "usted es de..."]}
+  - {id: "es-de", es: "es de...", en: "he's / she's from... (or formal: you're from...)", notes: "Ella es de Venezuela. Él es de México. Say it as one word, ez-de, with a short e both times, as in bet: not ays day.", accept: ["él es de...", "ella es de...", "usted es de..."], whole: {en: "she's from Venezuela", es: "Ella es de Venezuela."}}
   - {id: "y-usted", es: "¿y usted?", en: "and you? (formal)", notes: "The polite ¿y tú?, for older people and strangers."}
   - {id: "estados-unidos", es: "Estados Unidos", en: "the United States", notes: "Often said 'Ehtados Unidos' in Venezuela: the s before a consonant goes soft.", accept: ["los Estados Unidos"]}
   - {id: "venezuela", es: "Venezuela", en: "Venezuela"}
