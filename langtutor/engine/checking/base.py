@@ -104,9 +104,14 @@ class BaseChecker:
             if self.matches(self.normalise(form).replace(" ", ""), resp.replace(" ", "")):
                 return CheckResult(Verdict.CORRECT, matched=form, rule="spaces")
 
-        if spoken and any(c.isdigit() for c in resp):
+        if spoken:
             for form, _ in forms:
-                if self.matches(self._digits(self.normalise(form)), self._digits(resp)):
+                exp_digits = self._digits(self.normalise(form))
+                # Digits written by speech recognition ("0414"), or a long number said another
+                # way: "cero cuatro uno cuatro" is cero cuatro catorce digit by digit. Not for
+                # short numbers: "uno dos" isn't doce.
+                if (any(c.isdigit() for c in resp) or re.search(r"\d{4}", exp_digits)) and \
+                        self.matches(exp_digits, self._digits(resp)):
                     return CheckResult(Verdict.CORRECT, matched=form, rule="numbers")
 
         if spoken:

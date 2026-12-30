@@ -19,6 +19,12 @@ check = checker_for("es-VE").check
         ("seis", "6", True, Verdict.CORRECT, "numbers"),  # Whisper writes numbers as digits
         ("mi número es cero cuatro catorce, quince, veinte", "Mi número es 0414-15-20.", True, Verdict.CORRECT, "numbers"),
         ("somos doce", "Somos 12.", True, Verdict.CORRECT, "numbers"),
+        # A phone number said digit by digit (lesson 10, real Whisper output)
+        ("Mi número es cero cuatro catorce, cinco uno dos, doce, veinte.",
+         "Mi número es cero, cuatro, uno, cuatro, cinco, uno, dos, uno, dos, dos, cero.", True, Verdict.CORRECT, "numbers"),
+        ("Mi número es cero cuatro catorce, cinco uno dos, doce, veinte.",
+         "Mi número es cero, cuatro, uno, cuatro, cinco, uno, dos, uno, dos, dos, uno.", True, Verdict.WRONG, "none"),  # one digit off
+        ("doce", "uno dos", True, Verdict.WRONG, "none"),  # short numbers: the word is the point
         ("somos doce", "Somos 11.", True, Verdict.NEAR_MISS, "near"),
         ("seis", "6", False, Verdict.WRONG, "none"),  # typed: the word is the point
         ("me llamo...", "Me llamo Gabriel", True, Verdict.CORRECT, "exact"),
