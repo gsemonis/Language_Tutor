@@ -64,3 +64,12 @@ def test_review_is_logged():
     s.review("hola", "produce", Attempt(correct=True, latency_ms=1200), expected="hola", response="ola", verdict="correct")
     row = s.store.db.execute("SELECT * FROM review_log").fetchone()
     assert row["rating"] == int(Rating.Good) and row["latency_ms"] == 1200 and row["response"] == "ola"
+
+
+def test_fast_means_the_learners_fastest_quarter():
+    store = Store(":memory:")
+    for i, ms in enumerate([1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000]):
+        store.db.execute("INSERT INTO review_log (item_id, facet, at, rating, latency_ms) VALUES (?, 'produce', ?, 3, ?)",
+                         (f"x{i}", f"2026-12-31T10:0{i}:00+00:00", ms))
+    assert store.latency_quantile_ms("produce", 0.25) == 3000  # 2 of 8 are faster
+    assert store.latency_quantile_ms("write", 0.25) is None

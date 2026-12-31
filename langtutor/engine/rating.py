@@ -57,16 +57,17 @@ def pron_close_to_native(
     return True
 
 
-def infer_rating(a: Attempt, median_latency_ms: float | None = None, speed_enabled: bool = False) -> Rating:
+def infer_rating(a: Attempt, fast_ms: float | None = None, speed_enabled: bool = False) -> Rating:
+    """fast_ms: answers quicker than this count as fast (the learner's own fastest quarter)."""
     if not a.correct or a.answer_revealed:
         return Rating.Again
     if a.tries > 1 or a.hint_used:
         return Rating.Hard
     fast = (
         speed_enabled
-        and median_latency_ms is not None
+        and fast_ms is not None
         and a.latency_ms is not None
-        and a.latency_ms < median_latency_ms
+        and a.latency_ms < fast_ms
     )
     if fast and (not a.spoken or a.pron_close is True):
         return Rating.Easy

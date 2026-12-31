@@ -12,6 +12,7 @@ session can bring it back until it's recalled once (successive relearning).
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -26,6 +27,10 @@ UNLOCKS = {"produce": "write", "write": "read"}  # success on key unlocks value
 TARGET_RETENTION = 0.9
 SPEED_EASY_AFTER = timedelta(days=14)  # speed-based Easy only after this much history
 MIN_LATENCY_SAMPLES = 20
+# Easy needs an answer faster than 3 of 4 of the learner's own: at the median, 38% of first-try
+# spoken answers would be Easy, too many while recall is 70-80% (lesson 12 review, 2026-12-31).
+FAST_QUANTILE = 0.25
+PARAMS_SETTING = "fsrs_parameters"  # tuned FSRS parameters, a JSON list (tools/tune_fsrs.py)
 
 
 @dataclass
@@ -46,7 +51,10 @@ class ReviewOutcome:
 class ReviewScheduler:
     def __init__(self, store: Store, desired_retention: float = TARGET_RETENTION, fuzz: bool = True) -> None:
         self.store = store
-        self.fsrs = Scheduler(desired_retention=desired_retention, enable_fuzzing=fuzz)
+        # Parameters fitted to the learner's reviews (tools/tune_fsrs.py), else FSRS's defaults.
+        tuned = store.get_setting(PARAMS_SETTING)
+        params = {"parameters": json.loads(tuned)} if tuned else {}
+        self.fsrs = Scheduler(**params, desired_retention=desired_retention, enable_fuzzing=fuzz)
 
     # --- introducing items --------------------------------------------------------
     def introduce(self, item_id: str, at: datetime | None = None) -> list[str]:
@@ -93,9 +101,9 @@ class ReviewScheduler:
         if stored is None:
             raise KeyError(f"no {facet} card for {item_id!r}")
 
-        median = self.store.median_latency_ms(facet)
-        enough = median is not None and self._latency_samples(facet) >= MIN_LATENCY_SAMPLES
-        rating = infer_rating(attempt, median if enough else None, self.speed_enabled(at))
+        fast = self.store.latency_quantile_ms(facet, FAST_QUANTILE)
+        enough = fast is not None and self._latency_samples(facet) >= MIN_LATENCY_SAMPLES
+        rating = infer_rating(attempt, fast if enough else None, self.speed_enabled(at))
 
         card, _ = self.fsrs.review_card(Card.from_dict(stored.fsrs), rating, at)
         self.store.put_card(item_id, facet, card.to_dict(), card.due)

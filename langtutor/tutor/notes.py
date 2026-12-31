@@ -58,6 +58,8 @@ earlier lessons, judged by the percentages). Don't list every miss.
 - Don't explain how to pronounce anything (stress, mouth position): the app has checked tips for \
 that. Just name the sound or the word.
 - Keys missing or null mean that part wasn't in the lesson; don't mention it.
+- "minutes" is time worked; "minutes_paused" is interruptions, not lesson length: don't call a \
+lesson long because of them.
 - Speech recognition sometimes mishears: an answer that sounds like the right one (e.g. "Ceveret" for \
 "chévere") points to pronunciation, not memory.
 - for_tomorrow: one sentence, the one thing to focus on next lesson.
@@ -74,8 +76,9 @@ just finished a review lesson at the end of a unit. Write a report for the learn
 author from the app's numbers for each lesson in the unit (don't invent others), in {instruction}, \
 no markdown.
 
-The course aims for daily lessons of 30-45 minutes over 90 days (the learner chose up to 45), \
-listening and speaking first; lessons shorter than 30 minutes are a gap to fill, not a length \
+The course aims for daily lessons of 30-45 minutes over 90 days, up to an hour when the review \
+load needs it (the learner's choice), listening and speaking first. "minutes" is time worked; \
+"minutes_paused" is interruptions (gaps of over 4 minutes), not part of the lesson's length; lessons shorter than 30 minutes are a gap to fill, not a length \
 to keep, and extra time goes to review and speaking, not more new items. Teaching \
 choices follow research by default and are tuned from the learner's data at each review, so make \
 suggestions concrete and tied to the numbers (e.g. "lessons ran 13-19 minutes: add more review \

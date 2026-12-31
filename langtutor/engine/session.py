@@ -209,6 +209,20 @@ SOUND_ALIKE_WORD = 70.0
 SOUND_ALIKE_SOUND = 10.0
 
 
+def heard_other_item(course: Course, checker: Any, item_id: str | None, heard: list[str]) -> str | None:
+    """The id of another course item that speech recognition heard exactly ("tres" for trece,
+    "esta es" for este es), or None. The pronunciation score is steered by the expected
+    text, so it can score a different known word highly: then it mustn't rescue the answer."""
+    keys = {checker.sound_key(checker.normalise(h)) for h in heard if h}
+    for other_id, other in course.items.items():
+        if other_id == item_id:
+            continue
+        for form in other.es.split(" / "):
+            if checker.sound_key(checker.normalise(form.replace("...", "").replace("…", ""))) in keys:
+                return other_id
+    return None
+
+
 def _sounds_alike(pron: "PronScore | None") -> bool:
     """The pronunciation score shows the expected words were said, whatever recognition wrote."""
     return bool(pron) and pron.overall >= SOUND_ALIKE_OVERALL and all(
@@ -1042,7 +1056,8 @@ class LessonSession:
             scored = replace(target, expected=open_end, audio_text=open_end) if "..." in target.expected and \
                 "..." not in open_end and "…" not in open_end else target
             fb.pron = self._score(audio, scored, " ".join(responses))
-            if _sounds_alike(fb.pron):
+            other = heard_other_item(self.course, self.checker, item.id if item else None, responses)
+            if _sounds_alike(fb.pron) and other is None:
                 result = replace(result, verdict=Verdict.CORRECT, rule="sound_alike")
                 fb.verdict = "correct"
                 fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
@@ -1224,7 +1239,8 @@ class LessonSession:
             # Scored even when recognition got it wrong: short sounds and letter names are
             # where it guesses most ("m. m. m. m." for "eme, ene, eñe, o").
             fb.pron = self._score(audio, target, heard.transcript.text)
-            if result.verdict is not Verdict.CORRECT and _sounds_alike(fb.pron):
+            if result.verdict is not Verdict.CORRECT and _sounds_alike(fb.pron) and heard_other_item(
+                    self.course, self.checker, target.item.id if target.item else None, [fb.heard]) is None:
                 fb.verdict = "correct"
                 fb.note = (f"Speech recognition wrote “{fb.heard}”, but your pronunciation score shows "
                            f"you said it.")

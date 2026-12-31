@@ -1,5 +1,6 @@
 import json
 import random
+from pathlib import Path
 from types import SimpleNamespace
 
 from langtutor.engine.progress import lesson_stats, review_candidates
@@ -137,3 +138,16 @@ def test_a_restarted_lesson_keeps_the_note():
     run_through(again)
     after = LessonSession(COURSE, 3, store, FakeSTT(), FakeVoice(), rng=random.Random(0))
     assert after.current.summary is None  # used by a finished lesson: not again
+
+
+def test_interruptions_are_left_out_of_lesson_minutes():
+    from langtutor.engine.progress import _time
+    store = Store(":memory:")
+    store.db.execute("INSERT INTO sessions (id, lesson_id, started, ended) VALUES "
+                     "(1, 1, '2026-12-30T10:00:00+00:00', '2026-12-30T10:34:00+00:00')")
+    for at in ("10:02", "10:05", "10:25", "10:28", "10:31"):  # 20 minutes away after 10:05
+        store.db.execute("INSERT INTO review_log (session_id, item_id, facet, at, rating, phase) "
+                         "VALUES (1, 'hola', 'produce', ?, 3, 'recall')", (f"2026-12-30T{at}:00+00:00",))
+    row = store.db.execute("SELECT * FROM sessions WHERE id = 1").fetchone()
+    # 20 minutes away: the first 5 count as work (some steps leave no trace), 15 as paused
+    assert _time(store, row, Path("/nonexistent")) == {"minutes": 19.0, "minutes_paused": 15.0}

@@ -11,7 +11,6 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from statistics import median
 from typing import Any, Iterator
 
 DEFAULT_DB = Path("data/langtutor.db")
@@ -198,14 +197,13 @@ class Store:
         self.db.execute("UPDATE lesson_notes SET applied_in = ? WHERE session_id = ?", (applied_in, session_id))
         self.db.commit()
 
-    def median_latency_ms(self, facet: str, last_n: int = 200) -> float | None:
-        rows = self.db.execute(
+    def latency_quantile_ms(self, facet: str, q: float, last_n: int = 200) -> float | None:
+        """The answer time (ms) that a share `q` of recent right answers beat."""
+        rows = sorted(r[0] for r in self.db.execute(
             """SELECT latency_ms FROM review_log
                WHERE facet=? AND latency_ms IS NOT NULL AND rating > 1
-               ORDER BY at DESC LIMIT ?""",
-            (facet, last_n),
-        ).fetchall()
-        return median(r[0] for r in rows) if rows else None
+               ORDER BY at DESC LIMIT ?""", (facet, last_n)))
+        return rows[min(len(rows) - 1, int(q * len(rows)))] if rows else None
 
     def first_review_at(self) -> datetime | None:
         row = self.db.execute("SELECT MIN(at) FROM review_log").fetchone()

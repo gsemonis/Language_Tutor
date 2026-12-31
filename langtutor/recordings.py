@@ -38,6 +38,8 @@ def compress(folder: Path = DEFAULT_DIR) -> tuple[int, int, int]:
         if ogg.stat().st_size == 0:
             ogg.unlink()
             continue
+        st = wav.stat()
+        os.utime(ogg, (st.st_atime, st.st_mtime))  # keep when it was said: lesson times use it
         files += 1
         before += wav.stat().st_size
         after += ogg.stat().st_size

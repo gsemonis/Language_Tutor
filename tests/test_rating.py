@@ -13,13 +13,13 @@ def test_basic_ratings():
 
 def test_easy_needs_speed_enabled_fast_and_good_pronunciation():
     fast = Attempt(correct=True, latency_ms=900, pron_close=True)
-    assert infer_rating(fast, median_latency_ms=1500, speed_enabled=False) == Rating.Good
-    assert infer_rating(fast, median_latency_ms=1500, speed_enabled=True) == Rating.Easy
-    assert infer_rating(fast, median_latency_ms=800, speed_enabled=True) == Rating.Good
+    assert infer_rating(fast, fast_ms=1500, speed_enabled=False) == Rating.Good
+    assert infer_rating(fast, fast_ms=1500, speed_enabled=True) == Rating.Easy
+    assert infer_rating(fast, fast_ms=800, speed_enabled=True) == Rating.Good
     no_pron = Attempt(correct=True, latency_ms=900, pron_close=None)
-    assert infer_rating(no_pron, median_latency_ms=1500, speed_enabled=True) == Rating.Good
+    assert infer_rating(no_pron, fast_ms=1500, speed_enabled=True) == Rating.Good
     typed = Attempt(correct=True, latency_ms=900, spoken=False)
-    assert infer_rating(typed, median_latency_ms=1500, speed_enabled=True) == Rating.Easy
+    assert infer_rating(typed, fast_ms=1500, speed_enabled=True) == Rating.Easy
 
 
 def test_pron_compared_with_native_reference():

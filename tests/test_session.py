@@ -712,3 +712,15 @@ def test_an_item_with_a_whole_phrase_is_said_as_the_phrase():
     assert seen["say"] == ("she's from Venezuela", "Ella es de Venezuela.")
     assert seen["recall"] == ("she's from Venezuela", "Ella es de Venezuela.")
     assert seen["hear"][1] == "es de..."  # hearing and reading keep the fragment
+
+
+def test_a_score_doesnt_rescue_another_known_word():
+    # "trece" heard as "tres" scored 98.8 (lesson 12): the score follows the expected text,
+    # so it can't tell two numbers the learner knows apart.
+    from langtutor.engine.checking import checker_for
+    from langtutor.engine.session import heard_other_item
+    chk = checker_for("es-VE")
+    assert heard_other_item(COURSE, chk, "trece", ["tres."]) == "tres"
+    assert heard_other_item(COURSE, chk, "este-es", ["Esta es."]) == "esta-es"
+    assert heard_other_item(COURSE, chk, "chevere", ["Ceveret."]) is None
+    assert heard_other_item(COURSE, chk, "es-de", ["Este."]) is None  # not an item on its own

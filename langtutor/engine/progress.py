@@ -10,11 +10,13 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from langtutor.engine.course import Course
 from langtutor.engine.store import Store
+from langtutor.recordings import DEFAULT_DIR as RECORDINGS
 
 RATED_PHASES = {"recall": "recall", "mix": "mixed review", "hear": "by ear", "type": "typing", "read": "reading"}
 HISTORY = 5  # earlier lessons to compare with
@@ -51,7 +53,7 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
         "lesson_title": lesson.title if lesson else "",
         "review_lesson": bool(lesson and lesson.review),
         "date": row["started"][:10],
-        "minutes": _minutes(row["started"], row["ended"]),
+        **_time(store, row),
         "new_items": summary.get("new_items", 0),
         "repeated_after_teacher": _of(summary.get("said_correctly", 0), summary.get("said_total", 0)),
         "right_first_try_by_card_type": phases,
@@ -176,7 +178,7 @@ def _history(store: Store, session_id: int) -> list[dict[str, Any]]:
         mixed = store.db.execute(
             "SELECT rating, tries FROM review_log WHERE session_id = ? AND phase = 'mix'", (row["id"],)).fetchall()
         out.append({"lesson_id": row["lesson_id"], "date": row["started"][:10],
-                    "minutes": _minutes(row["started"], row["ended"]),
+                    **_time(store, row),
                     "mixed_review_right_first_try": _of(sum(1 for r in mixed if _first_try(r)), len(mixed)),
                     "by_ear_right_first_try": _of(s.get("understood", 0), s.get("heard_total", 0))})
     return out
@@ -204,6 +206,32 @@ def _why_card(request: str | None) -> str:
 
 def _es(course: Course, item_id: str) -> str:
     return course.items[item_id].es if item_id in course.items else item_id
+
+
+PAUSE_SECONDS = 5 * 60  # of a longer gap between signs of work, only this much counts as work
+
+
+def _time(store: Store, row: Any, recordings: Path | None = None) -> dict[str, float | None]:
+    """Minutes worked, and minutes paused. Clock time alone made interrupted lessons look
+    long: lesson 11 ran 72 minutes with a 23-minute gap in it (2026-12-30).
+
+    Signs of work: logged answers, tutor calls and the learner's recordings (one per spoken
+    try). Some steps leave none (the intro, listening), so of each gap only the time beyond
+    PAUSE_SECONDS counts as paused: an estimate that errs towards a longer lesson."""
+    total = _minutes(row["started"], row["ended"])
+    if total is None:
+        return {"minutes": None, "minutes_paused": None}
+    times = [datetime.fromisoformat(t) for (t,) in store.db.execute(
+        "SELECT at FROM review_log WHERE session_id = ? UNION ALL SELECT at FROM tutor_log WHERE session_id = ?",
+        (row["id"], row["id"]))]
+    folder = recordings or RECORDINGS
+    if folder.is_dir():
+        times += [datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)
+                  for d in folder.glob(f"*-session-{row['id']}") for f in d.iterdir()]
+    start, end = datetime.fromisoformat(row["started"]), datetime.fromisoformat(row["ended"])
+    marks = sorted([start, end, *(t for t in times if start <= t <= end)])
+    paused = sum(max(0.0, (b - a).total_seconds() - PAUSE_SECONDS) for a, b in zip(marks, marks[1:]))
+    return {"minutes": round(total - paused / 60, 1), "minutes_paused": round(paused / 60, 1)}
 
 
 def _minutes(started: str, ended: str | None) -> float | None:
