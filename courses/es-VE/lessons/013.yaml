@@ -28,6 +28,8 @@ who_is_it:
   - {es: "¿De dónde eres?", en: "Where are you from? (to a friend)", pattern: ser, who: tu}
   - {es: "Vive en Maracaibo.", en: "She lives in Maracaibo. (or: You live in Maracaibo.)", pattern: vivir, who: el}
   - {es: "¿Cómo te llamas?", en: "What's your name? (to a friend)", pattern: llamarse, who: tu}
+  - {es: "Son de Valencia.", en: "They're from Valencia. (or: You all are from Valencia.)", pattern: ser, who: ellos}
+  - {es: "Vivo muy cerca.", en: "I live very close.", pattern: vivir, who: yo}
   - {es: "Me llamo Rosa.", en: "My name is Rosa.", pattern: llamarse, who: yo}
   - {es: "Se llama Daniela.", en: "Her name is Daniela. (or: Your name is Daniela.)", pattern: llamarse, who: el}
   - {es: "¿Cómo está?", en: "How are you? (polite) / How is he?", pattern: estar, who: usted, notes: "Without usted, only the situation tells you from he or she."}
@@ -41,12 +43,18 @@ change_person:
      accept: ["Me llamo ...", "Yo me llamo ..."]}
   - {en: "Say your mom and dad are from Mexico.", es: "Mi mamá y mi papá son de México.", pattern: ser, who: ellos, start: "soy de... (about you)",
      accept: ["Mi papá y mi mamá son de México.", "Son de México.", "Mis papás son de México.", "Ellos son de México."]}
+  - {en: "Say your brother lives in Caracas.", es: "Mi hermano vive en Caracas.", pattern: vivir, who: el, start: "vivo en... (about you)",
+     accept: ["Vive en Caracas.", "Él vive en Caracas."]}
+  - {en: "Ask two friends where they live.", es: "¿Dónde viven ustedes?", pattern: vivir, who: ustedes, start: "¿dónde vives? (to a friend)",
+     accept: ["¿Dónde viven?", "¿Ustedes dónde viven?", "Y ustedes, ¿dónde viven?"]}
   - {en: "Ask your friend's father how he is.", es: "¿Cómo está usted?", pattern: estar, who: usted, start: "¿cómo estás? (to a friend)",
      accept: ["¿Cómo está?", "Señor, ¿cómo está usted?", "¿Cómo está, señor?", "Buenas tardes, señor, ¿cómo está?"]}
 
 swap_a_word:
   - {en: "Say this is your mom.", es: "Esta es mi mamá.", frame: "esta es mi ___"}
   - {en: "Say this is your brother.", es: "Este es mi hermano.", frame: "este es mi ___"}
+  - {en: "Introduce your sister to a friend.", es: "Te presento a mi hermana.", frame: "te presento a mi ___"}
+  - {en: "Say you live with your family.", es: "Vivo con mi familia.", frame: "vivo con ___", accept: ["vivo con ...", "yo vivo con ..."], notes: "(Or whoever you live with: any answer works.)"}
 
 connected_speech:
   - {es: "Esta es mi familia: mi mamá, mi papá y mi hermana.", task: spot, target: "hermana"}
