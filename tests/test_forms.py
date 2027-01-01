@@ -15,8 +15,10 @@ from tests.test_session import FakeSTT, FakeVoice, act, right_who
 
 
 def course_with_cards():
-    """The real course, with a few form cards added to lesson 11 (vivir)."""
+    """The real course, with lesson 11's form cards (vivir) replaced by a few known ones."""
     c = load_course(Path("courses/es-VE"))
+    c.lessons[11].who_cards.clear()  # only these, so the tests know what comes when
+    c.lessons[11].person_cards.clear()
     c.lessons[11].who_cards += [WhoCard("¿Dónde vives?", "Where do you live?", "vivir", "tu"),
                                 WhoCard("Viven en Caracas.", "They live in Caracas.", "vivir", "ellos")]
     c.lessons[11].person_cards += [

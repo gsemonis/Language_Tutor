@@ -43,6 +43,20 @@ swap_a_word:
   - {en: "Ask two friends where they're from.", es: "¿De dónde son ustedes?", frame: "¿de dónde ___?", accept: ["¿De dónde son?", "¿Ustedes de dónde son?", "¿Y ustedes, de dónde son?"]}
   - {en: "Say she's Venezuelan.", es: "Ella es venezolana.", frame: "ella es ___", accept: ["Es venezolana."]}
 
+who_is_it:  # forms by person (added 2026-12-31, for Practice more)
+  - {es: "Eres de aquí.", en: "You're from here.", pattern: ser, who: tu}
+  - {es: "Somos de Caracas.", en: "We're from Caracas.", pattern: ser, who: nosotros}
+  - {es: "Son de México.", en: "They're from Mexico. (or: You all are from Mexico.)", pattern: ser, who: ellos}
+  - {es: "Es venezolana.", en: "She's Venezuelan. (or: You're Venezuelan.)", pattern: ser, who: el}
+
+change_person:
+  - {en: "Ask an older man where he's from.", es: "¿De dónde es usted?", pattern: ser, who: usted, start: "¿de dónde eres? (to a friend)",
+     accept: ["¿De dónde es?", "Señor, ¿de dónde es usted?", "¿De dónde es, señor?", "¿Usted de dónde es?", "Señor, ¿de dónde es?"]}
+  - {en: "Say you and a friend are from the United States.", es: "Somos de Estados Unidos.", pattern: ser, who: nosotros, start: "soy de Estados Unidos (about you)",
+     accept: ["Nosotros somos de Estados Unidos.", "Nosotras somos de Estados Unidos.", "Mi amigo y yo somos de Estados Unidos.", "Mi amiga y yo somos de Estados Unidos."]}
+  - {en: "Ask two friends where they're from.", es: "¿De dónde son ustedes?", pattern: ser, who: ustedes, start: "¿de dónde es usted? (polite)",
+     accept: ["¿De dónde son?", "¿Ustedes de dónde son?", "Y ustedes, ¿de dónde son?"]}
+
 connected_speech:
   - {es: "Nosotros somos de aquí, ¿y ustedes?", task: count_words, notes: "Ustedes often sounds like 'uhtedes'."}
   - {es: "Buenos días, mi amor. ¿Cómo amaneciste?", task: spot, target: "¿cómo amaneciste?", notes: "Mi amor (my love) is used warmly in Venezuela, even by older women to young people."}

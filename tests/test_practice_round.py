@@ -46,9 +46,14 @@ def test_a_round_reviews_known_cards_then_builds_then_talks():
     assert max(i for i, k in enumerate(kinds) if k in ("mix", "hear", "type", "read")) < kinds.index("build")
     assert not any(k in ("listen", "say", "speech", "dialogue", "turn") for k in kinds)
     g = session_mod.PRACTICE_GOALS
-    assert s.current.phase_title == "Practice" and s.current.goals == [g[0], g[1], g[4]]  # no hard words yet, no who-is-it cards before unit 3
+    assert s.current.phase_title == "Practice" and s.current.goals == [g[0], g[1], g[2], g[4]]  # no hard words yet
     early = practice(store, 5)  # unit 1 has no make-your-own, and no tutor here
-    assert early.current.goals == session_mod.PRACTICE_GOALS[:1]
+    assert early.current.goals == [g[0], g[2]]  # but lessons 2-3 have form cards
+    assert "who" in [k for k, _ in early._queue]
+    store.set_setting(session_mod.PATTERNS_SEEN, "[]")  # tables not seen yet: shown before the cards
+    fresh = practice(store, 5, seed=1)
+    forms = [k for k, _ in fresh._queue if k in ("pattern", "who", "person")]
+    assert forms[0] == "pattern" and "who" in forms
     assert s._chat_max == session_mod.PRACTICE_CHAT_TURNS
 
 

@@ -35,6 +35,7 @@ who_is_it:
   - {es: "Tengo una hermana.", en: "I have a sister.", pattern: tener, who: yo}
   - {es: "Tienen tres hijos.", en: "They have three children.", pattern: tener, who: ellos}
   - {es: "Tenemos una casa en Maracay.", en: "We have a house in Maracay.", pattern: tener, who: nosotros}
+  - {es: "Estoy bien, gracias.", en: "I'm fine, thanks.", pattern: estar, who: yo}
   - {es: "Eres de aquí, ¿no?", en: "You're from here, right?", pattern: ser, who: tu}
   - {es: "¿Cómo se llaman?", en: "What are their names? (or: What are your names, you all?)", pattern: llamarse, who: ellos}
 
@@ -47,6 +48,10 @@ change_person:
      accept: ["¿Tienen hermanos?", "¿Tienen hermanos ustedes?"]}
   - {en: "Say you have a sister.", es: "Tengo una hermana.", pattern: tener, who: yo, start: "tiene una hermana (about her)",
      accept: ["Yo tengo una hermana."], notes: "(True or not: it's practice.)"}
+  - {en: "Ask Diego, a friend your age, if he has children.", es: "¿Tienes hijos?", pattern: tener, who: tu, start: "¿tiene hijos? (polite)",
+     accept: ["¿Tú tienes hijos?", "Diego, ¿tienes hijos?", "¿Y tú tienes hijos?"]}
+  - {en: "Diego asks how your family is. Say your parents are fine, thanks.", es: "Mis papás están bien, gracias.", pattern: estar, who: ellos, start: "estoy bien, gracias (about you)",
+     accept: ["Están bien, gracias.", "Mis papás están bien.", "Bien, gracias. Mis papás están bien."]}
   - {en: "Ask two friends where they live.", es: "¿Dónde viven ustedes?", pattern: vivir, who: ustedes, start: "¿dónde vives? (to a friend)",
      accept: ["¿Dónde viven?", "¿Ustedes dónde viven?", "Y ustedes, ¿dónde viven?"]}
 

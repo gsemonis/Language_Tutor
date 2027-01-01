@@ -34,6 +34,17 @@ new_items:
   - {id: "ella", es: "ella", en: "she"}
   - {id: "se-llama", es: "se llama...", en: "his / her name is...", notes: "Ella se llama María."}
 
+who_is_it:  # forms by person (added 2026-12-31, for Practice more)
+  - {es: "Me llamo Ana.", en: "My name is Ana.", pattern: llamarse, who: yo}
+  - {es: "¿Cómo te llamas?", en: "What's your name? (to a friend)", pattern: llamarse, who: tu}
+  - {es: "Se llama Luis.", en: "His name is Luis. (or: Your name is Luis.)", pattern: llamarse, who: el}
+
+change_person:
+  - {en: "Ask an older man, politely, what his name is.", es: "¿Cómo se llama usted?", pattern: llamarse, who: usted, start: "¿cómo te llamas? (to a friend)",
+     accept: ["¿Cómo se llama?", "Señor, ¿cómo se llama?", "Señor, ¿cómo se llama usted?", "¿Cómo se llama, señor?", "¿Usted cómo se llama?"]}
+  - {en: "Say your friend's name is Ana.", es: "Se llama Ana.", pattern: llamarse, who: el, start: "me llamo... (about you)",
+     accept: ["Ella se llama Ana.", "Mi amiga se llama Ana."]}
+
 connected_speech:
   - {es: "¿Cómo te llamas?", task: count_words}
   - {es: "Me llamo Andrés, mucho gusto.", task: repeat}

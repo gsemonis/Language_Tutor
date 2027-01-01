@@ -37,6 +37,17 @@ new_items:
   - {id: "pero", es: "pero", en: "but", notes: "Más o menos, pero bien = so-so, but OK."}
   - {id: "chevere", es: "chévere", en: "great / cool", tier: culture, notes: "Classic Venezuelan word. 'Todo chévere' = all good."}
 
+who_is_it:  # forms by person (added 2026-12-31, for Practice more)
+  - {es: "¿Cómo estás?", en: "How are you? (to a friend)", pattern: estar, who: tu}
+  - {es: "Estoy bien.", en: "I'm fine.", pattern: estar, who: yo}
+  - {es: "Está bien.", en: "She's fine. (or: You're fine.)", pattern: estar, who: el}
+
+change_person:
+  - {en: "Ask an older woman how she is.", es: "¿Cómo está usted?", pattern: estar, who: usted, start: "¿cómo estás? (to a friend)",
+     accept: ["¿Cómo está?", "Señora, ¿cómo está usted?", "¿Cómo está, señora?", "Señora, ¿cómo está?"]}
+  - {en: "Ask a friend how she is.", es: "¿Cómo estás?", pattern: estar, who: tu, start: "¿cómo está usted? (polite)",
+     accept: ["¿Y tú, cómo estás?", "¿Cómo estás tú?"]}
+
 connected_speech:
   - {es: "¿Cómo estás?", task: count_words, notes: "Runs together: 'comoestás'."}
   - {es: "Estoy bien, gracias, ¿y tú?", task: repeat}

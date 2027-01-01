@@ -39,6 +39,8 @@ change_person:
      accept: ["¿Tu hermano cuántos años tiene?", "¿Y tu hermano, cuántos años tiene?"]}
   - {en: "Say your mom is sixty.", es: "Mi mamá tiene sesenta años.", pattern: tener, who: el, start: "tengo treinta años (about you)",
      accept: ["Tiene sesenta años.", "Mi mamá tiene sesenta."]}
+  - {en: "Ask a friend how old she is.", es: "¿Cuántos años tienes?", pattern: tener, who: tu, start: "¿cuántos años tiene usted? (polite)",
+     accept: ["¿Tú cuántos años tienes?", "¿Y tú, cuántos años tienes?"]}
   - {en: "Ask two kids how old they are.", es: "¿Cuántos años tienen ustedes?", pattern: tener, who: ustedes, start: "¿cuántos años tienes? (to a friend)",
      accept: ["¿Cuántos años tienen?"]}
   - {en: "Say you're forty.", es: "Tengo cuarenta años.", pattern: tener, who: yo, start: "tiene setenta años (about her)",

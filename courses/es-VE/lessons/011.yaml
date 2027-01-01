@@ -39,6 +39,20 @@ swap_a_word:
   - {en: "Ask an older woman where she lives.", es: "¿Dónde vive usted?", frame: "¿dónde ___?", accept: ["Señora, ¿dónde vive usted?", "¿Y usted, dónde vive?", "¿Dónde vive usted, señora?", "¿Usted dónde vive?"]}
   - {en: "Say you're from Venezuela, but you live in Mexico.", es: "Soy de Venezuela, pero vivo en México.", frame: "soy de ___, pero vivo en ___", accept: ["Yo soy de Venezuela, pero vivo en México."]}
 
+who_is_it:  # forms by person (added 2026-12-31, for Practice more)
+  - {es: "¿Dónde vives?", en: "Where do you live? (to a friend)", pattern: vivir, who: tu}
+  - {es: "Vivo en Caracas.", en: "I live in Caracas.", pattern: vivir, who: yo}
+  - {es: "Viven lejos.", en: "They live far away. (or: You all live far away.)", pattern: vivir, who: ellos}
+  - {es: "Vive cerca.", en: "He lives close by. (or: You live close by.)", pattern: vivir, who: el}
+
+change_person:
+  - {en: "Ask an older woman where she lives.", es: "¿Dónde vive usted?", pattern: vivir, who: usted, start: "¿dónde vives? (to a friend)",
+     accept: ["¿Dónde vive?", "Señora, ¿dónde vive usted?", "¿Y usted, dónde vive?", "¿Dónde vive usted, señora?", "¿Usted dónde vive?"]}
+  - {en: "Say Ana lives in Caracas.", es: "Ana vive en Caracas.", pattern: vivir, who: el, start: "vivo en... (about you)",
+     accept: ["Vive en Caracas.", "Ella vive en Caracas."]}
+  - {en: "Ask two friends where they live.", es: "¿Dónde viven ustedes?", pattern: vivir, who: ustedes, start: "¿dónde vive usted? (polite)",
+     accept: ["¿Dónde viven?", "¿Ustedes dónde viven?", "Y ustedes, ¿dónde viven?"]}
+
 connected_speech:
   - {es: "¿Dónde vives? ¿Cerca de aquí?", task: count_words}
   - {es: "Vivo en Caracas, pero soy de Maracaibo.", task: repeat}

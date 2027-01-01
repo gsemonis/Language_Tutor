@@ -34,6 +34,8 @@ change_person:
      accept: ["Señora, ¿cuántos años tiene su hijo?"]}
   - {en: "Ask the grandmother, politely, if she lives here.", es: "¿Usted vive aquí?", pattern: vivir, who: usted, start: "¿vives aquí? (to a friend)",
      accept: ["¿Vive aquí?", "Señora, ¿vive aquí?", "Señora, ¿usted vive aquí?"]}
+  - {en: "Ask Ana's cousin, who is your age, what his name is.", es: "¿Cómo te llamas?", pattern: llamarse, who: tu, start: "¿cómo se llama usted? (polite)",
+     accept: ["¿Y tú, cómo te llamas?", "¿Tú cómo te llamas?"]}
   - {en: "Say you and your sister are from the United States.", es: "Somos de Estados Unidos.", pattern: ser, who: nosotros, start: "soy de Estados Unidos (about you)",
      accept: ["Mi hermana y yo somos de Estados Unidos.", "Nosotros somos de Estados Unidos."]}
   - {en: "Ask Ana's cousins (two of them) how old they are.", es: "¿Cuántos años tienen ustedes?", pattern: tener, who: ustedes, start: "¿cuántos años tienes? (to a friend)",
@@ -60,6 +62,17 @@ situations:
   - en: "An older neighbour drops by. Ask him, politely, how his family is."
     es: "¿Cómo está su familia?"
     accept: ["Señor, ¿cómo está su familia?", "¿Y su familia?", "¿Y su familia, cómo está?", "Buenas tardes, señor. ¿Cómo está su familia?"]
+  - en: "Ana's cousin asks you and your sister \"¿Y ustedes, de dónde son?\" Answer for both of you."
+    es: "Somos de Estados Unidos."
+    accept: ["Nosotros somos de Estados Unidos.", "Nosotras somos de Estados Unidos.", "Somos de ...", "Nosotros somos de ..."]
+    notes: "Asked with ustedes (you all), answered with somos (we)."
+  - en: "You bump the grandmother's chair. Say sorry, politely."
+    es: "¡Perdón, señora!"
+    accept: ["Perdón.", "Disculpe, señora.", "Disculpe.", "Lo siento, señora.", "Lo siento.", "¡Ay, perdón!"]
+    notes: "Disculpe is the usted form of disculpa: the one to use with her."
+  - en: "The uncle says something fast and you don't catch it. Ask him to say it again, slower."
+    es: "¿Cómo? Más despacio, por favor."
+    accept: ["Más despacio, por favor.", "¿Cómo? Más despacio.", "No entiendo. Más despacio, por favor.", "Perdón, no entiendo. Más despacio, por favor.", "¿Cómo? No entiendo."]
   - en: "Someone asks what your mom is like. Say she's very affectionate and a bit serious."
     es: "Mi mamá es muy cariñosa y un poco seria."
     accept: ["Es muy cariñosa y un poco seria."]
@@ -80,15 +93,15 @@ dialogue:
   learner_role: B
   speakers: {A: female, C: male}
   lines:
-    - {speaker: A, es: "¡Hola, {name}! Pasa, pasa.", en: "Hi, {name}! Come in, come in."}
+    - {speaker: A, es: "¡Hola, {name}! Buenas tardes.", en: "Hi, {name}! Good afternoon."}
     - {speaker: B, es: "Buenas tardes, señora Elena. ¿Cómo está usted?", en: "Good afternoon, Señora Elena. How are you?"}
-    - {speaker: A, es: "Muy bien, gracias. Este es mi hijo Rafael, el tío de Ana.", en: "Very well, thanks. This is my son Rafael, Ana's uncle."}
+    - {speaker: A, es: "Muy bien, gracias. Este es mi hijo Rafael.", en: "Very well, thanks. This is my son Rafael."}
     - {speaker: C, es: "Mucho gusto. ¿Y tú tienes hermanos?", en: "Nice to meet you. And do you have brothers and sisters?"}
     - {speaker: B, es: "Mucho gusto, señor. Sí, tengo una hermana mayor. ¿Y usted tiene hijos?", en: "Nice to meet you, sir. Yes, I have an older sister. And do you have children?"}
-    - {speaker: C, es: "Sí, dos. Son los primos de Ana.", en: "Yes, two. They're Ana's cousins."}
+    - {speaker: C, es: "Sí, tengo dos hijos.", en: "Yes, I have two children."}
     - {speaker: C, es: "¿Y cuántos años tiene tu hermana?", en: "And how old is your sister?"}
     - {speaker: B, es: "Tiene treinta y cinco años. Es muy simpática.", en: "She's thirty-five. She's very nice."}
-    - {speaker: A, es: "¡Bueno, a comer! Aquí comemos todos juntos.", en: "Well, let's eat! Here we all eat together."}
+    - {speaker: A, es: "¡Qué bueno! Mi casa es tu casa.", en: "How nice! Make yourself at home."}
 
 conversation:
   name: Rafael

@@ -91,7 +91,7 @@ LINE_KINDS = ("turn", "swap", "situation", "build", "person")  # say a line that
 # someone else). Not FSRS cards: every first try is logged in form_log instead.
 PATTERNS_SEEN = "patterns_seen"  # setting: pattern ids whose table was shown (JSON list)
 FORM_PRACTICE = 4  # earlier who / person cards added when the last note asks for a pattern
-PRACTICE_FORMS = 4  # who / person cards in a practice round
+PRACTICE_FORMS = 6  # who / person cards in a practice round (forms were the main trouble after unit 2)
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
 REVIEW_TEXT = 8  # review lessons: due typing / reading cards
 REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things to say in unit 1 (lesson 6)
@@ -603,7 +603,11 @@ class LessonSession:
         self.rng.shuffle(cards)
         plan: list[tuple[str, str]] = [("intro", "")] + cards
         plan += [("build", str(n)) for n in range(len(self.lesson.builds))]
-        plan += [tuple(c) for c in (self.practice_round or {}).get("forms", [])]
+        forms = [tuple(c) for c in (self.practice_round or {}).get("forms", [])]
+        seen = set(json.loads(self.store.get_setting(PATTERNS_SEEN) or "[]"))
+        wanted = {_form_card(self.course, k, key).pattern for k, key in forms}
+        plan += [("pattern", p.id) for p in self.course.patterns.values() if p.id in wanted and p.id not in seen]
+        plan += forms
         plan += [("word", str(n)) for n in range(len((self.practice_round or {}).get("words", [])))]
         if self.partner is not None and self.lesson.dialogue:
             plan.append(("chat", ""))
