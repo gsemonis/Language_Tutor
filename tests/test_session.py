@@ -689,6 +689,11 @@ def test_slash_cards_read_as_two_words_and_score_the_one_said():
     assert _one_alternative(t, "Encantada.").expected == "encantada"
     assert _one_alternative(t, "encantado").audio_text == "encantado"
     assert _one_alternative(Target("hola", (), "hola"), "ola").expected == "hola"
+    # Both transcripts joined, or a word before it: still the form said (lesson 13).
+    e = Target("esposo / esposa", (), "esposo, esposa")
+    assert _one_alternative(e, "Esposa. Esposa.").expected == "esposa"
+    assert _one_alternative(e, "Y esposa. Y esposa.").expected == "esposa"
+    assert _one_alternative(e, "esposo esposo").expected == "esposo"
 
 
 def test_open_session_per_lesson_and_left_behind_when_restarted():

@@ -2056,8 +2056,18 @@ def _one_alternative(target: Target, heard: str) -> Target:
     alts = [a.strip() for a in target.expected.split(" / ") if a.strip()]
     if len(alts) < 2:
         return target
-    said = _normal(heard)
-    best = max(alts, key=lambda a: difflib.SequenceMatcher(None, said, _normal(a)).ratio())
+    # Compare each form with every run of heard words of its length: heard may hold two
+    # transcripts ("Esposa. Esposa."), and against that whole string esposo and esposa
+    # tie, so the first form won and "esposa" was scored as "esposo" (lesson 13).
+    said = _normal(heard).split()
+
+    def fit(alt: str) -> float:
+        want = _normal(alt)
+        n = max(1, len(want.split()))
+        runs = [" ".join(said[i:i + n]) for i in range(max(1, len(said) - n + 1))]
+        return max(difflib.SequenceMatcher(None, run, want).ratio() for run in runs)
+
+    best = max(alts, key=fit)
     return Target(best, (), best, target.item)
 
 
