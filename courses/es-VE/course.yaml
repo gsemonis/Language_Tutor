@@ -26,6 +26,17 @@ principles:
   - "Personal phrases early: from unit 2, each unit teaches one or two caring or affectionate phrases as fixed chunks (no grammar), listed in the unit's personal_phrases (decided 2026-12-26)."
   - "Own sentences: from unit 2, each new lesson has a short swap-a-word step: about 5 English prompts that change one slot of a known frame (soy de ___, vivo en ___), some about the learner; checked by code against the frame's fillers, 2–3 minutes (decided 2026-12-26)."
 
+# Who a verb form is for, in the order of the "who?" tables (lessons' patterns, who_is_it
+# and change_person cards use these ids). No vosotros: Spain only (decided 2026-12-31).
+persons:
+  - {id: yo, en: "I", es: "yo"}
+  - {id: tu, en: "you, a friend", es: "tú"}
+  - {id: usted, en: "you, polite", es: "usted"}
+  - {id: el, en: "he / she", es: "él / ella"}
+  - {id: nosotros, en: "we", es: "nosotros"}
+  - {id: ustedes, en: "you all", es: "ustedes"}
+  - {id: ellos, en: "they", es: "ellos / ellas"}
+
 # How a 30-minute session is spent (minutes). Review days use the new-material
 # time for extra review, a longer task and the can-do check.
 session_template:
@@ -86,12 +97,14 @@ units:
     grammar: tener; mi/tu/su; adjective agreement
     listening_feature: "Final s softens or drops: las casas → 'lah casah', dos → 'doh'. Listen for the plural from context."
     core_words: [tengo, tiene, tienen, su, sus, años, dos, uno, con, sin, todos, los, las, ellos, estos, estas]
+    personal_phrases: ["¿cómo está tu familia? (the caring question after hello)", "saludos a tu familia (give my regards)", "¡bendición! (greeting a partner's parents and grandparents, if they're close)"]
+    forms_by_person: "From lesson 13 (decided 2026-12-31): who? tables, who-is-it and change-the-person cards; lesson 13 brings back units 1-2 (estar, llamarse, ser, vivir), then tener (14) and mi / tu / su (17)."
     lessons:
-      - {id: 13, title: Mi familia, focus: "mamá, papá, hermano/a, hijo/a, esposo/a"}
-      - {id: 14, title: "Tener: ¿tienes hermanos?", focus: "tengo, tienes, tiene"}
+      - {id: 13, title: Mi familia, focus: "mamá, papá, hermano/a, hijo/a, esposo/a, novio/a; te presento a...; units 1-2 forms by person"}
+      - {id: 14, title: "Tener: ¿tienes hermanos?", focus: "tengo, tienes, tiene, tienen; mayor, menor; ¿cómo está tu familia?"}
       - {id: 15, title: "¿Cuántos años tienes?", focus: "Age; numbers 20–100 by tens"}
       - {id: 16, title: "¿Cómo es?", focus: "Describing people: alto, bajo, simpático, joven"}
-      - {id: 17, title: Abuelos, tíos y primos, focus: "Extended family; mi viejo / mi vieja (parents)"}
+      - {id: 17, title: Abuelos, tíos y primos, focus: "Extended family; mi / tu / su; mi viejo / mi vieja (parents); ¡bendición!"}
       - {id: 18, title: Repaso 3, focus: "Review: meeting her family at a Sunday lunch (scripted): greet the elders with usted, introduce yourself, answer questions about your family", review: true}
 
   - id: 4

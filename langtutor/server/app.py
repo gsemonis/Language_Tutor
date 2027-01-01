@@ -32,7 +32,8 @@ from pydantic import BaseModel
 
 from langtutor.engine.course import load_course, personalise
 from langtutor.engine.sounds import SHOWN_AS as SOUNDS_SHOWN_AS, SOUNDS_LESSON, available as sounds_available
-from langtutor.engine.session import PRACTICE_LESSON, LessonSession, Step, hard_words, practice_spec
+from langtutor.engine.forms import table as form_table
+from langtutor.engine.session import PATTERNS_SEEN, PRACTICE_LESSON, LessonSession, Step, hard_words, practice_spec
 from langtutor.engine.store import Store
 from langtutor.profile import load_profile
 from langtutor.speech import Speaker, make_stt
@@ -41,7 +42,7 @@ from langtutor.tutor.chat import ChatPartner
 from langtutor.tutor.texting import TextPartner
 from langtutor.tutor.notes import NoteWriter
 from langtutor import recordings
-from langtutor.engine.progress import lesson_stats, review_candidates, unit_stats
+from langtutor.engine.progress import form_candidates, lesson_stats, review_candidates, unit_stats
 from langtutor.tutor.llm import LLM, TutorUnavailable
 
 log = logging.getLogger("langtutor.server")
@@ -392,6 +393,23 @@ def units() -> list[dict[str, Any]]:
     return [{"id": int(u["id"]), "title": u.get("title", "")} for u in tutor.course.raw.get("units") or []]
 
 
+@app.get("/api/patterns")
+def patterns() -> list[dict[str, Any]]:
+    """The "who?" tables shown in lessons so far, to look back at from the home page."""
+    with tutor.lock:
+        seen = set(json.loads(tutor.store.get_setting(PATTERNS_SEEN) or "[]"))
+        out = []
+        for p in tutor.course.patterns.values():
+            if p.id not in seen:
+                continue
+            rows = form_table(tutor.course, p)
+            for r in rows:
+                said = f"{r['who_es'].split(' / ')[0]} {r['form']}".strip()
+                r["audio"] = tutor.audio_url(tutor.speaker.say(said, role="teacher"))
+            out.append({"id": p.id, "title": p.title, "notes": p.notes, "rows": rows})
+        return out
+
+
 @app.get("/api/sessions/open")
 def open_session() -> dict[str, Any]:
     """The unfinished lesson to pick up, if any (survives server restarts)."""
@@ -716,7 +734,7 @@ def lesson_note(sid: int) -> dict[str, Any]:
             if stats["review_lesson"]:  # once a week or so: shrink the recordings
                 threading.Thread(target=recordings.compress, args=(RECORDINGS,), daemon=True).start()
             try:
-                note = tutor.notes.note(stats, review_candidates(stats))
+                note = tutor.notes.note(stats, review_candidates(stats), form_candidates(stats))
             except TutorUnavailable as e:
                 raise HTTPException(503, str(e)) from e
             report = None

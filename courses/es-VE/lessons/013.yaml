@@ -1,0 +1,87 @@
+id: 13
+unit: 3
+title: Mi familia
+goals:
+  - Name the people in your family and introduce them (te presento a...)
+  - Pick the right form for who you mean, I, a friend, usted, he or she, you all or they (the "who?" tables)
+
+pronunciation_focus: >
+  The h is always silent: hermano sounds like "ermano", hijo like "ijo". The j in
+  hijo and hija is breathed out from the back of the throat; in Venezuela it's
+  soft, close to an English h.
+sound_examples: ["hermano", "hijo", "hija", "familia"]
+
+new_items:
+  - {id: "la-familia", es: "la familia", en: "the family", notes: "Mi familia = my family."}
+  - {id: "mi-mama", es: "mi mamá", en: "my mom", notes: "Stress on the last syllable: ma-MÁ. Adults say mamá or mami; madre is for formal talk.", accept: ["mi madre", "mi mami"]}
+  - {id: "mi-papa", es: "mi papá", en: "my dad", notes: "pa-PÁ. Mis papás = my parents.", accept: ["mi padre", "mi papi"]}
+  - {id: "hermano-hermana", es: "hermano / hermana", en: "brother / sister", notes: "Mis hermanos = my brothers, or my brothers and sisters."}
+  - {id: "hijo-hija", es: "hijo / hija", en: "son / daughter", notes: "Mis hijos = my children."}
+  - {id: "esposo-esposa", es: "esposo / esposa", en: "husband / wife"}
+  - {id: "novio-novia", es: "novio / novia", en: "boyfriend / girlfriend", notes: "Also fiancé / fiancée, once there's a ring."}
+  - {id: "tu-familia", es: "tu familia", en: "your family (to a friend)", notes: "tu (no accent) = your; tú (accent) = you. They sound the same."}
+  - {id: "vivo-con", es: "vivo con...", en: "I live with...", whole: {en: "I live with my family.", es: "Vivo con mi familia."}, accept: ["yo vivo con..."]}
+  - {id: "te-presento-a", es: "te presento a...", en: "let me introduce... (to a friend)", whole: {en: "Let me introduce my sister.", es: "Te presento a mi hermana."}, notes: "To someone you call usted: le presento a..."}
+
+# Forms from units 1 and 2 by person: the "who?" tables for them come first (shown once).
+who_is_it:
+  - {es: "¿De dónde eres?", en: "Where are you from? (to a friend)", pattern: ser, who: tu}
+  - {es: "Son de Valencia.", en: "They're from Valencia. (or: You all are from Valencia.)", pattern: ser, who: ellos}
+  - {es: "Vive en Maracaibo.", en: "She lives in Maracaibo. (or: You live in Maracaibo.)", pattern: vivir, who: el}
+  - {es: "¿Cómo te llamas?", en: "What's your name? (to a friend)", pattern: llamarse, who: tu}
+  - {es: "Nos llamamos Ana y Luis.", en: "We're Ana and Luis. (Our names are...)", pattern: llamarse, who: nosotros}
+  - {es: "¿Cómo está?", en: "How are you? (polite) / How is he?", pattern: estar, who: usted, notes: "Without usted, only the situation tells you from he or she."}
+
+change_person:
+  - {en: "Ask your friend's mother, politely, what her name is.", es: "¿Cómo se llama usted?", pattern: llamarse, who: usted, start: "¿cómo te llamas? (to a friend)",
+     accept: ["¿Cómo se llama?", "Señora, ¿cómo se llama usted?", "¿Cómo se llama, señora?", "Señora, ¿cómo se llama?", "¿Usted cómo se llama?", "¿Y usted, cómo se llama?"]}
+  - {en: "Tell someone your sister's name is Ana.", es: "Mi hermana se llama Ana.", pattern: llamarse, who: el, start: "me llamo... (about you)",
+     accept: ["Se llama Ana.", "Ella se llama Ana."]}
+  - {en: "Say your mom and dad are from Mexico.", es: "Mi mamá y mi papá son de México.", pattern: ser, who: ellos, start: "soy de... (about you)",
+     accept: ["Mi papá y mi mamá son de México.", "Son de México.", "Mis papás son de México.", "Ellos son de México."]}
+  - {en: "Say your brother lives in Caracas.", es: "Mi hermano vive en Caracas.", pattern: vivir, who: el, start: "vivo en... (about you)",
+     accept: ["Vive en Caracas.", "Él vive en Caracas."]}
+  - {en: "Ask your friend's father how he is.", es: "¿Cómo está usted?", pattern: estar, who: usted, start: "¿cómo estás? (to a friend)",
+     accept: ["¿Cómo está?", "Señor, ¿cómo está usted?", "¿Cómo está, señor?", "Buenas tardes, señor, ¿cómo está?"]}
+
+swap_a_word:
+  - {en: "Say this is your mom.", es: "Esta es mi mamá.", frame: "esta es mi ___"}
+  - {en: "Say this is your brother.", es: "Este es mi hermano.", frame: "este es mi ___"}
+  - {en: "Introduce your sister to a friend.", es: "Te presento a mi hermana.", frame: "te presento a mi ___"}
+  - {en: "Say you live with your family.", es: "Vivo con mi familia.", frame: "vivo con ___", accept: ["vivo con ...", "yo vivo con ..."], notes: "(Or whoever you live with: any answer works.)"}
+
+connected_speech:
+  - {es: "Esta es mi familia: mi mamá, mi papá y mi hermana.", task: spot, target: "hermana"}
+  - {es: "Los hermanos de Ana son de aquí.", task: count_words, notes: "Listen for the s: 'loh hermanoh'. In Venezuela a final s is often soft or gone."}
+  - {es: "¿Cómo se llama tu novia?", task: repeat}
+  - {es: "Mi esposa es de Maracaibo, pero vivimos en Caracas.", task: spot, target: "esposa", notes: "vivimos = we live (the we form of vivir)."}
+
+dialogue:
+  setting: Ana's (C) apartment in Caracas, the day after you left her place late (lesson 11). She's showing you family photos on her phone. Her brother Luis (A) comes in. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: male, C: female}
+  lines:
+    - {speaker: C, es: "Mira, {name}, esta es mi familia.", en: "Look, {name}, this is my family."}
+    - {speaker: B, es: "¡Qué chévere! ¿Cómo se llama tu mamá?", en: "How cool! What's your mom's name?"}
+    - {speaker: C, es: "Se llama Rosa. Y este es mi papá, Antonio.", en: "Her name is Rosa. And this is my dad, Antonio."}
+    - {speaker: B, es: "¿Y ella? ¿Es tu hermana?", en: "And her? Is she your sister?"}
+    - {speaker: A, es: "¡No, vale! Es mi novia, Carla. ¿Y tu familia? ¿Dónde vive?", en: "No, man! She's my girlfriend, Carla. And your family? Where do they live?"}
+    - {speaker: B, es: "Mi familia vive en Estados Unidos, muy lejos.", en: "My family lives in the United States, very far away."}
+    - {speaker: C, es: "¡Bueno, mi familia es tu familia!", en: "Well, my family is your family!"}
+
+conversation:
+  name: Ana
+  gender: female
+  speaker: C
+  role: "the learner's friend from Caracas, about their age, showing family photos on her phone at her apartment; you use tú"
+  steps:
+    - "Show a photo: say this is your family (esta es mi familia) and name one person (esta es mi mamá, se llama Rosa)."
+    - "Ask about the learner's family: ¿cómo se llama tu mamá? or ¿dónde vive tu familia?"
+    - "React (¡qué chévere!) and ask whether they live with their family (¿vives con tu familia?)."
+    - "Introduce your brother as he comes in (te presento a mi hermano, Luis), unless the learner already knows him: then just say he's here."
+    - "Say something warm (mi familia es tu familia) and say goodbye."
+
+culture_note: >
+  Family comes first in Venezuela, and grown-ups still say mami and papi. Many
+  Venezuelan families are spread across several countries now, and the family
+  WhatsApp group is how they keep in touch every day.

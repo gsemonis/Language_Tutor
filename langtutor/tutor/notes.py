@@ -3,8 +3,9 @@
 review lesson, a fuller report across the unit for the learner and the course author.
 
 What the note may change is deliberately narrow (decided 2026-12-21, to be re-reviewed
-after lesson 7): which items come back early in the next review, and one short sound
-drill. Anything bigger (pace, items per lesson, lesson length) goes in the review report
+after lesson 7): which items come back early in the next review, one short sound
+drill, and (from 2026-12-31) which verb patterns get extra who-is-it and
+change-the-person cards. Anything bigger (pace, items per lesson, lesson length) goes in the review report
 as a suggestion, to be decided at the review. The code checks every change against the
 allowed values; anything else is dropped.
 """
@@ -19,6 +20,7 @@ from pydantic import BaseModel, Field
 from langtutor.tutor.llm import LLM
 
 MAX_REVIEW_FIRST = 6
+MAX_FORM_PRACTICE = 2
 
 
 class Adjustments(BaseModel):
@@ -26,6 +28,9 @@ class Adjustments(BaseModel):
                                                 "next lesson, most important first; empty if none needed")
     sound_drill: str | None = Field(description="One sound from the sound list for a short drill at the start "
                                                 "of the next lesson, or null if no sound needs it")
+    form_practice: list[str] = Field(default_factory=list,
+                                     description="Pattern ids from the verb-pattern candidate list to practise "
+                                                 "again next lesson; empty if none needed")
 
 
 class LessonNote(BaseModel):
@@ -66,6 +71,12 @@ lesson long because of them.
 - adjust.review_first: ids from the candidate list worth bringing back early next lesson (missed \
 today, or missed in several lessons), most important first, at most {max_review}. Empty if nothing \
 needs it.
+- "verb_forms" counts first tries at verb forms by person (me llamo / te llamas / se llama...). \
+A "mixup" is the right verb in the wrong person's form: a problem choosing the form for who it's \
+about, not remembering the phrase, so name the pattern (e.g. "usted takes the he / she form"), \
+not the card. "other_misses" were missed some other way.
+- adjust.form_practice: pattern ids from the verb-pattern candidate list to practise again next \
+lesson (mix-ups today, or under 80% right), at most {max_forms}. Empty if none needs it.
 - adjust.sound_drill: one sound from the sound list if a sound was clearly weak (well below the \
 teacher, or a word missed because of it); otherwise null. Use only the sound's name as listed.
 
@@ -87,6 +98,9 @@ Speech recognition sometimes mishears; a miss that sounds like the right answer 
 pronunciation, not memory. A null or missing value means that part wasn't in the lesson by design \
 (e.g. the conversation with the tutor starts at lesson 3); don't suggest adding it. Don't give \
 pronunciation instructions (stress, mouth position); name the sound or word instead. \
+"verb_forms" counts first tries at verb forms by person; a "mixup" is the right verb in \
+the wrong person's form (choosing the form, not memory of the phrase): report it by pattern and \
+person (e.g. "tú vs usted forms: 6 of 10"), not as trouble with single cards. \
 The review lesson includes the learner's own can-do self-check (yes / mostly / not yet): \
 compare it with the numbers, and point out where they disagree (feeling unsure about something \
 the numbers say is solid, or the reverse).
@@ -102,18 +116,23 @@ class NoteWriter:
         self.dialect = dialect
         self.sounds = sounds
 
-    def note(self, stats: dict[str, Any], candidates: dict[str, str]) -> LessonNote:
+    def note(self, stats: dict[str, Any], candidates: dict[str, str],
+             form_candidates: dict[str, str] | None = None) -> LessonNote:
         system = NOTE_SYSTEM.format(language=self.language, instruction=self.instruction, dialect=self.dialect,
-                                    max_review=MAX_REVIEW_FIRST)
+                                    max_review=MAX_REVIEW_FIRST, max_forms=MAX_FORM_PRACTICE)
         user = ("Today's numbers (JSON):\n" + json.dumps(stats, ensure_ascii=False, indent=1)
                 + "\n\nCandidates for review_first (id: phrase):\n"
                 + ("\n".join(f"- {k}: {v}" for k, v in candidates.items()) or "(none)")
+                + "\n\nCandidates for form_practice (id: verb pattern):\n"
+                + ("\n".join(f"- {k}: {v}" for k, v in (form_candidates or {}).items()) or "(none)")
                 + "\n\nSound list: " + ", ".join(self.sounds))
         note = self.llm.parse("note", system, user, LessonNote, session_id=stats["session_id"],
                               request={"stats": stats, "candidates": candidates})
         # Keep only allowed changes.
         note.adjust.review_first = [i for i in dict.fromkeys(note.adjust.review_first)
                                     if i in candidates][:MAX_REVIEW_FIRST]
+        note.adjust.form_practice = [p for p in dict.fromkeys(note.adjust.form_practice)
+                                     if p in (form_candidates or {})][:MAX_FORM_PRACTICE]
         if note.adjust.sound_drill not in self.sounds:
             note.adjust.sound_drill = None
         return note

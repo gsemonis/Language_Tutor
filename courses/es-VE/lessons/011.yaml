@@ -11,6 +11,15 @@ pronunciation_focus: >
   in vives the first v is firm and the second soft.
 sound_examples: ["vivo", "vives", "Venezuela"]
 
+
+# The "who?" table for these forms (shown in lesson 13, when forms by person were added).
+patterns:
+  - id: vivir
+    title: "vivir: where someone lives"
+    forms: {yo: "vivo", tu: "vives", usted: "vive", el: "vive", nosotros: "vivimos", ustedes: "viven", ellos: "viven"}
+    items: [donde-vives, vivo-en, donde-vive-usted, vive-en]
+    notes: "The usual pattern, and most verbs follow it: -o for I, -es for a friend, -e for he, she and usted, -en for they and ustedes."
+
 new_items:
   - {id: "donde-vives", es: "¿dónde vives?", en: "where do you live? (informal)"}
   - {id: "vivo-en", es: "vivo en...", en: "I live in...", notes: "Vivo en Estados Unidos. Vivo en Caracas.", accept: ["yo vivo en..."]}

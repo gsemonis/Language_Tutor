@@ -1,0 +1,95 @@
+id: 17
+unit: 3
+title: Abuelos, tíos y primos
+goals:
+  - Talk about grandparents, aunts, uncles and cousins
+  - Say whose it is (mi, tu, su) and pick su for usted
+  - Ask for a blessing the Venezuelan way (¡bendición!)
+
+pronunciation_focus: >
+  An accent mark on i or u splits two vowels into two syllables: tí-o, tí-a,
+  dí-a, not "tyo". Without the mark they run together: fa-mi-lia ends in one
+  syllable, "lia".
+sound_examples: ["tío", "tía", "día", "familia"]
+
+patterns:
+  - id: mi-tu-su
+    title: "mi, tu, su: whose it is"
+    exact: true  # tu (your) isn't tú (you)
+    forms: {yo: "mi", tu: "tu", usted: "su", el: "su", nosotros: "nuestro", ustedes: "su", ellos: "su"}
+    items: [mi-mama, mi-papa, tu-familia, como-esta-tu-familia, su-familia, saludos-a-tu-familia]
+    notes: "Su is for usted, him, her, ustedes and them: su familia can be his, her, your (polite) or their family, and the situation tells which. With more than one thing add s: mis, tus, sus primos. Nuestro becomes nuestra with a woman's word: nuestra casa."
+
+new_items:
+  - {id: "abuelo-abuela", es: "abuelo / abuela", en: "grandfather / grandmother", notes: "Mis abuelos = my grandparents. Also abuelito / abuelita, warmly."}
+  - {id: "tio-tia", es: "tío / tía", en: "uncle / aunt"}
+  - {id: "primo-prima", es: "primo / prima", en: "cousin (man / woman)"}
+  - {id: "sobrino-sobrina", es: "sobrino / sobrina", en: "nephew / niece"}
+  - {id: "mis", es: "mis...", en: "my (more than one)...", whole: {en: "My grandparents live in Mérida.", es: "Mis abuelos viven en Mérida."}}
+  - {id: "su-familia", es: "su familia", en: "his / her / their family (or formal: your family)"}
+  - {id: "estos-son", es: "estos son...", en: "these are...", whole: {en: "These are my cousins.", es: "Estos son mis primos."}, notes: "Estas son... for women only: estas son mis tías."}
+  - {id: "todos-todas", es: "todos / todas", en: "everyone, all of them", notes: "toda la familia = the whole family."}
+  - {id: "mi-viejo-mi-vieja", es: "mi viejo / mi vieja", en: "my dad / my mom (affectionate)", tier: culture, notes: "Not 'my old man' in a rude way: it's warm. Used about your own parents; a man may also call his wife mi vieja."}
+  - {id: "saludos-a-tu-familia", es: "saludos a tu familia", accept: ["saludos a la familia"], en: "say hi to your family / give my regards to your family", tier: culture, notes: "A warm way to end a call or a visit. To someone you call usted: saludos a su familia."}
+  - {id: "bendicion", es: "¡bendición!", en: "(your) blessing! (greeting to a parent, grandparent or godparent)", tier: culture, accept: ["la bendición"], notes: "The answer: Dios te bendiga (God bless you). Said by children and grown children alike, on arriving and leaving. As an outsider, say it only to elders you're close to, once they welcome it: to hear and understand for now."}
+
+who_is_it:
+  - {es: "¿Vives con tus abuelos?", en: "Do you live with your grandparents?", pattern: vivir, who: tu}
+  - {es: "Tiene muchos primos.", en: "She has lots of cousins. (or: You have lots of cousins.)", pattern: tener, who: el}
+  - {es: "Tenemos muchos primos.", en: "We have lots of cousins.", pattern: tener, who: nosotros}
+  - {es: "¿Tienen primos?", en: "Do they have cousins? (or: Do you all have cousins?)", pattern: tener, who: ellos}
+  - {es: "Es mi prima.", en: "She's my cousin.", pattern: ser, who: el}
+  - {es: "Viven con la abuela.", en: "They live with grandma.", pattern: vivir, who: ellos}
+
+change_person:
+  - {en: "Ask an older man how his family is.", es: "¿Cómo está su familia?", pattern: mi-tu-su, who: usted, start: "¿cómo está tu familia? (to a friend)",
+     accept: ["Señor, ¿cómo está su familia?", "¿Y su familia, cómo está?", "¿Y su familia?", "¿Cómo está su familia, señor?"]}
+  - {en: "You're leaving Señora Carmen's. Ask her to give your regards to her family.", es: "Saludos a su familia.", pattern: mi-tu-su, who: usted, start: "saludos a tu familia (to a friend)",
+     accept: ["Saludos a su familia, señora.", "Saludos a su familia, señora Carmen."]}
+  - {en: "Tell a friend her grandmother is very nice.", es: "Tu abuela es muy simpática.", pattern: mi-tu-su, who: tu, start: "mi abuela es muy simpática (about you)"}
+  - {en: "Say your cousins live in Valencia.", es: "Mis primos viven en Valencia.", pattern: vivir, who: ellos, start: "mi primo vive en Valencia (about him)",
+     accept: ["Viven en Valencia."]}
+
+swap_a_word:
+  - {en: "Say this is your grandmother.", es: "Esta es mi abuela.", frame: "esta es mi ___"}
+  - {en: "Say your uncle lives in Maracay.", es: "Mi tío vive en Maracay.", frame: "mi ___ vive en ___"}
+  - {en: "Say your grandparents are from Mexico.", es: "Mis abuelos son de México.", frame: "mis ___ son de ___"}
+  - {en: "Say these are your cousins.", es: "Estos son mis primos.", frame: "estos son mis ___"}
+  - {en: "Say these are your aunts.", es: "Estas son mis tías.", frame: "estas son mis ___"}
+  - {en: "Ask a friend to say hi to his family for you.", es: "Saludos a tu familia.", frame: "saludos a ___"}
+
+connected_speech:
+  - {es: "Mi viejo y mi vieja viven en Barquisimeto.", task: spot, target: "mi viejo", notes: "Barquisimeto is a big city in western Venezuela."}
+  - {es: "Saludos a tu mamá y a tu papá.", task: count_words}
+  - {es: "¿Cómo está su familia?", task: repeat}
+  - {es: "Los domingos toda la familia come en casa de la abuela.", task: spot, target: "abuela", notes: "los domingos = on Sundays; come = eats."}
+
+dialogue:
+  setting: Ana's (C) grandmother, Señora Elena (A), is visiting from Barquisimeto. Ana introduces you. Señora Elena uses tú with you, as older Venezuelans often do with young people; you use usted. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: female, C: female}
+  lines:
+    - {speaker: C, es: "¡Bendición, abuela! Mira, te presento a {name}.", en: "Your blessing, grandma! Look, let me introduce {name}."}
+    - {speaker: A, es: "Dios te bendiga, mi amor. Mucho gusto, {name}.", en: "God bless you, my love. Nice to meet you, {name}."}
+    - {speaker: B, es: "Mucho gusto, señora. ¿Cómo está usted?", en: "Nice to meet you, ma'am. How are you?"}
+    - {speaker: A, es: "Muy bien, gracias. ¿Y tu familia, cómo está?", en: "Very well, thank you. And your family, how are they?"}
+    - {speaker: B, es: "Bien, gracias. Mis abuelos viven en Estados Unidos.", en: "Fine, thanks. My grandparents live in the United States."}
+    - {speaker: A, es: "¡Qué bueno! Saludos a tu familia.", en: "How nice! Give my regards to your family."}
+    - {speaker: B, es: "Muchas gracias, señora. Usted es muy simpática.", en: "Thank you very much, ma'am. You're very kind."}
+
+conversation:
+  name: Elena
+  gender: female
+  speaker: A
+  role: "Ana's grandmother, about seventy-five, from Barquisimeto, warm and chatty, meeting the learner for the first time; you use tú with the learner, who should use usted with you"
+  steps:
+    - "Greet the learner warmly and ask how they are."
+    - "Ask about their family: ¿tienes abuelos? ¿dónde viven?"
+    - "Tell them about your own family: you have many grandchildren (tengo diez nietos, nietos = grandchildren) and Ana is one."
+    - "Ask one more family question (¿tienes primos? / ¿cómo es tu mamá?)."
+    - "Say goodbye the warm way: saludos a tu familia."
+
+culture_note: >
+  Venezuelan children, and grown children too, greet their parents, grandparents and
+  godparents with "¡bendición!", and the answer is "Dios te bendiga". Calling your
+  parents mi viejo and mi vieja is affectionate, and very Venezuelan.

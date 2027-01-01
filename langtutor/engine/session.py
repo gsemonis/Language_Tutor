@@ -55,6 +55,7 @@ from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
+from langtutor.engine import forms as verb_forms
 from langtutor.engine.checking import CheckResult, Verdict, checker_for
 from langtutor.engine.course import Course, Item, Lesson, personalise
 from langtutor.engine.listening import hear_and_check
@@ -81,9 +82,16 @@ RATED_KINDS = (*PRODUCE_KINDS, *CHOICE_KINDS)  # steps rated with FSRS
 FACET_OF = {"recall": "produce", "mix": "produce", "hear": "recognize", "type": "write", "read": "read"}
 KIND_OF_FACET = {"produce": "mix", "recognize": "hear", "write": "type", "read": "read"}  # due card -> review step
 EXTRA_KINDS = ("speech", "dialogue", "turn", "chat", "fix", "situation", "swap", "cando", "build", "word",
-               "text", "sound")  # not rated
-SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build")  # answered by speaking
-LINE_KINDS = ("turn", "swap", "situation", "build")  # say a line that fits: checked, logged, not rated
+               "text", "sound", "pattern", "who", "person")  # not rated
+SPOKEN_KINDS = ("say", "drill", *RECALL_KINDS, "speech", "turn", "fix", "situation", "swap", "build",
+                "person")  # answered by speaking
+LINE_KINDS = ("turn", "swap", "situation", "build", "person")  # say a line that fits: checked, logged, not rated
+# Forms by person (engine/forms.py): a "who?" table the first time a pattern comes up, then
+# who-is-it cards (hear it, pick who it's about) and change-the-person cards (say it for
+# someone else). Not FSRS cards: every first try is logged in form_log instead.
+PATTERNS_SEEN = "patterns_seen"  # setting: pattern ids whose table was shown (JSON list)
+FORM_PRACTICE = 4  # earlier who / person cards added when the last note asks for a pattern
+PRACTICE_FORMS = 4  # who / person cards in a practice round
 REVIEW_RECALL = 30  # review lessons: the unit's weakest items recalled, worst first
 REVIEW_TEXT = 8  # review lessons: due typing / reading cards
 REVIEW_CHAT_TURNS = CHAT_MAX_TURNS  # review lessons: 12 turns ran out of things to say in unit 1 (lesson 6)
@@ -117,8 +125,8 @@ PRACTICE_BUILDS = 3  # make-your-own prompts from recent lessons
 PRACTICE_CHAT_TURNS = 6  # at most; never more than the latest lesson's limit
 PRACTICE_WORDS = 3  # hard words built up syllable by syllable
 PRACTICE_GOALS = ["Review your weakest and due phrases, aloud and by ear",
-                  "Make your own sentences", "Your hard words, syllable by syllable",
-                  "A short conversation with the tutor"]
+                  "Make your own sentences", "Who is it? Pick the right form for the person",
+                  "Your hard words, syllable by syllable", "A short conversation with the tutor"]
 
 # Syllable help: a word with a weak syllable built up from that syllable to the end
 # (re, ve·re, ché·ve·re), the teacher first each time (docs/engine_design.md).
@@ -137,8 +145,12 @@ def practice_spec(course: Course, base_id: int, rng: random.Random,
     builds = [(l.id, n) for l in recent for n in range(len(l.builds))]
     rng.shuffle(builds)
     scenes = [l.id for l in recent[-4:] if not l.review and l.dialogue and l.id >= CHAT_FROM_LESSON][-3:]
+    cards = [(kind, f"{l.id}.{n}") for l in recent
+             for kind, of in (("who", l.who_cards), ("person", l.person_cards)) for n in range(len(of))]
+    rng.shuffle(cards)
     return {"base": base_id, "chat": rng.choice(scenes) if scenes else 0,
-            "builds": [list(b) for b in builds[:PRACTICE_BUILDS]], "words": list(words or [])[:PRACTICE_WORDS]}
+            "builds": [list(b) for b in builds[:PRACTICE_BUILDS]], "words": list(words or [])[:PRACTICE_WORDS],
+            "forms": [list(c) for c in sorted(cards[:PRACTICE_FORMS], key=lambda c: c[0] != "who")]}
 
 
 def hard_words(store: Store, language: str, limit: int = PRACTICE_WORDS) -> list[list[Any]]:
@@ -270,6 +282,7 @@ class Step:
     pieces: list[dict[str, Any]] = field(default_factory=list)  # word: the build-up [{es, scored, audio, slow}]
     lines: list[dict[str, Any]] = field(default_factory=list)  # dialogue: all lines; turn: the line before
     chat: dict[str, Any] | None = None  # chat: character, task, hints, turn count; fix: what was said
+    table: list[dict[str, Any]] = field(default_factory=list)  # pattern: [{who, who_es, form, parts, audio}]
     summary: dict[str, Any] | None = None
 
 
@@ -321,6 +334,9 @@ PHASE_TITLES = {
     "text": "Texting",
     "sound": "Sounds",
     "spell": "Spelling",
+    "pattern": "Who?",
+    "who": "Who is it?",
+    "person": "Change the person",
 }
 
 
@@ -453,6 +469,8 @@ class LessonSession:
         if state.get("practice") and any(lid not in course.lessons or n >= len(course.lessons[lid].builds)
                                          for lid, n in state["practice"].get("builds", [])):
             return None
+        if any(k in ("who", "person") and _form_card(course, k, key) is None for k, key in state["queue"]):
+            return None  # the course changed under a saved session
         return cls(course, state["lesson_id"], store, stt, voice, pron=pron, language=language, state=state,
                    sound_tips=sound_tips, partner=partner, texter=texter)
 
@@ -506,7 +524,7 @@ class LessonSession:
         if self.texter is not None and self.lesson.id >= TEXT_FROM_LESSON:
             extra.append(("text", ""))
         drill = [("drill", i) for i in self._drill_items(self._carry.get("sound_drill"))]
-        return [("intro", "")] + drill + plan + mix + extra
+        return [("intro", "")] + drill + plan + self._forms_plan() + mix + extra
 
     def _review_plan(self) -> list[tuple[str, str]]:
         """A unit review: the unit's weakest items recalled worst first, all of them heard
@@ -532,6 +550,7 @@ class LessonSession:
                 new_text[d.facet] += 1
             text.append((KIND_OF_FACET[d.facet], d.item_id))
         plan += text[:REVIEW_TEXT]
+        plan += self._forms_plan()
         plan += [("situation", str(n)) for n in range(len(lesson.situations))]
         plan += [("speech", str(n)) for n in range(len(lesson.connected_speech))]
         if lesson.dialogue:
@@ -584,10 +603,34 @@ class LessonSession:
         self.rng.shuffle(cards)
         plan: list[tuple[str, str]] = [("intro", "")] + cards
         plan += [("build", str(n)) for n in range(len(self.lesson.builds))]
+        plan += [tuple(c) for c in (self.practice_round or {}).get("forms", [])]
         plan += [("word", str(n)) for n in range(len((self.practice_round or {}).get("words", [])))]
         if self.partner is not None and self.lesson.dialogue:
             plan.append(("chat", ""))
         return plan
+
+    def _forms_plan(self) -> list[tuple[str, str]]:
+        """The "who?" tables not shown yet (patterns up to this lesson), then the lesson's
+        who-is-it and change-the-person cards, plus earlier ones for any pattern the last
+        note asked to practise. Hearing comes before saying (processing instruction)."""
+        lesson = self.lesson
+        seen = set(json.loads(self.store.get_setting(PATTERNS_SEEN) or "[]"))
+        tables = [("pattern", p.id) for p in self.course.patterns.values()
+                  if p.lesson_id <= lesson.id and p.id not in seen]
+        cards = [(kind, f"{lesson.id}.{n}") for kind, of in (("who", lesson.who_cards), ("person", lesson.person_cards))
+                 for n in range(len(of))]
+        asked = [pid for pid in self._carry.get("form_practice") or [] if pid in self.course.patterns]
+        if asked:
+            pool = [(kind, f"{l.id}.{n}") for l in self.course.lessons.values() if l.id < lesson.id
+                    for kind, of in (("who", l.who_cards), ("person", l.person_cards))
+                    for n, c in enumerate(of) if c.pattern in asked]
+            self.rng.shuffle(pool)
+            cards += pool[:FORM_PRACTICE]
+        who = [c for c in cards if c[0] == "who"]
+        person = [c for c in cards if c[0] == "person"]
+        self.rng.shuffle(who)
+        self.rng.shuffle(person)
+        return tables + who + person
 
     def _weakest(self, item_ids: list[str]) -> list[str]:
         """Items, weakest first: lowest chance of recall now (FSRS), less for each past
@@ -615,7 +658,8 @@ class LessonSession:
         self.store.mark_note_applied(row["session_id"], self.session_id)
         adjust = note.get("adjust") or {}
         return {"from_session": row["session_id"], "for_today": note.get("for_tomorrow", ""),
-                "review_first": list(adjust.get("review_first") or []), "sound_drill": adjust.get("sound_drill")}
+                "review_first": list(adjust.get("review_first") or []), "sound_drill": adjust.get("sound_drill"),
+                "form_practice": list(adjust.get("form_practice") or [])}
 
     def _drill_items(self, sound: str | None) -> list[str]:
         """Up to DRILL_ITEMS taught phrases with `sound` in them, shortest first."""
@@ -740,7 +784,8 @@ class LessonSession:
     def _practice_goals(self) -> list[str]:
         """What this round has (no make-your-own before unit 2, no talk without the tutor)."""
         kinds = {k for k, _ in self._queue}
-        return [g for g, k in zip(PRACTICE_GOALS, (None, "build", "word", "chat")) if k is None or k in kinds]
+        return [g for g, k in zip(PRACTICE_GOALS, (None, "build", "person", "word", "chat"))
+                if k is None or k in kinds or (k == "person" and "who" in kinds)]
 
     def _intro_step(self) -> Step:
         lesson = self.lesson
@@ -795,16 +840,18 @@ class LessonSession:
                 step.choices = [str(c) for c in range(low, low + 4)]
                 step.en = str(count)
             elif cs.task == "spot":
-                step.en = cs.target
+                # Shown like the other choices (first form, no "..."), so its look doesn't give it away.
+                step.en = self._fill(cs.target.split(" / ")[0].replace("...", "").replace("…", "").strip())
                 said = _normal(text)
                 # Review lessons have no new items: take the distractors from the lessons reviewed.
                 pool = lesson.new_items or [it for lid in lesson.review_lessons if lid in self.course.lessons
                                             for it in self.course.lessons[lid].new_items]
                 others = [self._fill(it.es.split(" / ")[0].replace("...", "").strip()) for it in pool]
                 others = [o for o in dict.fromkeys(others)
-                          if o and _normal(o) not in said and _normal(cs.target) not in _normal(o)]
+                          if o and _normal(o) not in said and _normal(step.en) not in _normal(o)
+                          and _normal(o) != _normal(step.en)]
                 rng.shuffle(others)
-                step.choices = [cs.target, *others[: CHOICES - 1]]
+                step.choices = [step.en, *others[: CHOICES - 1]]
                 rng.shuffle(step.choices)
         elif kind == "dialogue":
             step.notes = _without_name_note(lesson.dialogue_setting)
@@ -817,6 +864,25 @@ class LessonSession:
             step.es, step.pieces = word, self.word_pieces(word, weak)
             step.notes = self._word_tip(word, weak, sound[0] if sound else None)
             step.prompt_audio = False  # each piece plays as it appears
+        elif kind == "pattern":
+            p = self.course.patterns[key]
+            rows = verb_forms.table(self.course, p)
+            step.en, step.notes, step.prompt_audio = p.title, p.notes, False  # each row plays when tapped
+            step.audio = [self.voice.say(f"{r['who_es'].split(' / ')[0]} {r['form']}".strip(), role="teacher")
+                          for r in rows]
+            step.table = [{**r, "audio": n} for n, r in enumerate(rows)]
+        elif kind == "who":
+            card = _form_card(self.course, kind, key)
+            p = self.course.patterns[card.pattern]
+            step.es, step.en, step.notes, step.task = self._fill(card.es), self._fill(card.en, english=True), card.notes, p.id
+            step.choices = [label for _, label in verb_forms.choices(self.course, p)]
+            step.audio = [self.voice.say(self._fill(card.es, audio=True), role="listening",
+                                         variant=1 + (sum(map(ord, key)) + self._step_counter) % 40 + LISTEN_VOICES)]
+        elif kind == "person":
+            card = _form_card(self.course, kind, key)
+            step.en, step.es, step.notes, step.task = card.en, self._fill(card.es), card.notes, card.start
+            step.audio = [self.voice.say(self._fill(card.es, audio=True), role="teacher")]
+            step.prompt_audio = False  # played after the answer
         elif kind == "build":
             b = lesson.builds[int(key)]
             step.en, step.es, step.notes, step.task = b.en, self._fill(b.es), b.notes, b.frame
@@ -881,6 +947,10 @@ class LessonSession:
         if kind in ("turn", "swap"):
             line = self.lesson.dialogue[int(key)]
             return Target(self._fill(line.es, check=True), (), self._fill(line.es, audio=True))
+        if kind == "person":
+            card = _form_card(self.course, kind, key)
+            return Target(self._fill(card.es, check=True), tuple(self._fill(a, check=True) for a in card.accept),
+                          self._fill(card.es, audio=True))
         if kind in ("situation", "build"):
             sit = (self.lesson.situations if kind == "situation" else self.lesson.builds)[int(key)]
             return Target(self._fill(sit.es, check=True), tuple(self._fill(a, check=True) for a in sit.accept),
@@ -954,9 +1024,13 @@ class LessonSession:
             return self._end_chat()
         if self.current.kind == "text" and self._texting and self._texting.get("ended"):
             return self._end_text()
-        if self.current.kind not in ("intro", "listen", "dialogue", "word", "sound"):
+        if self.current.kind not in ("intro", "listen", "dialogue", "word", "sound", "pattern"):
             raise ValueError(f"step {self.current.kind!r} needs an answer, not advance()")
         self._undo = None
+        if self.current.kind == "pattern":
+            seen = json.loads(self.store.get_setting(PATTERNS_SEEN) or "[]")
+            pid = self.current.item_id.split(":", 1)[1]
+            self.store.set_setting(PATTERNS_SEEN, json.dumps(sorted({*seen, pid})))
         self.results.append({"kind": self.current.kind, "item_id": self.current.item_id, "final": True, "mixed": False})
         self._queue.pop(0)
         self.current = self._next_step()
@@ -1094,6 +1168,7 @@ class LessonSession:
                 fb.note = fit.note
 
         self._tries += 1
+        form_note = self._check_form(step, target, result, responses)
         other_answer = step.kind in LINE_KINDS and _normal(result.matched or target.expected) != _normal(target.expected)
         if spoken and fb.pron is None and not other_answer and result.verdict in (Verdict.CORRECT, Verdict.NEAR_MISS):
             # (an accepted other answer isn't scored against the shown one)
@@ -1121,13 +1196,16 @@ class LessonSession:
 
         if self._tries < MAX_TRIES:
             fb.retry = True
-            self._hint_used = self._hint_used or bool(result.differing)
-            fb.note = fb.note or _retry_note(result.verdict, result.differing)
+            self._hint_used = self._hint_used or bool(result.differing) or bool(form_note)
+            fb.note = f"{form_note[0]} Who is it about? Try again." if form_note else \
+                fb.note or _retry_note(result.verdict, result.differing)
             if step.kind == "spell":  # the word is the answer: don't show it before the last try
                 fb.note, fb.differing, fb.expected = "Not quite. Listen to the letters again.", [], ""
             return fb, step
 
         fb.revealed = True
+        if form_note:
+            fb.note = " ".join(form_note)
         if step.kind in PRODUCE_KINDS:
             fb.rating = self._rate(False, revealed=True, heard=fb.heard, verdict=fb.verdict, latency_ms=latency_ms,
                                    pron=fb.pron)  # kept for review (misheard?), not for hard words
@@ -1140,6 +1218,32 @@ class LessonSession:
         self.current = self._next_step()
         return fb, self.current
 
+    def _check_form(self, step: Step, target: Target, result: Any, responses: list[str]) -> tuple[str, str] | None:
+        """For a step that tests a verb form: log the first try (right, another form of the
+        verb, or some other miss) and, for a mix-up, return what to say about it:
+        ("Right verb, wrong person: “me llamo” is for I.", "For he / she / you, polite it's “se llama”.")."""
+        key = step.item_id.split(":", 1)[-1]
+        if step.kind == "person":
+            card = _form_card(self.course, "person", key)
+            form = (card.pattern, self.course.patterns[card.pattern].form(card.who))
+        elif step.kind in PRODUCE_KINDS and target.item is not None:
+            form = verb_forms.item_form(self.course, target.item.id)
+        else:
+            form = None
+        if form is None:
+            return None
+        pid, want = form
+        said = None if result.correct else verb_forms.mixup(self.course, pid, want, responses)
+        again = any(r["kind"] == step.kind and r["item_id"] == step.item_id for r in self.results)
+        if self._tries == 1 and not again:  # a missed card coming back isn't a new first try
+            self.store.log_form(self.session_id, pid, want, said or "",
+                                "right" if result.correct else "mixup" if said else "other", step.kind, key)
+        if not said:
+            return None
+        p = self.course.patterns[pid]
+        return (f"Right verb, wrong person: “{said}” is for {verb_forms.who_label(self.course, p, said)}.",
+                f"For {verb_forms.who_label(self.course, p, want)} it's “{want}”.")
+
     def choose(self, choice: int, latency_ms: int | None = None) -> tuple[Feedback, Step]:
         """Answer a hear step by picking one of its meanings. One try: a second guess
         out of four says little. A wrong pick shows the answer and comes back later."""
@@ -1151,21 +1255,36 @@ class LessonSession:
         if latency_ms is None:
             latency_ms = int((time.monotonic() - self._shown_at) * 1000)
         undo = {"queue": [list(q) for q in self._queue], "results": len(self.results),
-                "relearns": dict(self._relearns), "step_counter": self._step_counter, "log_id": None, "card": None}
+                "relearns": dict(self._relearns), "step_counter": self._step_counter, "log_id": None, "card": None,
+                "form_log": None}
         if step.kind in CHOICE_KINDS:
             stored = self.store.get_card(step.item_id, FACET_OF[step.kind])
             undo["card"] = {"item_id": step.item_id, "facet": FACET_OF[step.kind],
                             "fsrs": stored.fsrs, "due": stored.due.isoformat()} if stored else None
         self._tries = 1
         picked = step.choices[choice]
-        correct = picked == step.en
+        if step.kind == "who":  # the choices are persons; the form in the sentence decides
+            card = _form_card(self.course, "who", step.item_id.split(":", 1)[1])
+            p = self.course.patterns[card.pattern]
+            want, picked_form = p.form(card.who), verb_forms.choices(self.course, p)[choice][0]
+            correct = picked_form == want
+        else:
+            correct = picked == step.en
         fb = Feedback(
             verdict="correct" if correct else "wrong",
             heard="",  # the pick is logged; the card shows the Spanish and its meaning
             expected=step.es,
             revealed=not correct,
         )
-        if step.kind in CHOICE_KINDS:
+        if step.kind == "who":  # the card shows the sentence and its meaning afterwards either way
+            fb.revealed = False
+            undo["form_log"] = self.store.log_form(self.session_id, p.id, want, picked_form,
+                                                   "right" if correct else "mixup", "who", step.item_id.split(":", 1)[1])
+            if not correct:
+                fb.note = (f"You picked “{picked}”. “{picked_form}” is for {picked.lower()}; "
+                           f"“{want}” is for {verb_forms.who_label(self.course, p, want)}.")
+            self._log_extra(correct, picked)
+        elif step.kind in CHOICE_KINDS:
             fb.rating = self._rate(correct, revealed=not correct, heard=picked, verdict=fb.verdict, latency_ms=latency_ms)
             undo["log_id"] = self._last_log_id
             if not correct:
@@ -1197,6 +1316,8 @@ class LessonSession:
             self.store.put_card(c["item_id"], c["facet"], c["fsrs"], datetime.fromisoformat(c["due"]))
         if u["log_id"]:
             self.store.delete_review(u["log_id"])
+        if u.get("form_log"):
+            self.store.delete_form_log(u["form_log"])
         self._queue = [tuple(q) for q in u["queue"]]
         del self.results[u["results"]:]
         self._relearns = dict(u["relearns"])
@@ -1806,7 +1927,10 @@ class LessonSession:
                 "chat": "the end-of-lesson conversation with the tutor", "drill": "a short sound drill", "fix": "saying a conversation takeaway better",
                 "situation": "review: say something that fits a scene described in English",
                 "swap": "review: saying another speaker's line in the conversation",
-                "build": "make your own sentence: say a known frame with one word changed", "cando": "review: rating the unit's can-do statements"}
+                "build": "make your own sentence: say a known frame with one word changed", "cando": "review: rating the unit's can-do statements",
+                "pattern": "a 'who?' table: one verb's forms by person (I, you, he/she, we, they)",
+                "who": "listening: who is the sentence about? only the verb form tells",
+                "person": "change the person: say a sentence for someone other than in the one they know"}
         es, en, notes = step.es, step.en, step.notes
         if (step.kind in RATED_KINDS or step.kind in ("listen", "say", "drill")) and step.item_id in self.course.items:
             item = self._item(step.item_id)
@@ -1878,6 +2002,10 @@ class LessonSession:
             "can_do": next((r["ratings"] for r in self.results if r["kind"] == "cando"), None),
             "build_ok": sum(1 for r in self.results if r["kind"] == "build" and r.get("first_try")),
             "build_total": sum(1 for r in self.results if r["kind"] == "build"),
+            "who_ok": sum(1 for r in self.results if r["kind"] == "who" and r.get("first_try")),
+            "who_total": sum(1 for r in self.results if r["kind"] == "who"),
+            "person_ok": sum(1 for r in self.results if r["kind"] == "person" and r.get("first_try")),
+            "person_total": sum(1 for r in self.results if r["kind"] == "person"),
             "practice": bool(self.practice_round),
             "sounds": bool(self.sounds),
             "shown_as": SHOWN_AS if self.sounds else self.lesson.id,
@@ -1888,6 +2016,14 @@ class LessonSession:
             if not self.practice_round:
                 self.store.complete_lesson(self.lesson.id)
         return Step(id=self._step_counter, kind="done", summary=summary, phase_title="Done")
+
+
+def _form_card(course: Course, kind: str, key: str) -> Any:
+    """A who-is-it or change-the-person card by key "lesson.n", or None if there's none."""
+    lid, _, n = key.partition(".")
+    lesson = course.lessons.get(int(lid)) if lid.isdigit() else None
+    cards = (lesson.who_cards if kind == "who" else lesson.person_cards) if lesson else []
+    return cards[int(n)] if n.isdigit() and int(n) < len(cards) else None
 
 
 def _without_name_note(setting: str | None) -> str:

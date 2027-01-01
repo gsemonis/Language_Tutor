@@ -272,6 +272,33 @@ button.link {
   margin-right: 0.5rem;
 }
 
+/* "Who?" tables: a verb's forms by person */
+.pattern h2 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: 1.2rem;
+}
+table.forms {
+  margin: 0 auto;
+  border-collapse: collapse;
+  text-align: left;
+}
+table.forms td {
+  padding: 0.35rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  cursor: pointer;
+}
+table.forms td.es {
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+table.forms td.es strong {
+  font-weight: 700;
+  text-decoration: underline;
+}
+details.unit .card.pattern {
+  margin: 0.75rem 0;
+}
+
 /* Lesson start: goals and sound of the day */
 .intro {
   text-align: left;

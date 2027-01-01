@@ -4,14 +4,16 @@ export type StepKind =
   | 'intro' | 'listen' | 'say' | 'hear' | 'recall' | 'mix' | 'type' | 'read' | 'speech' | 'dialogue' | 'turn'
   | 'chat' | 'fix' | 'drill' | 'done' | 'situation' | 'swap' | 'cando' | 'build' | 'word' | 'text'
   | 'sound' | 'spell' // lesson 0: a sound and its words; type a word heard spelled out
+  | 'pattern' | 'who' | 'person' // forms by person: a "who?" table; who is it about?; change the person
 
 /** Steps answered by typing. */
 export const isTyped = (kind: StepKind) => kind === 'type' || kind === 'spell'
 
 /** Steps where the learner sees English and says the Spanish. */
 export const isRecall = (kind: StepKind) => kind === 'recall' || kind === 'mix'
-/** Say a line that fits: your line in the dialogue, another speaker's (swap), a scene (situation), or a frame with one word changed (build). */
-export const isLine = (kind: StepKind) => kind === 'turn' || kind === 'swap' || kind === 'situation' || kind === 'build'
+/** Say a line that fits: your line in the dialogue, another speaker's (swap), a scene (situation), a frame with one word changed (build), or a known sentence for another person (person). */
+export const isLine = (kind: StepKind) =>
+  kind === 'turn' || kind === 'swap' || kind === 'situation' || kind === 'build' || kind === 'person'
 export type CanDoRating = 'yes' | 'mostly' | 'not_yet'
 
 export interface Summary {
@@ -42,6 +44,10 @@ export interface Summary {
   situations_ok?: number
   build_ok?: number
   build_total?: number
+  who_ok?: number
+  who_total?: number
+  person_ok?: number
+  person_total?: number
   situations_total?: number
   swap_ok?: number
   swap_total?: number
@@ -99,7 +105,24 @@ export interface Step {
   lines: ChatLine[]
   chat: ChatInfo | null
   pieces: WordPiece[] // word: the build-up, weak syllable first, the whole word last
+  table: FormRow[] // pattern: the verb's forms by person; audio is an index into audio
   summary: (Summary & { for_today?: string; drill?: string | null }) | null
+}
+
+/** A row of a "who?" table: who, and the form with what changes by person marked strong. */
+export interface FormRow {
+  who: string
+  who_es: string
+  form: string
+  parts: { text: string; strong: boolean }[]
+  audio: number | string // lesson steps: index into the step's audio; home page: the clip's URL
+}
+
+export interface PatternInfo {
+  id: string
+  title: string
+  notes: string
+  rows: FormRow[]
 }
 
 export interface SoundScore {
@@ -209,6 +232,7 @@ const json = (body: unknown): RequestInit => ({
 export const api = {
   lessons: () => call<LessonInfo[]>('/api/lessons'),
   units: () => call<UnitInfo[]>('/api/units'),
+  patterns: () => call<PatternInfo[]>('/api/patterns'),
   practiceRound: () => call<{ step: Step }>('/api/practice', { method: 'POST' }),
   settings: () => call<{ name: string; gender: Gender | '' }>('/api/settings'),
   setGender: (gender: Gender) => call<{ gender: Gender }>('/api/settings/gender', json({ gender })),

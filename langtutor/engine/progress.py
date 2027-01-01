@@ -14,6 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from langtutor.engine import forms as verb_forms
 from langtutor.engine.course import Course
 from langtutor.engine.store import Store
 from langtutor.recordings import DEFAULT_DIR as RECORDINGS
@@ -75,6 +76,13 @@ def lesson_stats(store: Store, course: Course, session_id: int) -> dict[str, Any
         "earlier_lessons": _history(store, session_id),
         "practice_rounds_since_last_lesson": _practice_since(store, session_id),
     }
+    forms = verb_forms.stats(course, store.form_log([session_id]))
+    if forms:  # verb forms by person, first tries: who-is-it, change-the-person and recall cards
+        stats["verb_forms"] = forms
+    if summary.get("who_total"):
+        stats["who_is_it_right"] = _of(summary.get("who_ok", 0), summary.get("who_total", 0))
+    if summary.get("person_total"):
+        stats["change_the_person_right_first_try"] = _of(summary.get("person_ok", 0), summary.get("person_total", 0))
     if summary.get("build_total"):
         stats["own_sentences_right_first_try"] = _of(summary.get("build_ok", 0), summary.get("build_total", 0))
     tries = [r for r in results if r.get("kind") == "word_try"]
@@ -126,6 +134,20 @@ def review_candidates(stats: dict[str, Any]) -> dict[str, str]:
     """Items the note may bring back early: missed today or keeps missing (id -> Spanish)."""
     out = {m["item_id"]: m["es"] for m in stats["keeps_missing"]}
     out.update({m["item_id"]: m["es"] for m in stats["missed"]})
+    return out
+
+
+FORM_WEAK = 80  # a pattern below this percent right (or with any mix-up) may be practised next lesson
+
+
+def form_candidates(stats: dict[str, Any]) -> dict[str, str]:
+    """Patterns the note may ask to practise next lesson: a mix-up today, or under
+    FORM_WEAK percent right (id -> title)."""
+    out = {}
+    for pid, f in (stats.get("verb_forms") or {}).items():
+        percent = int(f["right"].rsplit("(", 1)[1].rstrip("%)"))
+        if f["mixups"] or percent < FORM_WEAK:
+            out[pid] = f["title"]
     return out
 
 
@@ -222,8 +244,8 @@ def _time(store: Store, row: Any, recordings: Path | None = None) -> dict[str, f
     if total is None:
         return {"minutes": None, "minutes_paused": None}
     times = [datetime.fromisoformat(t) for (t,) in store.db.execute(
-        "SELECT at FROM review_log WHERE session_id = ? UNION ALL SELECT at FROM tutor_log WHERE session_id = ?",
-        (row["id"], row["id"]))]
+        "SELECT at FROM review_log WHERE session_id = ? UNION ALL SELECT at FROM tutor_log WHERE session_id = ? "
+        "UNION ALL SELECT at FROM form_log WHERE session_id = ?", (row["id"], row["id"], row["id"]))]
     folder = recordings or RECORDINGS
     if folder.is_dir():
         times += [datetime.fromtimestamp(f.stat().st_mtime, timezone.utc)

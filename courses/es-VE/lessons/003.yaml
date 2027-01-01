@@ -11,6 +11,15 @@ pronunciation_focus: >
   ll and y sound the same. Keep the a in "llamo" short and open, like "ah".
 sound_examples: ["me llamo", "ella", "yo"]
 
+
+# The "who?" table for these forms (shown in lesson 13, when forms by person were added).
+patterns:
+  - id: llamarse
+    title: "llamarse: someone's name"
+    forms: {yo: "me llamo", tu: "te llamas", usted: "se llama", el: "se llama", nosotros: "nos llamamos", ustedes: "se llaman", ellos: "se llaman"}
+    items: [como-te-llamas, me-llamo, se-llama]
+    notes: "The little word in front goes with the ending: me with -o, te with -as, se with -a or -an. Pick who you mean and both come together. Usted takes the he / she form: ¿cómo se llama usted?"
+
 new_items:
   - {id: "como-te-llamas", es: "¿cómo te llamas?", en: "what's your name? (informal)", notes: "Literally 'how do you call yourself?'."}
   - {id: "me-llamo", es: "me llamo...", en: "my name is...", notes: "Me llamo Ana."}

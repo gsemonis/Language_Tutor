@@ -14,6 +14,15 @@ pronunciation_focus: >
   The single r in gracias is a quick tap, like the tt in American "butter".
 sound_examples: ["estás", "más", "gracias", "chévere", "bien"]
 
+
+# The "who?" table for these forms (shown in lesson 13, when forms by person were added).
+patterns:
+  - id: estar
+    title: "estar: how someone is"
+    forms: {yo: "estoy", tu: "estás", usted: "está", el: "está", nosotros: "estamos", ustedes: "están", ellos: "están"}
+    items: [como-estas, como-esta-usted, estoy-bien]
+    notes: "-oy for I, -ás for a friend, -á for he, she and usted. Usted takes the he / she form: ¿cómo está usted?"
+
 new_items:
   - {id: "como-estas", es: "¿cómo estás?", en: "how are you? (informal)", notes: "For friends, family, people your age."}
   - {id: "como-esta-usted", es: "¿cómo está usted?", en: "how are you? (formal)", notes: "For older people, strangers, officials."}

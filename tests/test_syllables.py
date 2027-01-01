@@ -125,7 +125,7 @@ def test_practice_rounds_build_up_the_hard_words_before_the_conversation():
     s = LessonSession(COURSE, 6, store, FakeSTT(), FakeVoice(), pron=scorer(), rng=random.Random(0), practice=spec,
                       sound_tips=load_profile("es-VE").pronunciation.get("tips"))
     s.pron = None  # as the server does: answers unscored, the hard words scored
-    assert session_mod.PRACTICE_GOALS[2] in s.current.goals
+    assert session_mod.PRACTICE_GOALS[3] in s.current.goals
     while s.current.kind != "word":
         act(s)
     st = s.current

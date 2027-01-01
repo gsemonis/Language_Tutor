@@ -43,16 +43,27 @@ def make(rng_seed=0, pron=None, skip_intro=True):
 
 def act(s, answer_for=lambda step: step.es):
     """Do the current step: next for intro/listen, the right meaning for hear, else speak."""
-    if s.current.kind in ("intro", "listen", "dialogue", "word"):
+    if s.current.kind in ("intro", "listen", "dialogue", "word", "pattern"):
         s.advance()
     elif s.current.kind == "text":
         s.skip()
+    elif s.current.kind == "who":
+        s.choose(right_who(s))
     elif s.current.choices:
         s.choose(s.current.choices.index(s.current.en))
     elif s.current.kind == "type":
         s.type_answer(answer_for(s.current))
     else:
         s.answer(answer_for(s.current))
+
+
+def right_who(s):
+    """The index of the right choice on a who-is-it step."""
+    from langtutor.engine.forms import choices
+    from langtutor.engine.session import _form_card
+    card = _form_card(s.course, "who", s.current.item_id.split(":", 1)[1])
+    p = s.course.patterns[card.pattern]
+    return [f for f, _ in choices(s.course, p)].index(p.form(card.who))
 
 
 def run_through(s, answer_for=lambda step: step.es):

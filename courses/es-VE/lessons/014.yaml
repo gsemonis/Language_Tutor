@@ -1,0 +1,94 @@
+id: 14
+unit: 3
+title: "Tener: ¿tienes hermanos?"
+goals:
+  - Say and ask who has brothers, sisters and children (tengo, tienes, tiene, tienen)
+  - Ask "¿cómo está tu familia?", the caring question Venezuelans ask all the time
+
+pronunciation_focus: >
+  In tienes, tiene and tienen the ie is one quick syllable, not two: TIE-nes,
+  not ti-E-nes. The same goes for bien (one syllable).
+sound_examples: ["tienes", "tiene", "tienen", "bien"]
+
+patterns:
+  - id: tener
+    title: "tener: what someone has"
+    forms: {yo: "tengo", tu: "tienes", usted: "tiene", el: "tiene", nosotros: "tenemos", ustedes: "tienen", ellos: "tienen"}
+    items: [tengo, tienes-hermanos, tiene-hijos, no-tengo, tienen, cuantos-anos-tienes, tengo-anos, cuantos-anos-tiene]
+    notes: "Irregular in the middle (ten- / tien-), but the endings are the usual ones: -es for a friend, -e for he, she and usted, -en for they and ustedes. Tener also gives your age: tengo treinta años (lesson 15)."
+
+new_items:
+  - {id: "tengo", es: "tengo...", en: "I have...", whole: {en: "I have a brother.", es: "Tengo un hermano."}, accept: ["yo tengo..."]}
+  - {id: "no-tengo", es: "no tengo...", en: "I don't have...", whole: {en: "I don't have children.", es: "No tengo hijos."}, accept: ["yo no tengo..."]}
+  - {id: "tienes-hermanos", es: "¿tienes hermanos?", en: "do you have brothers and sisters? (informal)", notes: "hermanos covers brothers and sisters together.", accept: ["¿tú tienes hermanos?"]}
+  - {id: "tiene-hijos", es: "¿tiene hijos?", en: "does he / she have children? (or formal: do you have children?)", accept: ["¿usted tiene hijos?", "¿tiene hijos usted?"]}
+  - {id: "tienen", es: "tienen...", en: "they have... / you all have...", whole: {en: "They have two children.", es: "Tienen dos hijos."}, accept: ["ellos tienen...", "ustedes tienen..."]}
+  - {id: "un-una", es: "un / una", en: "a, an (un with -o words: un hermano; una with -a words: una hermana)", notes: "un hermano, una hermana. Uno is the number one on its own."}
+  - {id: "mayor", es: "mayor", en: "older", notes: "mi hermana mayor = my older sister. Also polite for old: una señora mayor."}
+  - {id: "menor", es: "menor", en: "younger", notes: "mi hermano menor = my younger brother."}
+  - {id: "hijo-unico-hija-unica", es: "hijo único / hija única", en: "only child (man / woman)", notes: "Soy hijo único = I'm an only child: sin hermanos (without brothers or sisters)."}
+  - {id: "como-esta-tu-familia", es: "¿cómo está tu familia?", en: "how's your family?", tier: culture, accept: ["¿y tu familia?", "¿cómo está la familia?", "¿y cómo está tu familia?"], notes: "Venezuelans ask it after hello, in person and by text. The usual answer: bien, gracias a Dios."}
+
+who_is_it:
+  - {es: "¿Tienes hermanos?", en: "Do you have brothers and sisters?", pattern: tener, who: tu}
+  - {es: "Tiene dos hijas.", en: "He has two daughters. (or: You have two daughters.)", pattern: tener, who: el}
+  - {es: "Tengo una hermana.", en: "I have a sister.", pattern: tener, who: yo}
+  - {es: "Tienen tres hijos.", en: "They have three children.", pattern: tener, who: ellos}
+  - {es: "Tenemos una casa en Maracay.", en: "We have a house in Maracay.", pattern: tener, who: nosotros}
+  - {es: "Eres de aquí, ¿no?", en: "You're from here, right?", pattern: ser, who: tu}
+  - {es: "¿Cómo se llaman?", en: "What are their names? (or: What are your names, you all?)", pattern: llamarse, who: ellos}
+
+change_person:
+  - {en: "Ask an older woman if she has children.", es: "¿Usted tiene hijos?", pattern: tener, who: usted, start: "¿tienes hermanos? (to a friend)",
+     accept: ["¿Tiene hijos?", "Señora, ¿tiene hijos?", "Señora, ¿usted tiene hijos?", "¿Tiene hijos, señora?", "¿Tiene hijos usted?", "¿Tiene usted hijos?", "¿Y usted tiene hijos?"]}
+  - {en: "Say Ana has a brother.", es: "Ana tiene un hermano.", pattern: tener, who: el, start: "tengo un hermano (about you)",
+     accept: ["Tiene un hermano.", "Ella tiene un hermano."]}
+  - {en: "Ask two friends if they have brothers and sisters.", es: "¿Ustedes tienen hermanos?", pattern: tener, who: ustedes, start: "¿tienes hermanos? (to a friend)",
+     accept: ["¿Tienen hermanos?", "¿Tienen hermanos ustedes?"]}
+  - {en: "Say you have a sister.", es: "Tengo una hermana.", pattern: tener, who: yo, start: "tiene una hermana (about her)",
+     accept: ["Yo tengo una hermana."], notes: "(True or not: it's practice.)"}
+  - {en: "Ask two friends where they live.", es: "¿Dónde viven ustedes?", pattern: vivir, who: ustedes, start: "¿dónde vives? (to a friend)",
+     accept: ["¿Dónde viven?", "¿Ustedes dónde viven?", "Y ustedes, ¿dónde viven?"]}
+
+swap_a_word:
+  - {en: "Say you have one brother.", es: "Tengo un hermano.", frame: "tengo ___", accept: ["Tengo una hermana.", "Tengo dos hermanos.", "Tengo ...", "Yo tengo ..."], notes: "(Or your own family: any answer works.)"}
+  - {en: "Say you don't have children.", es: "No tengo hijos.", frame: "no tengo ___", accept: ["Yo no tengo hijos."]}
+  - {en: "Say your sister is older.", es: "Mi hermana es mayor.", frame: "mi ___ es mayor"}
+  - {en: "Say you're an only child.", es: "Soy hijo único.", frame: "soy ___", accept: ["Yo soy hijo único.", "Soy hija única.", "Yo soy hija única."], notes: "hijo or hija, whichever fits you."}
+  - {en: "Ask a friend how her family is.", es: "¿Cómo está tu familia?", frame: "¿cómo está ___?", accept: ["¿Y tu familia, cómo está?", "¿Y cómo está tu familia?"]}
+
+connected_speech:
+  - {es: "¿Tienes hermanos? Yo tengo dos.", task: count_words}
+  - {es: "Tengo una hermana mayor y un hermano menor.", task: spot, target: "menor"}
+  - {es: "Ellos tienen tres hijos y dos hijas.", task: spot, target: "tienen", notes: "The s's go soft: 'treh hijoh y doh hijah'."}
+  - {es: "Hola, mi amor, ¿cómo está tu familia?", task: spot, target: "¿cómo está tu familia?"}
+
+dialogue:
+  setting: A café in Caracas with Diego (A), Señora Carmen's nephew from Valencia (lesson 8), the same age as you. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: male}
+  lines:
+    - {speaker: A, es: "Oye, {name}, ¿tienes hermanos?", en: "Hey, {name}, do you have brothers and sisters?"}
+    - {speaker: B, es: "Sí, tengo una hermana mayor. ¿Y tú?", en: "Yes, I have an older sister. And you?"}
+    - {speaker: A, es: "Yo no. Soy hijo único. Pero mi mamá tiene cinco hermanos.", en: "I don't. I'm an only child. But my mom has five brothers and sisters."}
+    - {speaker: B, es: "¡Cinco! ¿Y tienen hijos?", en: "Five! And do they have children?"}
+    - {speaker: A, es: "Sí, muchos. ¡Mi familia es muy grande!", en: "Yes, lots. My family is really big!"}
+    - {speaker: B, es: "¡Qué chévere! ¿Y cómo está tu familia?", en: "How cool! And how's your family?"}
+    - {speaker: A, es: "Bien, gracias a Dios.", en: "Fine, thank God."}
+
+conversation:
+  name: Diego
+  gender: male
+  speaker: A
+  role: "Señora Carmen's nephew from Valencia, about the learner's age, having coffee with them in Caracas; you use tú"
+  steps:
+    - "Say hi and ask how they are, then ask ¿cómo está tu familia?"
+    - "Ask if they have brothers and sisters (¿tienes hermanos?) and whether they're older or younger (¿mayor o menor?)."
+    - "Say you're an only child (soy hijo único), but your mom has five brothers and sisters."
+    - "Ask if they have children (¿tienes hijos?), kindly, and react to the answer."
+    - "Say goodbye warmly (chao, nos vemos)."
+
+culture_note: >
+  "¿Cómo está tu familia?" comes right after hello in Venezuela, even in a quick
+  text, and the answer is often "bien, gracias a Dios". Asking about someone's
+  mother or children is a normal way to show you care, not prying.

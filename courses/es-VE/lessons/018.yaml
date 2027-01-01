@@ -1,0 +1,115 @@
+id: 18
+unit: 3
+title: Repaso 3
+review: true
+goals:
+  - "Get through a Sunday family lunch: greet the elders with usted, introduce yourself, answer questions about your family"
+  - Pick the right form for who you're talking to or about
+
+review_items: [13, 14, 15, 16, 17]  # lessons whose items are reviewed today
+
+session_plan:
+  - "Recall round: the unit's weakest items, worst first"
+  - "Quick listening: every unit item in rotating voices"
+  - "Who is it? and change the person: forms from every pattern so far"
+  - "Situations: a scene in English; the learner says something that fits"
+  - Connected speech below
+  - The dialogue below, then again with the roles swapped
+  - The conversation with the tutor
+  - "Self-check: can_do list for unit 3"
+
+new_items: []
+
+who_is_it:
+  - {es: "Está muy bien, gracias a Dios.", en: "She's very well, thank God. (or: You're very well.)", pattern: estar, who: el}
+  - {es: "Tienes una familia muy bella.", en: "You have a lovely family.", pattern: tener, who: tu}
+  - {es: "Son de Barquisimeto.", en: "They're from Barquisimeto. (or: You all are from...)", pattern: ser, who: ellos}
+  - {es: "Vivimos en Caracas.", en: "We live in Caracas.", pattern: vivir, who: nosotros}
+  - {es: "¿Cómo se llama su hijo?", en: "What's your son's name? (polite) / What's her son's name?", pattern: llamarse, who: el}
+  - {es: "Sus hijos viven en Caracas.", en: "Her children live in Caracas.", pattern: vivir, who: ellos}
+  - {es: "Tengo tres nietos.", en: "I have three grandchildren.", pattern: tener, who: yo, notes: "nietos = grandchildren."}
+
+change_person:
+  - {en: "Ask Ana's grandmother, politely, how old her son is.", es: "¿Cuántos años tiene su hijo?", pattern: mi-tu-su, who: usted, start: "¿cuántos años tiene tu hijo? (to a friend)",
+     accept: ["Señora, ¿cuántos años tiene su hijo?"]}
+  - {en: "Ask the grandmother, politely, if she lives here.", es: "¿Usted vive aquí?", pattern: vivir, who: usted, start: "¿vives aquí? (to a friend)",
+     accept: ["¿Vive aquí?", "Señora, ¿vive aquí?", "Señora, ¿usted vive aquí?"]}
+  - {en: "Say you and your sister are from the United States.", es: "Somos de Estados Unidos.", pattern: ser, who: nosotros, start: "soy de Estados Unidos (about you)",
+     accept: ["Mi hermana y yo somos de Estados Unidos.", "Nosotros somos de Estados Unidos."]}
+  - {en: "Ask Ana's cousins (two of them) how old they are.", es: "¿Cuántos años tienen ustedes?", pattern: tener, who: ustedes, start: "¿cuántos años tienes? (to a friend)",
+     accept: ["¿Cuántos años tienen?"]}
+  - {en: "Tell Ana her grandmother is very affectionate.", es: "Tu abuela es muy cariñosa.", pattern: mi-tu-su, who: tu, start: "mi abuela es muy cariñosa (about you)"}
+  - {en: "Tell the uncle your parents are called Mark and Susan.", es: "Mis papás se llaman Mark y Susan.", pattern: llamarse, who: ellos, start: "mi mamá se llama Susan (about her)",
+     accept: ["Se llaman Mark y Susan.", "Mis papás se llaman ..."], notes: "(Or your parents' real names.)"}
+
+# Scenes in English; the learner says something that fits. `es` is shown afterwards;
+# `accept` lists other good answers ("..." matches anything). Anything else is judged by the tutor.
+situations:
+  - en: "You arrive at the Sunday lunch. Ana's grandmother opens the door. Greet her politely and ask how she is."
+    es: "Buenas tardes, señora. ¿Cómo está usted?"
+    accept: ["¿Cómo está usted?", "Buenas tardes, ¿cómo está?", "Buenas tardes, señora, ¿cómo está?", "Buenas tardes, señora Elena. ¿Cómo está usted?"]
+  - en: "Ana's uncle asks \"¿Tienes hermanos?\" Say you have one older sister."
+    es: "Sí, tengo una hermana mayor."
+    accept: ["Tengo una hermana mayor.", "Sí, una hermana mayor."]
+  - en: "A cousin asks how old you are. Answer (any age)."
+    es: "Tengo treinta años."
+    accept: ["Tengo ... años.", "Yo tengo ... años."]
+  - en: "Introduce your friend Diego to Ana's cousin, who is your age."
+    es: "Te presento a Diego."
+    accept: ["Este es Diego.", "Te presento a mi amigo Diego.", "Este es mi amigo Diego."]
+  - en: "An older neighbour drops by. Ask him, politely, how his family is."
+    es: "¿Cómo está su familia?"
+    accept: ["Señor, ¿cómo está su familia?", "¿Y su familia?", "¿Y su familia, cómo está?", "Buenas tardes, señor. ¿Cómo está su familia?"]
+  - en: "Someone asks what your mom is like. Say she's very affectionate and a bit serious."
+    es: "Mi mamá es muy cariñosa y un poco seria."
+    accept: ["Es muy cariñosa y un poco seria."]
+  - en: "You're leaving. Ask Ana to say hi to her parents for you."
+    es: "Saludos a tu mamá y a tu papá."
+    accept: ["Saludos a tu familia.", "Saludos a tus papás.", "Chao, saludos a tu familia."]
+
+connected_speech:
+  - {es: "¿Tienes hermanos? ¿Mayores o menores?", task: count_words}
+  - {es: "Mi abuela tiene noventa años y vive con mi tía.", task: spot, target: "noventa"}
+  - {es: "Estos son mis primos, los hijos de mi tío Rafael.", task: spot, target: "primo", notes: "'mih primoh': listen for the plural from context."}
+  - {es: "¡Bendición, abuela! ¿Cómo está?", task: repeat}
+  - {es: "Bueno, saludos a tu familia. ¡Que descanses!", task: spot, target: "saludos a tu familia"}
+  - {es: "Las hermanas de Ana viven con la abuela.", task: count_words, notes: "'lah hermanah': the s fades again."}
+
+dialogue:
+  setting: Sunday lunch at Señora Elena's (A), Ana's grandmother, in Barquisimeto. Her son Rafael (C), Ana's uncle, is there. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: female, C: male}
+  lines:
+    - {speaker: A, es: "¡Hola, {name}! Pasa, pasa.", en: "Hi, {name}! Come in, come in."}
+    - {speaker: B, es: "Buenas tardes, señora Elena. ¿Cómo está usted?", en: "Good afternoon, Señora Elena. How are you?"}
+    - {speaker: A, es: "Muy bien, gracias. Este es mi hijo Rafael, el tío de Ana.", en: "Very well, thanks. This is my son Rafael, Ana's uncle."}
+    - {speaker: C, es: "Mucho gusto. ¿Y tú tienes hermanos?", en: "Nice to meet you. And do you have brothers and sisters?"}
+    - {speaker: B, es: "Mucho gusto, señor. Sí, tengo una hermana mayor. ¿Y usted tiene hijos?", en: "Nice to meet you, sir. Yes, I have an older sister. And do you have children?"}
+    - {speaker: C, es: "Sí, dos. Son los primos de Ana.", en: "Yes, two. They're Ana's cousins."}
+    - {speaker: C, es: "¿Y cuántos años tiene tu hermana?", en: "And how old is your sister?"}
+    - {speaker: B, es: "Tiene treinta y cinco años. Es muy simpática.", en: "She's thirty-five. She's very nice."}
+    - {speaker: A, es: "¡Bueno, a comer! Aquí comemos todos juntos.", en: "Well, let's eat! Here we all eat together."}
+
+conversation:
+  name: Rafael
+  gender: male
+  speaker: C
+  role: "Ana's uncle, about fifty-five, friendly and curious, at the Sunday family lunch at his mother's house in Barquisimeto, meeting the learner for the first time; you use tú with the learner"
+  steps:
+    - "Greet the learner and say who you are (soy Rafael, el tío de Ana)."
+    - "Ask about their family: brothers and sisters, whether older or younger, and their ages."
+    - "Ask where their parents live and what they're like (¿cómo es tu mamá?)."
+    - "Talk a little about your own family (tengo dos hijos, se llaman...) and ask if they have children."
+    - "Say it's time to eat (¡a comer!) and end warmly (bienvenido / bienvenida a la familia, to match the learner / saludos a tu familia)."
+
+can_do_check:
+  - "I can introduce the people in my family: who they are, their names and where they live."
+  - "I can say and ask who has brothers, sisters or children, and whether they're older or younger."
+  - "I can ask and say ages, and count by tens to 100."
+  - "I can describe someone in a few words (tall, nice, affectionate...)."
+  - "I can pick the right form for who I mean: yo, tú, usted, él / ella, ustedes, ellos."
+
+culture_note: >
+  Sunday lunch at the grandparents' is a fixture for many Venezuelan families, and
+  a guest gets fed more than once. When you see someone eating, say "buen provecho"
+  (enjoy your meal).

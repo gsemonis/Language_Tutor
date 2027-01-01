@@ -1,0 +1,86 @@
+id: 16
+unit: 3
+title: "¿Cómo es?"
+goals:
+  - Ask what someone is like, and describe people in a few words
+  - Make the describing word match the person (alto for a man, alta for a woman)
+
+pronunciation_focus: >
+  A single r between vowels is one quick tap of the tongue, like the tt in American
+  "butter" said fast: serio, cariñosa, Mérida. Only rr, an r at the start of a
+  word and an r after n, l or s are rolled.
+sound_examples: ["serio", "cariñosa", "Mérida"]
+
+new_items:
+  - {id: "como-es", es: "¿cómo es?", en: "what's he / she like?", accept: ["¿cómo es él?", "¿cómo es ella?"], notes: "¿Cómo es? asks what someone is like; ¿cómo está? asks how they are today."}
+  - {id: "alto-alta", es: "alto / alta", en: "tall (man / woman)", notes: "-o for a man, -a for a woman; -os / -as for more than one."}
+  - {id: "bajo-baja", es: "bajo / baja", en: "short (man / woman)"}
+  - {id: "simpatico-simpatica", es: "simpático / simpática", en: "nice, friendly (man / woman)"}
+  - {id: "joven", es: "joven", en: "young", notes: "Words ending in -e or a consonant are the same for men and women: joven, inteligente."}
+  - {id: "bello-bella", es: "bello / bella", en: "good-looking, lovely (man / woman)", notes: "In Venezuela ¡qué bella! is a very common compliment. For a man, people often say buenmozo."}
+  - {id: "inteligente", es: "inteligente", en: "smart, intelligent"}
+  - {id: "serio-seria", es: "serio / seria", en: "serious (man / woman)"}
+  - {id: "carinoso-carinosa", es: "cariñoso / cariñosa", en: "affectionate, loving (man / woman)", tier: culture}
+  - {id: "un-poco", es: "un poco", en: "a bit, a little", notes: "Es un poco serio = he's a bit serious."}
+
+who_is_it:
+  - {es: "Eres muy simpática.", en: "You're very nice.", pattern: ser, who: tu}
+  - {es: "Son de Mérida.", en: "They're from Mérida. (or: You all are from Mérida.)", pattern: ser, who: ellos}
+  - {es: "Es un poco serio.", en: "He's a bit serious. (or: You're a bit serious.)", pattern: ser, who: el}
+  - {es: "Soy bajo.", en: "I'm short.", pattern: ser, who: yo}
+  - {es: "¿Tienen hijos?", en: "Do they have children? (or: Do you all have children?)", pattern: tener, who: ellos}
+  - {es: "¿Tienes novia?", en: "Do you have a girlfriend?", pattern: tener, who: tu}
+
+change_person:
+  - {en: "Say you're tall.", es: "Soy alto.", pattern: ser, who: yo, start: "ella es alta (about her)",
+     accept: ["Soy alta.", "Yo soy alto.", "Yo soy alta."], notes: "alto if you're a man, alta if you're a woman."}
+  - {en: "Say Ana and Luis are very nice.", es: "Ana y Luis son muy simpáticos.", pattern: ser, who: ellos, start: "es muy simpática (about her)",
+     accept: ["Son muy simpáticos.", "Ellos son muy simpáticos."], notes: "A man and a woman together take the -os form."}
+  - {en: "Tell a friend she's very smart.", es: "Eres muy inteligente.", pattern: ser, who: tu, start: "es muy inteligente (about her)",
+     accept: ["Tú eres muy inteligente."]}
+  - {en: "Tell an older woman she's very nice.", es: "Usted es muy simpática.", pattern: ser, who: usted, start: "eres muy simpática (to a friend)",
+     accept: ["Señora, usted es muy simpática.", "Es muy simpática.", "Usted es muy simpática, señora."]}
+  - {en: "Ask a friend how old his girlfriend is.", es: "¿Cuántos años tiene tu novia?", pattern: tener, who: el, start: "¿cuántos años tienes? (to a friend)",
+     accept: ["¿Tu novia cuántos años tiene?", "¿Y tu novia, cuántos años tiene?"]}
+
+swap_a_word:
+  - {en: "Say your brother is tall.", es: "Mi hermano es alto.", frame: "mi ___ es ___"}
+  - {en: "Say your sister is tall.", es: "Mi hermana es alta.", frame: "mi ___ es ___", notes: "alta: the word matches her."}
+  - {en: "Say your mom is very affectionate.", es: "Mi mamá es muy cariñosa.", frame: "mi ___ es muy ___"}
+  - {en: "Say your dad is a bit serious.", es: "Mi papá es un poco serio.", frame: "mi ___ es un poco ___"}
+  - {en: "Ask what Ana is like.", es: "¿Cómo es Ana?", frame: "¿cómo es ___?"}
+
+connected_speech:
+  - {es: "Es alto y muy simpático.", task: count_words}
+  - {es: "Mi novia es muy bella y muy inteligente.", task: spot, target: "inteligente"}
+  - {es: "¿Cómo es tu hermana?", task: repeat}
+  - {es: "Los chamos son muy simpáticos.", task: spot, target: "simpático", notes: "'loh chamoh': only the context says there's more than one."}
+
+dialogue:
+  setting: Back at Ana's (C) apartment, a week later. She tells you about Carla, her brother Luis's girlfriend (lesson 13). ({name} = the learner's name.)
+  learner_role: B
+  speakers: {C: female}
+  lines:
+    - {speaker: C, es: "¿Sabes, {name}? Carla, la novia de Luis, viene hoy.", en: "Guess what, {name}? Carla, Luis's girlfriend, is coming today."}
+    - {speaker: B, es: "¿Sí? ¿Cómo es?", en: "Really? What's she like?"}
+    - {speaker: C, es: "Es alta, muy bella y muy simpática.", en: "She's tall, really lovely and really nice."}
+    - {speaker: B, es: "¿Y de dónde es?", en: "And where's she from?"}
+    - {speaker: C, es: "Es de Mérida. Es un poco seria, pero muy cariñosa.", en: "She's from Mérida. She's a bit serious, but very affectionate."}
+    - {speaker: B, es: "¡Qué chévere! Luis es muy simpático también.", en: "How cool! Luis is very nice too."}
+
+conversation:
+  name: Ana
+  gender: female
+  speaker: C
+  role: "the learner's friend from Caracas, about their age, chatting kindly about Carla, her brother Luis's girlfriend, who is from Mérida and coming over today; you use tú"
+  steps:
+    - "Say Carla, Luis's girlfriend, is coming today (Carla viene hoy)."
+    - "When asked, describe her in a few words (alta, simpática, un poco seria)."
+    - "Ask what someone in the learner's family is like (¿cómo es tu mamá? / ¿cómo es tu hermana?)."
+    - "React warmly (¡qué bella!, ¡qué chévere!) and say something about your own family."
+    - "Say goodbye (chao, nos vemos)."
+
+culture_note: >
+  Venezuelans give each other nicknames from looks, el flaco (skinny), la gorda,
+  el catire (the blond one), and among friends and family they're affectionate,
+  not rude. Wait until people use one with you before using them yourself.

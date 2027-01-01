@@ -81,6 +81,17 @@ CREATE TABLE IF NOT EXISTS lesson_notes (    -- the tutor's note after a lesson 
     report        TEXT,                 -- ReviewReport JSON, review lessons only
     applied_in    INTEGER               -- the session that applied its adjustments
 );
+CREATE TABLE IF NOT EXISTS form_log (        -- verb forms by person: each first try at a form (engine/forms.py)
+    id          INTEGER PRIMARY KEY,
+    session_id  INTEGER,
+    at          TEXT NOT NULL,
+    pattern     TEXT NOT NULL,          -- course pattern id: llamarse, ser...
+    expected    TEXT NOT NULL,          -- the form wanted: se llama
+    said        TEXT,                   -- another form of the pattern given instead (mixup), or the pick
+    outcome     TEXT NOT NULL,          -- right | mixup | other (missed some other way)
+    kind        TEXT,                   -- step kind: who | person | mix | recall | type
+    item_id     TEXT
+);
 """
 
 
@@ -116,6 +127,24 @@ class Store:
         if "state" not in cols:
             self.db.execute("ALTER TABLE sessions ADD COLUMN state TEXT")
             self.db.commit()
+
+    # --- verb forms ------------------------------------------------------------------
+    def log_form(self, session_id: int | None, pattern: str, expected: str, said: str, outcome: str,
+                 kind: str, item_id: str) -> int:
+        cur = self.db.execute(
+            "INSERT INTO form_log (session_id, at, pattern, expected, said, outcome, kind, item_id) "
+            "VALUES (?,?,?,?,?,?,?,?)", (session_id, iso(now_utc()), pattern, expected, said, outcome, kind, item_id))
+        self.db.commit()
+        return int(cur.lastrowid)
+
+    def delete_form_log(self, log_id: int) -> None:
+        self.db.execute("DELETE FROM form_log WHERE id=?", (log_id,))
+        self.db.commit()
+
+    def form_log(self, session_ids: list[int]) -> list[sqlite3.Row]:
+        marks = ",".join("?" * len(session_ids))
+        return list(self.db.execute(f"SELECT * FROM form_log WHERE session_id IN ({marks}) ORDER BY id",
+                                    session_ids)) if session_ids else []
 
     def close(self) -> None:
         self.db.close()

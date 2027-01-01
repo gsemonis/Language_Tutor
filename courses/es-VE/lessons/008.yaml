@@ -14,6 +14,15 @@ pronunciation_focus: >
   words the mark only tells two words apart: tú (you) / tu (your), él (he) / el (the).
 sound_examples: ["ustedes", "usted", "nosotros", "aquí"]
 
+
+# The "who?" table for these forms (shown in lesson 13, when forms by person were added).
+patterns:
+  - id: ser
+    title: "ser: who someone is, where they're from"
+    forms: {yo: "soy", tu: "eres", usted: "es", el: "es", nosotros: "somos", ustedes: "son", ellos: "son"}
+    items: [soy, soy-de, de-donde-eres, de-donde-es-usted, es-de, eres, somos, son]
+    notes: "Ser doesn't follow the usual endings: learn it as a set. Usted takes the he / she form (usted es), ustedes the they form (ustedes son)."
+
 new_items:
   - {id: "yo", es: "yo", en: "I", notes: "Often left out: 'soy de aquí' already means I. Say yo for emphasis: 'Yo soy de Caracas.'"}
   - {id: "eres", es: "eres", en: "you are (informal)", notes: "¿Eres de aquí? = Are you from here?", accept: ["tú eres"]}

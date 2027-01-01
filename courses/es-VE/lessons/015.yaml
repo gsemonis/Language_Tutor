@@ -1,0 +1,87 @@
+id: 15
+unit: 3
+title: "¿Cuántos años tienes?"
+goals:
+  - Ask and say ages (tener años), for yourself and others
+  - Count by tens to a hundred
+  - Wish someone a happy birthday
+
+pronunciation_focus: >
+  In Latin America c before e or i sounds like s, the same as the s itself: cien,
+  cincuenta, sesenta, setenta all start with an s sound. (The th sound for c and z
+  is Spain only.)
+sound_examples: ["cien", "cincuenta", "sesenta", "setenta"]
+
+new_items:
+  - {id: "cuantos-anos-tienes", es: "¿cuántos años tienes?", en: "how old are you? (informal)", notes: "Literally 'how many years do you have?'. The ñ matters: años is years.", accept: ["¿tú cuántos años tienes?", "¿y cuántos años tienes?"]}
+  - {id: "tengo-anos", es: "tengo ... años", en: "I'm ... years old", whole: {en: "I'm thirty years old.", es: "Tengo treinta años."}, accept: ["yo tengo ... años"]}
+  - {id: "cuantos-anos-tiene", es: "¿cuántos años tiene?", en: "how old is he / she? (or formal: how old are you?)", accept: ["¿cuántos años tiene usted?"]}
+  - {id: "treinta", es: "treinta", en: "thirty (30)", notes: "31 = treinta y uno, 32 = treinta y dos..."}
+  - {id: "cuarenta", es: "cuarenta", en: "forty (40)"}
+  - {id: "cincuenta", es: "cincuenta", en: "fifty (50)"}
+  - {id: "sesenta", es: "sesenta", en: "sixty (60)"}
+  - {id: "setenta", es: "setenta", en: "seventy (70)", notes: "sesenta (60) and setenta (70) sound close: se-SEN-ta, se-TEN-ta."}
+  - {id: "ochenta", es: "ochenta", en: "eighty (80)"}
+  - {id: "noventa", es: "noventa", en: "ninety (90)"}
+  - {id: "cien", es: "cien", en: "a hundred (100)", notes: "101 and up: ciento uno..."}
+  - {id: "feliz-cumpleanos", es: "¡feliz cumpleaños!", en: "happy birthday!", tier: culture}
+
+who_is_it:
+  - {es: "¿Cuántos años tienes?", en: "How old are you?", pattern: tener, who: tu}
+  - {es: "Tiene setenta años.", en: "She's seventy. (or: You're seventy.)", pattern: tener, who: el}
+  - {es: "Tengo cuarenta años.", en: "I'm forty.", pattern: tener, who: yo}
+  - {es: "Tienen veinte años.", en: "They're twenty.", pattern: tener, who: ellos}
+  - {es: "¿De dónde son?", en: "Where are they from? (or: Where are you all from?)", pattern: ser, who: ustedes}
+  - {es: "Estamos bien, gracias.", en: "We're fine, thanks.", pattern: estar, who: nosotros}
+
+change_person:
+  - {en: "Ask your friend how old her brother is.", es: "¿Cuántos años tiene tu hermano?", pattern: tener, who: el, start: "¿cuántos años tienes? (to a friend)",
+     accept: ["¿Tu hermano cuántos años tiene?", "¿Y tu hermano, cuántos años tiene?"]}
+  - {en: "Say your mom is sixty.", es: "Mi mamá tiene sesenta años.", pattern: tener, who: el, start: "tengo treinta años (about you)",
+     accept: ["Tiene sesenta años.", "Mi mamá tiene sesenta."]}
+  - {en: "Ask two kids how old they are.", es: "¿Cuántos años tienen ustedes?", pattern: tener, who: ustedes, start: "¿cuántos años tienes? (to a friend)",
+     accept: ["¿Cuántos años tienen?"]}
+  - {en: "Say you're forty.", es: "Tengo cuarenta años.", pattern: tener, who: yo, start: "tiene setenta años (about her)",
+     accept: ["Yo tengo cuarenta años.", "Tengo cuarenta."], notes: "(True or not: it's practice.)"}
+
+swap_a_word:
+  - {en: "Say how old you are.", es: "Tengo treinta años.", frame: "tengo ___ años", accept: ["Tengo ... años.", "Yo tengo ... años."], notes: "(Your own age, or any age.)"}
+  - {en: "Say your dad is seventy.", es: "Mi papá tiene setenta años.", frame: "mi ___ tiene ___ años", accept: ["Mi papá tiene setenta."]}
+  - {en: "Say you're thirty-two.", es: "Tengo treinta y dos años.", frame: "tengo ___ años", accept: ["Yo tengo treinta y dos años."]}
+  - {en: "Ask a friend how old his sister is.", es: "¿Cuántos años tiene tu hermana?", frame: "¿cuántos años tiene ___?"}
+
+connected_speech:
+  - {es: "Tengo treinta y cinco años.", task: count_words}
+  - {es: "Mi papá tiene ochenta años, y mi mamá setenta y cinco.", task: spot, target: "ochenta"}
+  - {es: "¿Y tú? ¿Cuántos años tienes?", task: repeat, notes: "'añoh': the final s goes soft again."}
+  - {es: "Son cincuenta dólares, por favor.", task: spot, target: "cincuenta", notes: "In Venezuela many prices are in dollars now."}
+
+dialogue:
+  setting: Señora Carmen's (C) birthday party at her house. Her nephew Diego (A) is there too. ({name} = the learner's name.)
+  learner_role: B
+  speakers: {A: male, C: female}
+  lines:
+    - {speaker: B, es: "¡Feliz cumpleaños, señora Carmen!", en: "Happy birthday, Señora Carmen!"}
+    - {speaker: C, es: "¡Gracias, {name}! Hoy tengo setenta años.", en: "Thank you, {name}! I'm seventy today."}
+    - {speaker: A, es: "¡Y está muy bien! Mi papá tiene cincuenta, y está más cansado.", en: "And she's doing great! My dad is fifty, and he's more tired."}
+    - {speaker: B, es: "¿Y tú, Diego? ¿Cuántos años tienes?", en: "And you, Diego? How old are you?"}
+    - {speaker: A, es: "Tengo treinta. ¿Y tú?", en: "I'm thirty. And you?"}
+    - {speaker: B, es: "Yo también tengo treinta.", en: "I'm thirty too."}
+    - {speaker: C, es: "¡Qué jóvenes! Bueno, ¡a cantar!", en: "So young! Well, let's sing!"}
+
+conversation:
+  name: Diego
+  gender: male
+  speaker: A
+  role: "Señora Carmen's nephew, about the learner's age, at her seventieth birthday party; you use tú"
+  steps:
+    - "Say hi and say it's your aunt's birthday: she's seventy (mi tía tiene setenta años)."
+    - "Ask how old they are (¿cuántos años tienes?) and say your own age (tengo treinta)."
+    - "Ask the age of someone in their family (¿cuántos años tiene tu mamá?)."
+    - "Say a number back, and ask about another person if there's time."
+    - "Say it's time to sing for the birthday (¡a cantar!) and say goodbye."
+
+culture_note: >
+  At a Venezuelan birthday, after "Cumpleaños feliz" everyone often sings "Ay, qué
+  noche tan preciosa" too. There's always a torta (cake), and tequeños, little
+  sticks of cheese in fried dough, are the party snack.

@@ -9,6 +9,8 @@ import {
   type Gender,
   type LessonInfo,
   type LessonNote,
+  type FormRow,
+  type PatternInfo,
   type PronScore,
   type Step,
   type TutorAnswer,
@@ -65,6 +67,7 @@ function Home(props: {
 }) {
   const [lessons, setLessons] = useState<LessonInfo[]>([])
   const [units, setUnits] = useState<UnitInfo[]>([])
+  const [patterns, setPatterns] = useState<PatternInfo[]>([])
   const [asking, setAsking] = useState(false)
   const [resume, setResume] = useState<(Step & { lesson_id: number; lesson_title: string; practice?: boolean }) | null>(null)
   const [loadError, setLoadError] = useState('')
@@ -76,6 +79,7 @@ function Home(props: {
   useEffect(() => {
     api.lessons().then(setLessons, (e) => setLoadError(`Can't reach the tutor server: ${e.message}`))
     api.units().then(setUnits, () => setUnits([]))
+    api.patterns().then(setPatterns, () => setPatterns([]))
     api.settings().then(
       (s) => {
         setName(s.name)
@@ -161,6 +165,19 @@ function Home(props: {
           </details>
         )
       })}
+      {patterns.length > 0 && (
+        <details className="unit">
+          <summary>
+            <strong>Who? tables</strong>
+            <span className="muted"> · verb forms by person</span>
+          </summary>
+          {patterns.map((p) => (
+            <section key={p.id} className="card pattern">
+              <FormTable title={p.title} rows={p.rows} notes={p.notes} onPlay={(r) => play(String(r.audio))} />
+            </section>
+          ))}
+        </details>
+      )}
       {gender && (
         <p className="muted small">
           The tutor talks to you as {gender === 'male' ? 'a man' : gender === 'female' ? 'a woman' : 'either'}.{' '}
@@ -170,6 +187,32 @@ function Home(props: {
         </p>
       )}
     </main>
+  )
+}
+
+/** A verb's forms by person; tap a row to hear it. What changes from person to person is bold. */
+function FormTable(props: { title: string; rows: FormRow[]; notes: string; onPlay: (row: FormRow) => void }) {
+  return (
+    <>
+      <h2>{props.title}</h2>
+      <table className="forms">
+        <tbody>
+          {props.rows.map((r, i) => (
+            <tr key={i} onClick={() => props.onPlay(r)}>
+              <td className="who">
+                {r.who}
+                {r.who_es && <span className="muted"> ({r.who_es})</span>}
+              </td>
+              <td className="es">
+                {r.parts.map((p, j) => (p.strong ? <strong key={j}>{p.text}</strong> : <span key={j}>{p.text}</span>))}{' '}
+                <span className="muted">🔊</span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {props.notes && <p className="notes">{props.notes}</p>}
+    </>
   )
 }
 
@@ -269,7 +312,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
     promptEnd.current = performance.now()
     const run = async () => {
       if (step.kind === 'listen' || step.kind === 'dialogue') await playAll(step.audio, cancelled)
-      else if (['say', 'drill', 'hear', 'speech', 'chat', 'fix', 'spell'].includes(step.kind) && step.audio[0])
+      else if (['say', 'drill', 'hear', 'speech', 'chat', 'fix', 'spell', 'who'].includes(step.kind) && step.audio[0])
         await play(step.audio[0])
       else if (partnerAudio(step)) await play(partnerAudio(step)!)
       if (!cancelled()) {
@@ -481,7 +524,7 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
         startRecording()
       } else if (e.code === 'Enter') {
         if (pending && !recording && !busy) proceed()
-        else if ((['listen', 'intro', 'dialogue', 'sound'].includes(step.kind) || (step.kind === 'chat' && step.chat?.ended)) && !busy)
+        else if ((['listen', 'intro', 'dialogue', 'sound', 'pattern'].includes(step.kind) || (step.kind === 'chat' && step.chat?.ended)) && !busy)
           advance()
       } else if (e.code === 'Slash' && e.shiftKey) {
         e.preventDefault()
@@ -582,6 +625,16 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {!!s.build_total && (
             <li>
               Your own sentences, first try: {s.build_ok} of {s.build_total}
+            </li>
+          )}
+          {!!s.who_total && (
+            <li>
+              Who is it? Right by ear: {s.who_ok} of {s.who_total}
+            </li>
+          )}
+          {!!s.person_total && (
+            <li>
+              Changed the person, first try: {s.person_ok} of {s.person_total}
             </li>
           )}
           {!!s.situations_total && (
@@ -858,6 +911,32 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           {step.notes && <p className="notes">{step.notes}</p>}
           {!pending && <p className="instruction">Listen, then hold the button and say it.</p>}
         </section>
+      ) : step.kind === 'pattern' ? (
+        <section className="card pattern">
+          <p className="instruction">Who? Tap a row to hear it.</p>
+          <FormTable title={step.en} rows={step.table} notes={step.notes} onPlay={(r) => play(step.audio[Number(r.audio)])} />
+        </section>
+      ) : step.kind === 'who' ? (
+        <section className="card">
+          <p className="instruction">Who is it about? Listen to the verb's ending.</p>
+          {pending ? (
+            <>
+              <h2 className="es big">{step.es}</h2>
+              <p className="en">{step.en}</p>
+              {step.notes && <p className="notes">{step.notes}</p>}
+            </>
+          ) : (
+            <h2 className="big">🔊</h2>
+          )}
+        </section>
+      ) : step.kind === 'person' ? (
+        <section className="card">
+          <p className="instruction">Change the person. Say it in Spanish:</p>
+          <h2 className="en big">{step.en}</h2>
+          {step.task && <p className="muted">You know: <span className="es">{step.task}</span></p>}
+          {(pending || feedback?.revealed) && <p className="es">{step.es}</p>}
+          {(pending || feedback?.revealed) && step.notes && <p className="notes">{step.notes}</p>}
+        </section>
       ) : step.kind === 'build' ? (
         <section className="card">
           <p className="instruction">{step.phase_title === 'Spelling' ? 'Spell it out loud, letter by letter:' : 'Make your own. Say it in Spanish:'}</p>
@@ -1005,6 +1084,12 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           </>
         )}
 
+        {step.kind === 'pattern' && (
+          <button className="primary" disabled={busy} onClick={advance}>
+            Next
+          </button>
+        )}
+
         {step.kind === 'dialogue' && (
           <>
             <div className="row">
@@ -1140,8 +1225,10 @@ function Lesson({ first, onExit }: { first: Step; onExit: () => void }) {
           ? 'Keys: Enter to continue · R to replay'
           : step.kind === 'listen' || step.kind === 'dialogue'
             ? 'Keys: Enter for next · R to replay'
+            : step.kind === 'pattern'
+            ? 'Keys: Enter for next'
             : step.choices.length
-            ? step.kind === 'read' ? 'Keys: 1-4 to choose' : 'Keys: 1-4 to choose · R to replay'
+            ? step.kind === 'read' ? `Keys: 1-${step.choices.length} to choose` : `Keys: 1-${step.choices.length} to choose · R to replay`
             : 'Keys: hold Space to speak · R to replay'}
         {canWhy && ' · W for why'}
       </p>
